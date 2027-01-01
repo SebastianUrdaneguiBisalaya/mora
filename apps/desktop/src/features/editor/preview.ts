@@ -1,7 +1,7 @@
 import { getDatabase } from "#lib/database";
 import { displaySvg } from "#utils/display-svg";
 import { imageUrl } from "#utils/read-photo";
-import { resolveTheme } from "@mora/chart-themes";
+import { applyBrand, resolveTheme } from "@mora/chart-themes";
 import type { Chart, Dataset, Piece, Project } from "@mora/core";
 import { readAllPages } from "@mora/core";
 import type { DataEngine } from "@mora/data-engine";
@@ -49,11 +49,12 @@ export async function identity({ brandId, theme }: Project) {
   const custom =
     theme.origin === "custom" ? await db.themes.get(theme.id) : null;
   const brand = brandId ? await db.brands.get(brandId) : null;
+  const resolved = resolveTheme(theme, {
+    library: libraryThemes,
+    custom: custom ? [custom] : [],
+  });
   return {
-    theme: resolveTheme(theme, {
-      library: libraryThemes,
-      custom: custom ? [custom] : [],
-    }),
+    theme: applyBrand(resolved, theme, brand),
     brand: brand
       ? {
           name: brand.name,

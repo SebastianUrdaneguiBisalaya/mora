@@ -1,4 +1,4 @@
-import type { Theme, ThemeReference, ThemeTokens } from "@mora/core";
+import type { Brand, Theme, ThemeReference, ThemeTokens } from "@mora/core";
 
 import { type MoraThemeKey, moraThemes } from "./presets";
 
@@ -46,3 +46,20 @@ export const withStyle = (
   { library, tokens }: ChartTheme,
   style: Partial<ThemeTokens>,
 ): ChartTheme => ({ library, tokens: { ...tokens, ...style } });
+
+/**
+ * Applies a brand's colors and typefaces over a theme when it is not a custom
+ * one. Custom themes keep their own values.
+ */
+export const applyBrand = (
+  theme: ChartTheme,
+  reference: ThemeReference,
+  brand: Pick<Brand, "colors" | "titleFont" | "textFont"> | null,
+): ChartTheme => {
+  if (!brand || reference.origin === "custom") return theme;
+  return withStyle(theme, {
+    seriesColors: brand.colors.map(({ value }) => value),
+    titleFont: brand.titleFont,
+    textFont: brand.textFont,
+  });
+};

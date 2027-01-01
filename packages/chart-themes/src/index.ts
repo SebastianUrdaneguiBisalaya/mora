@@ -2,6 +2,7 @@
 export { contrast, MIN_CONTRAST, mix } from "./colors";
 export { type MoraThemeKey, moraThemeKeys, moraThemes } from "./presets";
 export {
+  applyBrand,
   type AvailableThemes,
   type ChartTheme,
   resolveTheme,

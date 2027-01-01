@@ -1,12 +1,6 @@
-import {
-  type Brand,
-  type Id,
-  type Piece,
-  stored,
-  type Theme,
-  utcNow,
-} from "@mora/core";
+import { type Id, type Piece, stored, type Theme, utcNow } from "@mora/core";
 
+import { type BrandRepository, createBrandRepository } from "./brands";
 import {
   createDatasetRepository,
   type DatasetRepository,
@@ -32,7 +26,7 @@ export interface Database {
   projects: ProjectRepository;
   pieces: PieceRepository;
   datasets: DatasetRepository;
-  brands: Repository<Brand>;
+  brands: BrandRepository;
   themes: Repository<Theme>;
   images: ImageRepository;
   profile: ProfileRepository;
@@ -112,7 +106,7 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
     }),
     pieces: { ...pieces, listByProject, countByDataset },
     datasets: createDatasetRepository(driver),
-    brands: createRepository({ driver, table: "brands", format: stored.brand }),
+    brands: createBrandRepository(driver),
     themes: createRepository({ driver, table: "themes", format: stored.theme }),
     images: createImageRepository(driver),
     profile: createProfileRepository(driver),

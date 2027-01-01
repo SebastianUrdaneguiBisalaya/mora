@@ -9,23 +9,15 @@ import {
   PopoverTrigger,
 } from "@mora/ui/components/popover";
 
-/** Chooses a color, by eye or by its hexadecimal value. */
-export function ColorPicker({
-  value,
-  onValueChange,
-  label,
-  children,
-  actions,
-}: {
+interface ColorFieldsProps {
   value: Color;
   /** It is called at each step while dragging. */
   onValueChange: (value: Color) => void;
   label: string;
-  /** What opens it. */
-  children: ReactElement;
-  /** More that can be done with the color, under it. */
-  actions?: ReactNode;
-}) {
+}
+
+/** The controls that choose a color, for a popover that has more fields. */
+export function ColorFields({ value, onValueChange, label }: ColorFieldsProps) {
   // What is being written, until it is a color.
   const [draft, setDraft] = useState<string>();
   const change = (text: string) => {
@@ -34,20 +26,38 @@ export function ColorPicker({
     if (color.success) onValueChange(color.data);
   };
   return (
-    <Popover onOpenChange={() => setDraft(undefined)}>
+    <>
+      <HexColorPicker color={value} onChange={change} />
+      <Input
+        aria-label={label}
+        aria-invalid={draft !== undefined}
+        value={draft ?? value}
+        maxLength={7}
+        spellCheck={false}
+        autoComplete="off"
+        onChange={(event) => change(event.target.value.trim())}
+        onBlur={() => setDraft(undefined)}
+      />
+    </>
+  );
+}
+
+/** Chooses a color, by eye or by its hexadecimal value. */
+export function ColorPicker({
+  children,
+  actions,
+  ...fields
+}: ColorFieldsProps & {
+  /** What opens it. */
+  children: ReactElement;
+  /** More that can be done with the color, under it. */
+  actions?: ReactNode;
+}) {
+  return (
+    <Popover>
       <PopoverTrigger render={children} />
-      <PopoverContent aria-label={label} className="w-auto gap-3">
-        <HexColorPicker color={value} onChange={change} />
-        <Input
-          aria-label={label}
-          aria-invalid={draft !== undefined}
-          value={draft ?? value}
-          maxLength={7}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(event) => change(event.target.value.trim())}
-          onBlur={() => setDraft(undefined)}
-        />
+      <PopoverContent aria-label={fields.label} className="w-auto gap-3">
+        <ColorFields {...fields} />
         {actions}
       </PopoverContent>
     </Popover>

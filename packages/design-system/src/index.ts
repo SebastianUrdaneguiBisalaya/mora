@@ -11,6 +11,14 @@ export { anchorsOf, findMark, offsetFor, type PlacedNote } from "./notes";
 export { arrangeReport, type ReportContent } from "./report";
 export { createHistory, type Command } from "./history";
 export {
+  encodeSvgBase64,
+  MAX_SVG_BYTES,
+  sanitizeSvg,
+  type SvgDom,
+  SvgError,
+  type SvgErrorCode,
+} from "./sanitize-svg";
+export {
   reformat,
   resized,
   insertElement,
