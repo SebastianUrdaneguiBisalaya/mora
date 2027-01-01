@@ -12,4 +12,5 @@ export { type ChartProblem, chartSteps, checkChart } from "./encodings";
 export type { ChartData } from "./flint-input";
 export type { ChartPreferences } from "./formats";
 export { ChartError, renderChart, type RenderedChart } from "./render";
+export { libraryThemes } from "./themes";
 export type { ChartWarning, WarningCode } from "./warnings";

@@ -4,6 +4,7 @@ import type {
   ChartWarning,
 } from "flint-chart/core";
 
+import type { ChartTheme } from "@mora/chart-themes";
 import {
   type Cell,
   type Chart,
@@ -25,6 +26,7 @@ import {
 import { assigned, channelsFor, columnNameOf } from "./encodings";
 import { findDepartment, locate, MAP_REGIONS, type MapRegion } from "./places";
 import { arePositions, rank } from "./ranking";
+import { toFlintTheme } from "./themes";
 
 type FlintRow = Record<string, Cell>;
 type SemanticTypes = NonNullable<ChartAssemblyInput["semantic_types"]>;
@@ -230,6 +232,7 @@ export const toFlintInput = async (
   { columns, rows, titles = {} }: ChartData,
   size: Size,
   labels: ChartLabels,
+  theme: ChartTheme,
 ): Promise<{ input: ChartAssemblyInput; warnings: ChartWarning[] }> => {
   const encodings = assigned(chart).flatMap(([channel, encoding]) => {
     const index = columns.findIndex(
@@ -362,7 +365,7 @@ export const toFlintInput = async (
       baseSize: size,
       canvasSize: size,
     },
-    theme_spec: { id: "mora", labels: { truncation: "never" } },
+    theme_spec: toFlintTheme(theme),
     options: { locale: labels.language },
   };
   return { input, warnings };

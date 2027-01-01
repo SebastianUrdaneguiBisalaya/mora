@@ -142,6 +142,30 @@ describe("stored models", () => {
     });
   });
 
+  test("themes stored before they could start from the library have none", () => {
+    const theme = {
+      id: id(),
+      name: "Mine",
+      tokens: {
+        seriesColors: ["#b3261e"],
+        background: "#ffffff",
+        textColor: "#171717",
+        gridColor: "#e5e5e5",
+        titleFont: "DM Sans",
+        textFont: "Manrope",
+        grid: "horizontal",
+        lineWidth: 3,
+        directLabels: true,
+      },
+      createdAt: now,
+      updatedAt: now,
+    };
+    expect(stored.theme.parse(json(theme)) as unknown).toEqual({
+      ...theme,
+      library: null,
+    });
+  });
+
   test("datasets stored before the sheets were listed have the one that was read", () => {
     const { source, ...rest } = dataset;
     if (source.kind !== "file") throw new Error("Not a file");

@@ -25,6 +25,7 @@
     "@base-ui/react": "catalog:",
     "@fontsource-variable/dm-sans": "catalog:",
     "@fontsource-variable/manrope": "catalog:",
+    "@fontsource-variable/source-serif-4": "catalog:",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
     "lucide-react": "catalog:",

@@ -14,6 +14,7 @@ import { type Loader, loader as createLoader, parse, View } from "vega";
 import { expressionInterpreter } from "vega-interpreter";
 import { compile, type TopLevelSpec } from "vega-lite";
 
+import { type ChartTheme, moraThemes } from "@mora/chart-themes";
 import type { Chart, Language, Size } from "@mora/core";
 import { createTranslator } from "@mora/i18n";
 
@@ -34,7 +35,7 @@ import {
 } from "./flint-input";
 import { chartLocale, type ChartPreferences, localizeFormats } from "./formats";
 import { simplifyMap } from "./simplify";
-import { shareTextWidths } from "./text-width";
+import { loadTypefaces, shareTextWidths } from "./text-width";
 import { type ChartWarning, toWarnings } from "./warnings";
 import { translateSpec } from "./words";
 
@@ -189,6 +190,9 @@ const draw = async (
  * Draws a chart. `data` is the result of running `chartSteps` after the steps
  * of the project.
  *
+ * `theme` comes from `resolveTheme`. It changes the look, never the data or the
+ * type of the chart.
+ *
  * Throws a `ChartError` if a column is missing or does not fit.
  */
 export const renderChart = async (
@@ -196,6 +200,7 @@ export const renderChart = async (
   data: ChartData,
   size: Size,
   preferences: ChartPreferences,
+  theme: ChartTheme = { library: null, tokens: moraThemes.editorial },
 ): Promise<RenderedChart> => {
   const { type } = chart;
   if (!isDrawable(type)) throw new ChartError([{ reason: "unsupported-type" }]);
@@ -237,6 +242,7 @@ export const renderChart = async (
     ].filter((cell) => typeof cell === "string"),
   );
 
+  await loadTypefaces([theme.tokens.titleFont, theme.tokens.textFont]);
   const prepared = await toFlintInput(
     calculated,
     { columns: data.columns, rows, titles },
@@ -247,6 +253,7 @@ export const renderChart = async (
       empty: t("chart.empty"),
       rankedBy: (column) => t("chart.rankedBy", { column }),
     },
+    theme,
   );
   let { input } = prepared;
   let drawn = await draw(input, calculated, preferences, ownTexts);

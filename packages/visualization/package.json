@@ -14,6 +14,7 @@
     "typecheck": "bun check"
   },
   "dependencies": {
+    "@mora/chart-themes": "workspace:*",
     "@mora/core": "workspace:*",
     "@mora/i18n": "workspace:*",
     "flint-chart": "catalog:",

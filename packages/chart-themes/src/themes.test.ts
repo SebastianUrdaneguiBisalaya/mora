@@ -1,0 +1,105 @@
+import { describe, expect, test } from "bun:test";
+
+import { colord, extend } from "colord";
+import lab from "colord/plugins/lab";
+
+import { defaultTheme, type Theme, themeTokensSchema } from "@mora/core";
+
+import {
+  contrast,
+  MIN_CONTRAST,
+  mix,
+  moraThemeKeys,
+  moraThemes,
+  resolveTheme,
+  TYPEFACES,
+  withStyle,
+} from "./index";
+
+extend([lab]);
+
+/** Least difference between two series, from 0 to 1. Under 0.05 they look alike. */
+const MIN_DIFFERENCE = 0.09;
+
+describe.each(moraThemeKeys.map((key) => [key, moraThemes[key]] as const))(
+  "%s",
+  (_, tokens) => {
+    test("has valid tokens and typefaces of the app", () => {
+      expect(themeTokensSchema.parse(tokens)).toEqual(tokens);
+      expect(Object.keys(TYPEFACES)).toContain(tokens.titleFont);
+      expect(Object.keys(TYPEFACES)).toContain(tokens.textFont);
+    });
+
+    test("its text and series can be seen", () => {
+      const { background, textColor, seriesColors } = tokens;
+      expect(contrast(textColor, background)).toBeGreaterThanOrEqual(
+        MIN_CONTRAST.text,
+      );
+      for (const color of seriesColors)
+        expect(contrast(color, background)).toBeGreaterThanOrEqual(
+          MIN_CONTRAST.series,
+        );
+    });
+
+    test("its series can be told apart", () => {
+      for (const [index, color] of tokens.seriesColors.entries())
+        for (const other of tokens.seriesColors.slice(index + 1))
+          expect(colord(color).delta(other)).toBeGreaterThan(MIN_DIFFERENCE);
+    });
+  },
+);
+
+test("mix blends two colors", () => {
+  expect(mix("#000000", "#ffffff", 0.2)).toBe("#cccccc");
+});
+
+describe("resolveTheme", () => {
+  const custom: Theme = {
+    id: crypto.randomUUID(),
+    name: "Mine",
+    library: "economist",
+    tokens: { ...moraThemes.report, lineWidth: 5 },
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+  const available = {
+    library: { economist: { tokens: moraThemes.corporate } },
+    custom: [custom],
+  };
+
+  test("finds themes of every origin", () => {
+    expect(resolveTheme({ origin: "mora", key: "social" }, available)).toEqual({
+      library: null,
+      tokens: moraThemes.social,
+    });
+    expect(
+      resolveTheme({ origin: "library", key: "economist" }, available),
+    ).toEqual({ library: "economist", tokens: moraThemes.corporate });
+    expect(
+      resolveTheme({ origin: "custom", id: custom.id }, available),
+    ).toEqual({ library: "economist", tokens: custom.tokens });
+  });
+
+  test("a theme that no longer exists becomes the default one", () => {
+    const fallback = resolveTheme(defaultTheme, available);
+    for (const key of ["gone", "constructor"]) {
+      expect(resolveTheme({ origin: "library", key }, available)).toEqual(
+        fallback,
+      );
+      expect(resolveTheme({ origin: "mora", key }, available)).toEqual(
+        fallback,
+      );
+    }
+    expect(
+      resolveTheme({ origin: "custom", id: crypto.randomUUID() }, available),
+    ).toEqual(fallback);
+  });
+
+  test("a chart changes only what it says", () => {
+    const theme = resolveTheme(defaultTheme, available);
+    expect(withStyle(theme, { lineWidth: 1 }).tokens).toEqual({
+      ...theme.tokens,
+      lineWidth: 1,
+    });
+  });
+});

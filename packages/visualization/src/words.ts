@@ -98,9 +98,13 @@ export const translateSpec = (
   },
 ): Json => {
   const words = new Map(
-    Object.entries(wordsOf(type, { t, language: preferences.language })).filter(
-      ([word]) => !ownTexts.has(word),
-    ),
+    Object.entries(wordsOf(type, { t, language: preferences.language }))
+      .filter(([word]) => !ownTexts.has(word))
+      // Some themes write their titles in capital letters.
+      .flatMap(([word, translated]) => [
+        [word.toUpperCase(), translated.toUpperCase()],
+        [word, translated],
+      ]),
   );
   const formatter = createFormatter({ ...preferences, timeZone: "UTC" });
   const number = (text: string) =>
