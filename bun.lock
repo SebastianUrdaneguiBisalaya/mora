@@ -13,6 +13,8 @@
     "apps/desktop": {
       "name": "@mora/desktop",
       "dependencies": {
+        "@mora/database": "workspace:*",
+        "@mora/ipc": "workspace:*",
         "@mora/ui": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",
@@ -60,6 +62,9 @@
     },
     "packages/database": {
       "name": "@mora/database",
+      "dependencies": {
+        "@mora/core": "workspace:*",
+      },
     },
     "packages/design-system": {
       "name": "@mora/design-system",
@@ -72,6 +77,10 @@
     },
     "packages/ipc": {
       "name": "@mora/ipc",
+      "dependencies": {
+        "@tauri-apps/api": "catalog:",
+        "zod": "catalog:",
+      },
     },
     "packages/mcp": {
       "name": "@mora/mcp",
@@ -106,6 +115,7 @@
     "@fontsource-variable/manrope": "5.3.2",
     "@tailwindcss/turbopack": "4.3.5",
     "@tailwindcss/vite": "4.3.5",
+    "@tauri-apps/api": "2.13.0",
     "@tauri-apps/cli": "2.13.1",
     "@types/bun": "1.5.0",
     "@types/node": "26.6.12",
@@ -432,6 +442,8 @@
     "@tailwindcss/turbopack": ["@tailwindcss/turbopack@4.3.5", "", { "dependencies": { "@alloc/quick-lru": "^5.2.0", "@tailwindcss/node": "4.3.5", "@tailwindcss/oxide": "4.3.5", "tailwindcss": "4.3.5" } }, "sha512-0f0rOTyz4yGtPzpSiIP3ppAaYtMnQbGnEsHPGK4Yy8wNbE4xZWlNPjWtD6oyXvQZTg2N0XF4BZEhfsgvJe889g=="],
 
     "@tailwindcss/vite": ["@tailwindcss/vite@4.3.5", "", { "dependencies": { "@tailwindcss/node": "4.3.5", "@tailwindcss/oxide": "4.3.5", "tailwindcss": "4.3.5" }, "peerDependencies": { "vite": "^5.2.0 || ^6 || ^7 || ^8" } }, "sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ=="],
+
+    "@tauri-apps/api": ["@tauri-apps/api@2.13.0", "", {}, "sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA=="],
 
     "@tauri-apps/cli": ["@tauri-apps/cli@2.13.1", "", { "optionalDependencies": { "@tauri-apps/cli-darwin-arm64": "2.13.1", "@tauri-apps/cli-darwin-x64": "2.13.1", "@tauri-apps/cli-linux-arm-gnueabihf": "2.13.1", "@tauri-apps/cli-linux-arm64-gnu": "2.13.1", "@tauri-apps/cli-linux-arm64-musl": "2.13.1", "@tauri-apps/cli-linux-riscv64-gnu": "2.13.1", "@tauri-apps/cli-linux-x64-gnu": "2.13.1", "@tauri-apps/cli-linux-x64-musl": "2.13.1", "@tauri-apps/cli-win32-arm64-msvc": "2.13.1", "@tauri-apps/cli-win32-ia32-msvc": "2.13.1", "@tauri-apps/cli-win32-x64-msvc": "2.13.1" }, "bin": { "tauri": "tauri.js" } }, "sha512-vWZwWKQonYVj82KWxLXXfY4v6wao53t+yFaDvwe+widsox7UJ2yJlzM/RKPFRyjNABkg9RTG6m7QprmZuyHk7g=="],
 

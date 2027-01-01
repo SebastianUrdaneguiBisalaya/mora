@@ -12,5 +12,9 @@
   },
   "scripts": {
     "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "catalog:",
+    "zod": "catalog:"
   }
 }

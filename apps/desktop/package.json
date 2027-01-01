@@ -19,6 +19,8 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@mora/database": "workspace:*",
+    "@mora/ipc": "workspace:*",
     "@mora/ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
