@@ -11,6 +11,7 @@
     "#features/*": "./src/features/*/index.ts",
     "#lib/*": "./src/lib/*.ts",
     "#providers/*": "./src/providers/*.tsx",
+    "#shared/assets/*": "./src/shared/assets/*",
     "#shared/components/*": "./src/shared/components/*.tsx",
     "#shared/hooks/*": "./src/shared/hooks/*.ts",
     "#store/*": "./src/store/*.ts",
@@ -23,6 +24,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@hookform/resolvers": "catalog:",
     "@mora/core": "workspace:*",
     "@mora/database": "workspace:*",
     "@mora/i18n": "workspace:*",
@@ -36,8 +38,10 @@
     "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
     "react-i18next": "catalog:",
-    "sonner": "catalog:"
+    "sonner": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",

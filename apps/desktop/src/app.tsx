@@ -1,6 +1,7 @@
 import { RouterProvider } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import { OnboardingScreen } from "#features/onboarding";
 import { useProfile } from "#features/profile";
 import { Appearance } from "#providers/appearance";
 import { PreferencesProvider } from "#providers/preferences-provider";
@@ -21,7 +22,7 @@ export function App() {
   const preferences = profile.data ?? detected;
   return (
     <PreferencesProvider preferences={preferences}>
-      {profile.isSuccess && <Appearance value={preferences.appearance} />}
+      {profile.data && <Appearance value={preferences.appearance} />}
       <TooltipProvider delay={400}>
         <div className="flex h-screen flex-col">
           {profile.isPending && (
@@ -39,7 +40,8 @@ export function App() {
               onRetry={() => void profile.refetch()}
             />
           )}
-          {profile.isSuccess && <RouterProvider router={router} />}
+          {profile.data && <RouterProvider router={router} />}
+          {profile.data === null && <OnboardingScreen detected={detected} />}
         </div>
       </TooltipProvider>
       <Toaster />

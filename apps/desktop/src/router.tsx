@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 
 import { BrandsScreen } from "#features/brands";
+import { ProfileAvatar } from "#features/profile";
 import { ProjectsScreen } from "#features/projects";
 import { queryClient } from "#lib/query-client";
 import { ErrorScreen } from "#shared/components/error-screen";
@@ -33,7 +34,7 @@ const mainRoute = createRoute({
   id: "main",
   component: () => (
     <>
-      <TopBar />
+      <TopBar avatar={<ProfileAvatar />} />
       <Outlet />
     </>
   ),

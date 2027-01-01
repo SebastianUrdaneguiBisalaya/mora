@@ -76,6 +76,9 @@ Do not reinvent the wheel. Before creating a component or building something com
 - Forms: `react-hook-form` with a Zod schema.
 - Screens: TanStack Router.
 - Queries and mutations: TanStack Query. Creations, updates and deletions go through `useDataMutation`, which shows the toast.
+- Search, filters, sorting and the open tab of a screen live in the URL, validated with Zod, so going back or reloading keeps them.
+- State shared by components that is neither in the database nor in the URL: Zustand, in `store/` or in its feature. Never copy data from the database into it.
+- Lists that can grow are read in pages, with the one pagination contract of `packages/core`. Repositories, the data engine and the MCP tools share it.
 - Tables: TanStack Table. Large lists and tables: TanStack Virtual.
 - Style with theme tokens, never hardcoded colors. Support light and dark.
 - No business logic in the interface.

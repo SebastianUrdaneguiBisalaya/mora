@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { SettingsIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button, buttonVariants } from "@mora/ui/components/button";
@@ -18,7 +19,7 @@ const links = [
 ] as const;
 
 /** Navigation between the main screens. */
-export function TopBar() {
+export function TopBar({ avatar }: { avatar: ReactNode }) {
   const { t } = useTranslation();
   return (
     <header className="flex h-14 shrink-0 items-center gap-6 border-b px-10">
@@ -38,22 +39,25 @@ export function TopBar() {
           </Link>
         ))}
       </nav>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("navigation.settings")}
-            />
-          }
-        >
-          <SettingsIcon />
-        </TooltipTrigger>
-        <TooltipContent side="bottom">
-          {t("navigation.settings")}
-        </TooltipContent>
-      </Tooltip>
+      <div className="flex items-center gap-2">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("navigation.settings")}
+              />
+            }
+          >
+            <SettingsIcon />
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            {t("navigation.settings")}
+          </TooltipContent>
+        </Tooltip>
+        {avatar}
+      </div>
     </header>
   );
 }
