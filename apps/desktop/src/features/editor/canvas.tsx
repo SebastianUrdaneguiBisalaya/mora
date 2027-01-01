@@ -386,12 +386,12 @@ export function Canvas({
       <Toolbar
         editor={editor}
         isDataOpen={isDataOpen}
+        onShape={(shape) => editor.append({ kind: "shape", shape, color })}
         actions={{
           select: () => setView({ tool: "select", selection: null }),
           chart: chart ? createChart : undefined,
           text: () => setView({ tool: "text" }),
-          shape: () =>
-            editor.append({ kind: "shape", shape: "rectangle", color }),
+          shape: () => setView({ tool: "shape" }),
           image: () => file.current?.click(),
           format: selected ? () => setView({ tool: "format" }) : undefined,
           data: onDataToggle,

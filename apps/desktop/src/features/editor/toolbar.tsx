@@ -1,18 +1,27 @@
 import { useHotkeys } from "@usehotkeys/react";
 import {
   ChartColumnIcon,
+  CircleIcon,
   FrameIcon,
   ImageIcon,
   MousePointer2Icon,
   PaletteIcon,
+  SlashIcon,
   SquareIcon,
   Table2Icon,
   TypeIcon,
 } from "lucide-react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@mora/ui/components/button";
 import { ButtonGroup } from "@mora/ui/components/button-group";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@mora/ui/components/dropdown-menu";
 import { Separator } from "@mora/ui/components/separator";
 
 import { Hint } from "./hint";
@@ -27,6 +36,12 @@ const tools = [
   ["format", "f", FrameIcon],
   ["data", "d", Table2Icon],
   ["theme", "m", PaletteIcon],
+] as const;
+
+const shapes = [
+  ["rectangle", SquareIcon],
+  ["ellipse", CircleIcon],
+  ["line", SlashIcon],
 ] as const;
 
 /** Leave text fields, modal dialogs and menu navigation to their owners. */
@@ -45,6 +60,7 @@ type Props = {
   editor: Editor;
   isDataOpen: boolean;
   actions: Partial<Record<Tool, () => void>>;
+  onShape: (shape: (typeof shapes)[number][0]) => void;
 };
 
 function ToolButton({
@@ -52,6 +68,7 @@ function ToolButton({
   editor,
   isDataOpen,
   actions,
+  onShape,
 }: Props & { tool: (typeof tools)[number] }) {
   const [name, key, Icon] = tool;
   const { t } = useTranslation();
@@ -70,21 +87,47 @@ function ToolButton({
     ...shortcut,
     enabled: () => Boolean(action) && shortcut.enabled(),
   });
-  return (
+  const button = (
+    <Button
+      variant="ghost"
+      size="icon-lg"
+      aria-disabled={!action}
+      aria-label={label}
+      aria-description={hint}
+      aria-pressed={name === "data" ? isDataOpen : editor.view.tool === name}
+      className="aria-disabled:opacity-50 aria-pressed:bg-muted"
+      // The menu of shapes opens by itself.
+      onClick={name === "shape" ? undefined : action}
+    >
+      <Icon />
+    </Button>
+  );
+  const hinted = (trigger: ReactElement) => (
     <Hint label={label} hotkey={key} note={hint} side="right">
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        aria-disabled={!action}
-        aria-label={label}
-        aria-description={hint}
-        aria-pressed={name === "data" ? isDataOpen : editor.view.tool === name}
-        className="aria-disabled:opacity-50 aria-pressed:bg-muted"
-        onClick={action}
-      >
-        <Icon />
-      </Button>
+      {trigger}
     </Hint>
+  );
+  if (name !== "shape") return hinted(button);
+  return (
+    <DropdownMenu
+      open={editor.view.tool === "shape"}
+      onOpenChange={(open) =>
+        editor.setView({ tool: open ? "shape" : "select" })
+      }
+    >
+      {hinted(<DropdownMenuTrigger render={button} />)}
+      <DropdownMenuContent side="right" className="w-40">
+        {shapes.map(([shape, ShapeIcon]) => (
+          <DropdownMenuItem key={shape} onClick={() => onShape(shape)}>
+            {/* A line goes down to the right, unlike its icon. */}
+            <ShapeIcon
+              className={shape === "line" ? "-scale-x-100" : undefined}
+            />
+            {t(`editor.shapes.${shape}`)}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

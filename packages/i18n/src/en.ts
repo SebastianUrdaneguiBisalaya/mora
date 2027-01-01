@@ -110,6 +110,7 @@ export const en = {
     chart: "Chart",
     text: "Text",
     shape: "Shape",
+    shapes: { rectangle: "Rectangle", ellipse: "Ellipse", line: "Line" },
     image: "Image",
     format: "Format",
     theme: "Theme",

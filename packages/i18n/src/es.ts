@@ -112,6 +112,7 @@ export const es: typeof en = {
     chart: "Gráfico",
     text: "Texto",
     shape: "Forma",
+    shapes: { rectangle: "Rectángulo", ellipse: "Elipse", line: "Línea" },
     image: "Imagen",
     format: "Formato",
     theme: "Tema",
