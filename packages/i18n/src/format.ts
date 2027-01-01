@@ -9,9 +9,18 @@ const separators: Record<NumberFormat, { group: string; decimal: string }> = {
   "space-comma": { group: "\u00a0", decimal: "," },
 };
 
+const kilobyte = { name: "kilobyte", size: 1e3 };
+const sizeUnits = [
+  { name: "gigabyte", size: 1e9 },
+  { name: "megabyte", size: 1e6 },
+  kilobyte,
+];
+
 /** Shows values the way the user chose. */
 export interface Formatter {
   number: (value: number, options?: Intl.NumberFormatOptions) => string;
+  /** `84 MB`. In powers of 1000, like the Finder. */
+  fileSize: (bytes: number) => string;
   /** `31 Dec 2025`, in the order of the language. */
   date: (value: UtcDate) => string;
   /** `18:30` or `6:30 PM`. */
@@ -47,16 +56,26 @@ export const createFormatter = ({
     hourCycle,
   });
 
+  const number: Formatter["number"] = (value, options) =>
+    new Intl.NumberFormat(language, { useGrouping: true, ...options })
+      .formatToParts(value)
+      .map((part) =>
+        part.type === "group" || part.type === "decimal"
+          ? separator[part.type]
+          : part.value,
+      )
+      .join("");
+
   return {
-    number: (value, options) =>
-      new Intl.NumberFormat(language, { useGrouping: true, ...options })
-        .formatToParts(value)
-        .map((part) =>
-          part.type === "group" || part.type === "decimal"
-            ? separator[part.type]
-            : part.value,
-        )
-        .join(""),
+    number,
+    fileSize: (bytes) => {
+      const unit = sizeUnits.find(({ size }) => bytes >= size) ?? kilobyte;
+      return number(bytes / unit.size, {
+        style: "unit",
+        unit: unit.name,
+        maximumFractionDigits: bytes < 10 * unit.size ? 1 : 0,
+      });
+    },
     date: (value) => date.format(new Date(value)),
     time: (value) => time.format(new Date(value)),
     dateTime: (value) => dateTime.format(new Date(value)),

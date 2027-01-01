@@ -28,6 +28,17 @@ describe("createFormatter", () => {
     }
   });
 
+  test("sizes use the closest unit", () => {
+    const { fileSize } = createFormatter({
+      ...base,
+      numberFormat: "dot-comma",
+    });
+    expect(plain(fileSize(118_784))).toBe("119 kB");
+    expect(plain(fileSize(4_250_000))).toBe("4,3 MB");
+    expect(plain(fileSize(84_000_000))).toBe("84 MB");
+    expect(plain(fileSize(1_200_000_000))).toBe("1,2 GB");
+  });
+
   test("dates are shown in the user's time zone", () => {
     const lateInLima = "2026-01-01T04:30:00.000Z";
     const spanish = createFormatter(base);

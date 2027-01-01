@@ -6,7 +6,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { describeError } from "#utils/describe-error";
+import { useErrorToast } from "#shared/hooks/use-error-toast";
 
 /** What the toast says when the change is done. */
 interface Result {
@@ -21,6 +21,8 @@ interface Options<Data, Variables> {
   /** Queries to read again, because the change affects them. */
   invalidates: readonly QueryKey[];
   result: (data: Data, variables: Variables) => Result;
+  /** Changes with the same scope wait for each other instead of overlapping. */
+  scope?: string;
 }
 
 /**
@@ -31,6 +33,7 @@ export const useDataMutation = <Data, Variables = void>({
   mutationFn,
   invalidates,
   result,
+  scope,
 }: Options<Data, Variables>) => {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -39,11 +42,11 @@ export const useDataMutation = <Data, Variables = void>({
     Promise.all(
       invalidates.map((queryKey) => client.invalidateQueries({ queryKey })),
     );
-  const showError = (error: unknown) =>
-    toast.error(t("errors.title"), { description: describeError(error, t) });
+  const showError = useErrorToast();
 
   return useMutation({
     mutationFn,
+    scope: scope === undefined ? undefined : { id: scope },
     onSuccess: async (data, variables) => {
       const { title, description, undo } = result(data, variables);
       toast.success(title, {

@@ -28,6 +28,20 @@ pub async fn storage_run(
     blocking(move || storage.run(&statements)).await
 }
 
+/// Returns the bytes the database takes on disk.
+#[tauri::command]
+pub async fn storage_size(storage: State<'_, SharedStorage>) -> Result<u64> {
+    let storage = Arc::clone(&storage);
+    blocking(move || storage.size()).await
+}
+
+/// Shows the folder of the database in the file manager. The interface cannot choose another.
+#[tauri::command]
+pub async fn storage_show_folder(storage: State<'_, SharedStorage>) -> Result<()> {
+    let storage = Arc::clone(&storage);
+    blocking(move || storage.show_folder()).await
+}
+
 /// `SQLite` blocks its thread, so it must not run on the async runtime.
 async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T> + Send + 'static,
@@ -82,7 +96,11 @@ mod tests {
         let storage: SharedStorage = Arc::new(Storage::new(folder.path().join("mora.db")));
         let app = mock_builder()
             .manage(storage)
-            .invoke_handler(tauri::generate_handler![storage_open, storage_run])
+            .invoke_handler(tauri::generate_handler![
+                storage_open,
+                storage_run,
+                storage_size
+            ])
             .build(crate::context())
             .unwrap();
         let window = app.get_webview_window("main").unwrap_or_else(|| {
@@ -104,5 +122,7 @@ mod tests {
             invoke(&window, "storage_run", select),
             Ok(json!([[{ "a": 1 }]]))
         );
+        let size = invoke(&window, "storage_size", json!({})).unwrap();
+        assert!(size.as_u64().unwrap() > 0);
     }
 }

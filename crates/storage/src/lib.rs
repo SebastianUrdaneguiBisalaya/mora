@@ -11,6 +11,7 @@ mod error;
 
 use std::{
     fs,
+    io::ErrorKind,
     path::PathBuf,
     sync::{Mutex, MutexGuard, PoisonError},
     time::Duration,
@@ -94,6 +95,39 @@ impl Storage {
             .collect::<Result<_>>()?;
         transaction.commit()?;
         Ok(results)
+    }
+
+    /// Bytes the database takes on disk, with the auxiliary files of SQLite.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the files exist but cannot be read.
+    pub fn size(&self) -> Result<u64> {
+        ["", "-wal", "-shm"]
+            .into_iter()
+            .map(|suffix| {
+                let mut file = self.path.clone().into_os_string();
+                file.push(suffix);
+                match fs::metadata(file) {
+                    Ok(metadata) => Ok(metadata.len()),
+                    // SQLite creates the auxiliary files only when it needs them.
+                    Err(error) if error.kind() == ErrorKind::NotFound => Ok(0),
+                    Err(error) => Err(error.into()),
+                }
+            })
+            .sum()
+    }
+
+    /// Shows the folder of the database in the file manager.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the system cannot open it.
+    pub fn show_folder(&self) -> Result<()> {
+        if let Some(folder) = self.path.parent() {
+            open::that_detached(folder)?;
+        }
+        Ok(())
     }
 
     fn connect(&self) -> Result<Connection> {
@@ -310,6 +344,16 @@ mod tests {
             assert!(connection.execute_batch(&sql).is_err(), "{sql}");
         }
         assert!(!other.exists());
+    }
+
+    #[test]
+    fn size_includes_what_is_not_yet_in_the_main_file() {
+        let folder = TempDir::new().unwrap();
+        let storage = storage(&folder);
+        assert_eq!(storage.size().unwrap(), 0);
+        storage.open(&migrations(&[TABLES])).unwrap();
+        let main_file = fs::metadata(&storage.path).unwrap().len();
+        assert!(storage.size().unwrap() > main_file);
     }
 
     #[test]

@@ -13,6 +13,11 @@ export interface ProfileRepository {
    * photo it no longer uses is deleted: all or none.
    */
   save: (draft: Draft<Profile>, newPhoto?: NewImage) => Promise<Profile>;
+  /** Changes only some fields. Fails if there is no profile yet. */
+  update: (
+    changes: Partial<Draft<Profile>>,
+    newPhoto?: NewImage,
+  ) => Promise<Profile>;
   delete: () => Promise<void>;
 }
 
@@ -23,33 +28,40 @@ export const createProfileRepository = (driver: Driver): ProfileRepository => {
     const [data] = dataOf(rows);
     return data === undefined ? null : stored.profile.parse(data);
   };
+  const save: ProfileRepository["save"] = async (draft, newPhoto) => {
+    const now = utcNow();
+    const previous = await get();
+    const photo = newPhoto && insertImage(newPhoto);
+    const profile = stored.profile.validate({
+      ...draft,
+      photoId: photo ? photo.image.id : draft.photoId,
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now,
+    });
+    const statements: Statement[] = [
+      {
+        sql: "INSERT INTO profile (id, data) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data",
+        params: [stored.profile.serialize(profile)],
+      },
+    ];
+    if (photo) statements.push(photo.statement);
+    if (previous?.photoId && previous.photoId !== profile.photoId)
+      statements.push({
+        sql: "UPDATE images SET deleted_at = ? WHERE id = ?",
+        params: [now, previous.photoId],
+      });
+    await driver.run(statements);
+    return profile;
+  };
+
   return {
     get,
+    save,
 
-    save: async (draft, newPhoto) => {
-      const now = utcNow();
-      const previous = await get();
-      const photo = newPhoto && insertImage(newPhoto);
-      const profile = stored.profile.validate({
-        ...draft,
-        photoId: photo ? photo.image.id : draft.photoId,
-        createdAt: previous?.createdAt ?? now,
-        updatedAt: now,
-      });
-      const statements: Statement[] = [
-        {
-          sql: "INSERT INTO profile (id, data) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data",
-          params: [stored.profile.serialize(profile)],
-        },
-      ];
-      if (photo) statements.push(photo.statement);
-      if (previous?.photoId && previous.photoId !== profile.photoId)
-        statements.push({
-          sql: "UPDATE images SET deleted_at = ? WHERE id = ?",
-          params: [now, previous.photoId],
-        });
-      await driver.run(statements);
-      return profile;
+    update: async (changes, newPhoto) => {
+      const current = await get();
+      if (!current) throw new Error("There is no profile to change");
+      return save({ ...current, ...changes }, newPhoto);
     },
 
     delete: async () => {
