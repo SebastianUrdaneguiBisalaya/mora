@@ -11,11 +11,12 @@ import {
   TimeFormatField,
   TimeZoneField,
 } from "#features/preferences";
-import { NameField, PhotoField, profileQuery } from "#features/profile";
+import { PhotoField, profileQuery } from "#features/profile";
 import { getDatabase } from "#lib/database";
 import { Appearance } from "#providers/appearance";
 import { PreferencesProvider } from "#providers/preferences-provider";
 import logo from "#shared/assets/logo.svg";
+import { NameField } from "#shared/components/name-field";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
 import type { Preferences } from "@mora/i18n";
 import { Button } from "@mora/ui/components/button";

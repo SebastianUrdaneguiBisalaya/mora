@@ -1,10 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { UserIcon } from "lucide-react";
 
-import { getDatabase } from "#lib/database";
+import { useImageUrl } from "#shared/hooks/use-image-url";
 import { initials } from "#utils/initials";
-import { imageUrl } from "#utils/read-photo";
 import {
   Avatar,
   AvatarFallback,
@@ -40,14 +38,7 @@ export function PersonAvatar({
 /** Avatar of the user. */
 export function ProfileAvatar({ className }: { className?: string }) {
   const { data: profile } = useProfile();
-  const photoId = profile?.photoId ?? null;
-  const { data: photo } = useQuery({
-    queryKey: ["images", photoId],
-    queryFn: async () =>
-      photoId ? (await getDatabase()).images.get(photoId) : null,
-    // Without the photo the initials are enough.
-    throwOnError: false,
-  });
+  const photoUrl = useImageUrl(profile?.photoId ?? null);
   if (!profile) return null;
   const { firstName, lastName } = profile;
   return (
@@ -56,7 +47,7 @@ export function ProfileAvatar({ className }: { className?: string }) {
       <PersonAvatar
         firstName={firstName}
         lastName={lastName}
-        photoUrl={photo ? imageUrl(photo) : undefined}
+        photoUrl={photoUrl}
         className={cn("size-8", className)}
       />
     </span>

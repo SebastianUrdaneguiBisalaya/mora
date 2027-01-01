@@ -3,13 +3,15 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Navigate,
   Outlet,
   redirect,
 } from "@tanstack/react-router";
 
 import { BrandsScreen } from "#features/brands";
+import { EditorScreen } from "#features/editor";
 import { ProfileAvatar } from "#features/profile";
-import { ProjectsScreen } from "#features/projects";
+import { ProjectsScreen, projectsSearchSchema } from "#features/projects";
 import { SettingsDialog, settingsSearchSchema } from "#features/settings";
 import { queryClient } from "#lib/query-client";
 import { ErrorScreen } from "#shared/components/error-screen";
@@ -24,7 +26,7 @@ const rootRoute = createRootRoute({
     </>
   ),
   // An address that does not exist can only come from an older version.
-  notFoundComponent: ProjectsScreen,
+  notFoundComponent: () => <Navigate to="/projects" replace />,
 });
 
 const indexRoute = createRoute({
@@ -50,6 +52,7 @@ const mainRoute = createRoute({
 const projectsRoute = createRoute({
   getParentRoute: () => mainRoute,
   path: "/projects",
+  validateSearch: projectsSearchSchema,
   component: ProjectsScreen,
 });
 
@@ -59,11 +62,18 @@ const brandsRoute = createRoute({
   component: BrandsScreen,
 });
 
+const editorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/projects/$projectId",
+  component: EditorScreen,
+});
+
 /** The app's screens. */
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     indexRoute,
     mainRoute.addChildren([projectsRoute, brandsRoute]),
+    editorRoute,
   ]),
   // The address survives a reload without needing a server.
   history: createHashHistory(),

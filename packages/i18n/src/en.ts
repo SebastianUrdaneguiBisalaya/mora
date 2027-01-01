@@ -1,6 +1,9 @@
 /** English texts. They define the keys every language must have. */
 export const en = {
   common: {
+    required: "This is required",
+    cancel: "Cancel",
+    save: "Save",
     loading: "Loading",
     retry: "Try again",
     undo: "Undo",
@@ -32,7 +35,6 @@ export const en = {
   profile: {
     firstName: "First name",
     lastName: "Last name",
-    required: "This is required",
     uploadPhoto: "Upload photo",
     photoHint: "Optional. PNG or JPG",
     photoError: "This image could not be read. Choose a PNG or JPG",
@@ -68,6 +70,40 @@ export const en = {
     folder: "Folder",
     folderHint: "Everything is on this computer",
     openFolder: "Open",
+  },
+  projects: {
+    search: "Search",
+    brand: "Brand",
+    allBrands: "All brands",
+    new: "New project",
+    untitled: "Untitled",
+    open: "Open {{name}}",
+    actions: "Actions for {{name}}",
+    chart: "1 chart",
+    pieces_zero: "Empty",
+    pieces_one: "{{count}} piece",
+    pieces_other: "{{count}} pieces",
+    rename: "Rename",
+    duplicate: "Duplicate",
+    copyName: "{{name}} (copy)",
+    delete: "Delete",
+    renameTitle: "Rename project",
+    name: "Name",
+    deleteTitle: "Delete {{name}}?",
+    deleteDescription:
+      "It is removed from this computer with its pieces. Your data files do not change.",
+    deleteAction: "Delete project",
+    created: "Project created",
+    renamed: "Project renamed",
+    duplicated: "Project duplicated",
+    deleted: "Project deleted",
+    emptyTitle: "No projects yet",
+    emptyDescription:
+      "A project keeps your data, its charts and a brand together",
+    noResults: "No project matches",
+    noResultsDescription: "Try another name or brand",
+    clear: "Clear filters",
+    back: "Back to projects",
   },
   errors: {
     title: "Something went wrong",

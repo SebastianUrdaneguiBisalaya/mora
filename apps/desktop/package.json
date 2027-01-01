@@ -32,6 +32,7 @@
     "@mora/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
+    "@tanstack/react-virtual": "catalog:",
     "cn": "catalog:",
     "i18next": "catalog:",
     "lucide-react": "catalog:",

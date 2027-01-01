@@ -49,6 +49,18 @@ describe("createFormatter", () => {
     ).toBe("1 ene 2026");
   });
 
+  test("recent dates say how long ago, by the user's calendar", () => {
+    const now = new Date("2026-01-02T15:00:00.000Z");
+    const { relative } = createFormatter(base);
+    const at = (value: string) => plain(relative(value, now));
+    expect(at("2026-01-02T14:59:30.000Z")).toBe("Ahora");
+    expect(at("2026-01-02T14:48:00.000Z")).toBe("Hace 12 min");
+    expect(at("2026-01-02T11:30:00.000Z")).toBe("Hace 3 h");
+    // Already January 2 in UTC, but still January 1 in Lima.
+    expect(at("2026-01-02T03:00:00.000Z")).toBe("Ayer");
+    expect(at("2026-01-01T03:00:00.000Z")).toBe("31 dic 2025");
+  });
+
   test("the time format is independent of the language", () => {
     const midnight = "2025-12-31T05:05:00.000Z";
     expect(createFormatter({ ...base, language: "en" }).time(midnight)).toBe(
