@@ -28,6 +28,12 @@ export const themeReferenceSchema = z.discriminatedUnion("origin", [
 ]);
 export type ThemeReference = z.infer<typeof themeReferenceSchema>;
 
+/** Theme of a new project. */
+export const defaultTheme: ThemeReference = {
+  origin: "mora",
+  key: "editorial",
+};
+
 /** Theme saved by the user, available in every project. */
 export const themeSchema = z.object({
   id: idSchema,

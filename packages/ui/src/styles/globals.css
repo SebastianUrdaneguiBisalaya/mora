@@ -10,11 +10,12 @@
 
 :root,
 .light {
-  /* Mora's own: accent for selection and progress, the surface behind the canvas, and the squares of charts and progress. */
+  /* Mora's own: accent for selection and progress, the surface behind the canvas, the squares of charts and progress, and the paper of a chart, white in both themes. */
   --brand: #5b2fb8;
   --brand-muted: #f3effb;
   --workspace: #f0f0f0;
   --square: #c9c9c9;
+  --paper: #ffffff;
   --background: #ffffff;
   --foreground: #171717;
   --card: #ffffff;
@@ -94,6 +95,7 @@
   --color-brand-muted: var(--brand-muted);
   --color-workspace: var(--workspace);
   --color-square: var(--square);
+  --color-paper: var(--paper);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

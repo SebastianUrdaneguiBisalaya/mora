@@ -5,6 +5,7 @@ export * from "./dataset";
 export * from "./formats";
 export * from "./image";
 export * from "./note";
+export * from "./page";
 export * from "./piece";
 export * from "./primitives";
 export * from "./profile";

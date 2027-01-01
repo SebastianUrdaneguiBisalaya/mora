@@ -3,4 +3,9 @@ export * from "./database";
 export type { Driver, SqlRow, SqlValue, Statement } from "./driver";
 export type { ImageRepository, ImageWithContent, NewImage } from "./images";
 export type { ProfileRepository } from "./profile";
+export type {
+  ProjectQuery,
+  ProjectRepository,
+  ProjectSummary,
+} from "./projects";
 export { type Draft, NotFoundError, type Repository } from "./repository";

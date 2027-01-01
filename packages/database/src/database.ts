@@ -3,7 +3,6 @@ import {
   type Dataset,
   type Id,
   type Piece,
-  type Project,
   stored,
   type Theme,
 } from "@mora/core";
@@ -12,6 +11,7 @@ import type { Driver, Statement } from "./driver";
 import { createImageRepository, type ImageRepository } from "./images";
 import { migrations } from "./migrations";
 import { createProfileRepository, type ProfileRepository } from "./profile";
+import { createProjectRepository, type ProjectRepository } from "./projects";
 import { createRepository, type Repository } from "./repository";
 
 /** Pieces, which are almost always read by project. */
@@ -21,8 +21,7 @@ export interface PieceRepository extends Repository<Piece> {
 
 /** Everything Mora stores. */
 export interface Database {
-  /** The last edited first. Editing a piece counts as editing its project. */
-  projects: Repository<Project>;
+  projects: ProjectRepository;
   pieces: PieceRepository;
   datasets: Repository<Dataset>;
   brands: Repository<Brand>;
@@ -40,6 +39,9 @@ const eraseDeleted: readonly Statement[] = [
     sql: `UPDATE pieces SET deleted_at = (SELECT deleted_at FROM projects WHERE id = project_id)
       WHERE deleted_at IS NULL
       AND project_id IN (SELECT id FROM projects WHERE deleted_at IS NOT NULL)`,
+  },
+  {
+    sql: "UPDATE projects SET thumbnail = NULL, search_name = NULL WHERE deleted_at IS NOT NULL AND data IS NOT NULL",
   },
   {
     sql: "UPDATE images SET content = NULL WHERE deleted_at IS NOT NULL AND content IS NOT NULL",
@@ -65,7 +67,11 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
   await driver.open(migrations);
   await driver.run(eraseDeleted);
 
-  const { listWhere: listPieces, ...pieces } = createRepository({
+  const {
+    listWhere: listPieces,
+    insert: insertPiece,
+    ...pieces
+  } = createRepository({
     driver,
     table: "pieces",
     format: stored.piece,
@@ -73,17 +79,15 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
     afterWrite: touchProject,
   });
 
+  const listByProject = (projectId: Id) =>
+    listPieces("project_id = ?", [projectId]);
+
   return {
-    projects: createRepository({
-      driver,
-      table: "projects",
-      format: stored.project,
-      orderBy: "updated_at DESC, rowid DESC",
+    projects: createProjectRepository(driver, {
+      listByProject,
+      insert: insertPiece,
     }),
-    pieces: {
-      ...pieces,
-      listByProject: (projectId) => listPieces("project_id = ?", [projectId]),
-    },
+    pieces: { ...pieces, listByProject },
     datasets: createRepository({
       driver,
       table: "datasets",

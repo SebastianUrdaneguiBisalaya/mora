@@ -49,7 +49,13 @@ export function TopBar({ avatar }: { avatar: ReactNode }) {
                 size="icon"
                 aria-label={t("navigation.settings")}
                 onClick={() =>
-                  void navigate({ to: ".", search: { settings: "profile" } })
+                  void navigate({
+                    to: ".",
+                    search: (previous) => ({
+                      ...previous,
+                      settings: "profile",
+                    }),
+                  })
                 }
               />
             }

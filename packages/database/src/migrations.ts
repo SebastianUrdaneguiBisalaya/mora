@@ -39,4 +39,13 @@ export const migrations: readonly string[] = [
     data TEXT NOT NULL
   ) STRICT;
   `,
+  `
+  ALTER TABLE projects ADD COLUMN search_name TEXT;
+  ALTER TABLE projects ADD COLUMN brand_id TEXT;
+  ALTER TABLE projects ADD COLUMN thumbnail TEXT;
+  UPDATE projects SET
+    search_name = lower(json_extract(data, '$.data.name')),
+    brand_id = json_extract(data, '$.data.brandId')
+  WHERE data IS NOT NULL;
+  `,
 ];

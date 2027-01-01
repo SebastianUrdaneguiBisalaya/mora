@@ -1,10 +1,11 @@
 import { Database as Sqlite } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import type { Piece, Project } from "@mora/core";
+import { nextOffset, type Piece, type Project, readAllPages } from "@mora/core";
 
 import { type Database, openDatabase } from "./database";
 import type { Driver, SqlRow } from "./driver";
+import type { ProjectQuery } from "./projects";
 import { type Draft, NotFoundError } from "./repository";
 
 /** Same contract as the Rust crate, which has its own tests. */
@@ -34,6 +35,10 @@ const draftProject = (name: string): Draft<Project> => ({
   theme: { origin: "mora", key: "editorial" },
   datasetIds: [],
 });
+
+/** The listed projects, without their summary. */
+const listProjects = async () =>
+  (await db.projects.list()).items.map(({ project }) => project);
 
 const draftPiece = (projectId: string): Draft<Piece> => ({
   projectId,
@@ -71,11 +76,11 @@ describe("repositories", () => {
       updatedAt: renamed.updatedAt,
     });
     expect(renamed.updatedAt > project.updatedAt).toBe(true);
-    expect(await db.projects.list()).toEqual([renamed]);
+    expect(await listProjects()).toEqual([renamed]);
 
     await db.projects.delete(project.id);
     expect(await db.projects.get(project.id)).toBeNull();
-    expect(await db.projects.list()).toEqual([]);
+    expect(await listProjects()).toEqual([]);
     await expect(db.projects.update(project.id, { name: "x" })).rejects.toThrow(
       NotFoundError,
     );
@@ -88,7 +93,7 @@ describe("repositories", () => {
       db.projects.update(project.id, { name: "" }),
     ).rejects.toThrow();
     await expect(db.projects.create(draftProject(""))).rejects.toThrow();
-    expect(await db.projects.list()).toEqual([project]);
+    expect(await listProjects()).toEqual([project]);
   });
 
   test("simultaneous updates are all kept", async () => {
@@ -110,11 +115,61 @@ describe("repositories", () => {
     const second = await db.projects.create(draftProject("Second"));
     await tick();
     const piece = await db.pieces.create(draftPiece(first.id));
-    const [top, bottom] = await db.projects.list();
+    const [top, bottom] = await listProjects();
     expect(top).toEqual({ ...first, updatedAt: piece.updatedAt });
     expect(bottom).toEqual(second);
     expect(await db.pieces.listByProject(first.id)).toEqual([piece]);
     expect(await db.pieces.listByProject(second.id)).toEqual([]);
+  });
+
+  test("projects are searched, filtered and read in pages", async () => {
+    const brandId = crypto.randomUUID();
+    for (const name of ["Ventas en Perú", "Ventas 100%", "Costos"]) {
+      // One after the other, so their order is known.
+      // oxlint-disable-next-line no-await-in-loop
+      await db.projects.create({
+        ...draftProject(name),
+        brandId: name === "Costos" ? null : brandId,
+      });
+      // oxlint-disable-next-line no-await-in-loop
+      await tick();
+    }
+    const names = async (query: ProjectQuery) =>
+      (await db.projects.list(query)).items.map(({ project }) => project.name);
+    expect(await names({ search: "PERU" })).toEqual(["Ventas en Perú"]);
+    expect(await names({ search: "%" })).toEqual(["Ventas 100%"]);
+    expect(await names({ search: "cos", brandId })).toEqual([]);
+
+    const first = await db.projects.list({ brandId, limit: 1 });
+    expect(first).toMatchObject({ offset: 0, total: 2 });
+    expect(nextOffset(first)).toBe(1);
+    const second = await db.projects.list({ brandId, limit: 1, offset: 1 });
+    expect(second.items[0]?.project.name).toBe("Ventas en Perú");
+    expect(nextOffset(second)).toBeNull();
+    expect(
+      await readAllPages((request) =>
+        db.projects.list({ ...request, limit: 1 }),
+      ),
+    ).toHaveLength(3);
+  });
+
+  test("duplicating copies the pieces and the thumbnail", async () => {
+    const original = await db.projects.create(draftProject("Sales"));
+    await db.pieces.create(draftPiece(original.id));
+    await db.projects.saveThumbnail(original.id, "<svg/>");
+    await tick();
+
+    const copy = await db.projects.duplicate(original.id, "Sales (copy)");
+    const [listed] = (await db.projects.list()).items;
+    expect(listed).toEqual({
+      project: copy,
+      pieceCount: 1,
+      isSingleChart: false,
+      thumbnail: "<svg/>",
+    });
+    const [piece] = await db.pieces.listByProject(copy.id);
+    await db.pieces.delete(piece?.id ?? "");
+    expect(await db.pieces.listByProject(original.id)).toHaveLength(1);
   });
 
   test("a piece needs an existing project", async () => {
@@ -193,6 +248,7 @@ describe("deleted records", () => {
       mediaType: "image/png",
       content: "iVBORw0KGgo=",
     });
+    await db.projects.saveThumbnail(project.id, "<svg/>");
     await db.projects.delete(project.id);
     await db.images.delete(image.id);
 
@@ -207,11 +263,13 @@ describe("deleted records", () => {
         .get(id);
       expect(row?.data).toBeNull();
       expect(row?.content ?? null).toBeNull();
+      expect(row?.thumbnail ?? null).toBeNull();
+      expect(row?.search_name ?? null).toBeNull();
       expect(row?.deleted_at).toBeString();
     }
     await expect(db.projects.restore(project.id)).rejects.toThrow(
       NotFoundError,
     );
-    expect(await db.projects.list()).toEqual([kept]);
+    expect(await listProjects()).toEqual([kept]);
   });
 });

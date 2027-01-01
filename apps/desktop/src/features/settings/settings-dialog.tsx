@@ -56,7 +56,11 @@ export function SettingsDialog() {
 
   // It replaces the address: going back leaves the settings, not each section.
   const show = (settings: typeof section) =>
-    void navigate({ to: ".", search: { settings }, replace: true });
+    void navigate({
+      to: ".",
+      search: (previous) => ({ ...previous, settings }),
+      replace: true,
+    });
 
   if (!profile) return null;
   return (

@@ -43,7 +43,7 @@ function NameRow({
       <SettingRow
         label={label}
         controlId={id}
-        error={invalid && t("profile.required")}
+        error={invalid && t("common.required")}
       >
         <Input
           id={id}

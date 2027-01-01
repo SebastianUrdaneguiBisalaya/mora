@@ -1,4 +1,11 @@
-import { type Id, type StoredFormat, utcNow } from "@mora/core";
+import {
+  type Id,
+  type Page,
+  type PageRequest,
+  pageRequestSchema,
+  type StoredFormat,
+  utcNow,
+} from "@mora/core";
 
 import type { Driver, SqlRow, SqlValue, Statement } from "./driver";
 
@@ -17,7 +24,7 @@ export type Draft<T> = Omit<T, Generated>;
  * data could come from another place without changing the screens.
  */
 export interface Repository<T> {
-  list: () => Promise<T[]>;
+  list: (request?: PageRequest) => Promise<Page<T>>;
   /** Returns `null` if it does not exist or was deleted. */
   get: (id: Id) => Promise<T | null>;
   create: (draft: Draft<T>) => Promise<T>;
@@ -58,7 +65,32 @@ const isText = (value: SqlValue | undefined) => typeof value === "string";
 export const dataOf = (rows: readonly SqlRow[] | undefined): string[] =>
   (rows ?? []).map(({ data }) => data).filter(isText);
 
-/** Builds the repository of a model, plus `listWhere` for more specific lists. */
+/** Reads a page and the size of the whole list at the same instant. */
+export const readPage = async (
+  driver: Driver,
+  {
+    select,
+    from,
+    params = [],
+    orderBy,
+  }: { select: string; from: string; params?: SqlValue[]; orderBy: string },
+  request: PageRequest = {},
+): Promise<Page<SqlRow>> => {
+  const { offset, limit } = pageRequestSchema.parse(request);
+  const [items = [], totals] = await driver.run([
+    {
+      sql: `SELECT ${select} FROM ${from} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+      params: [...params, limit, offset],
+    },
+    { sql: `SELECT count(*) AS total FROM ${from}`, params },
+  ]);
+  return { items, offset, total: Number(totals?.[0]?.total ?? 0) };
+};
+
+/**
+ * Builds the repository of a model, plus `listWhere` for short lists that are
+ * always needed whole, and `insert` to create records in a larger transaction.
+ */
 export const createRepository = <T extends object>({
   driver,
   table,
@@ -117,8 +149,43 @@ export const createRepository = <T extends object>({
     return written === undefined ? update(id, changes) : value;
   };
 
+  const insert = (draft: Draft<T>) => {
+    const id = crypto.randomUUID();
+    const now = utcNow();
+    const value = format.validate({
+      ...draft,
+      id,
+      createdAt: now,
+      updatedAt: now,
+    });
+    const row = {
+      id,
+      data: format.serialize(value),
+      created_at: now,
+      updated_at: now,
+      ...columns(value),
+    };
+    const names = Object.keys(row);
+    return {
+      id,
+      now,
+      value,
+      statement: {
+        sql: `INSERT INTO ${table} (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`,
+        params: Object.values(row),
+      },
+    };
+  };
+
   const repository: Repository<T> = {
-    list: () => listWhere("TRUE"),
+    list: async (request) => {
+      const { items, ...page } = await readPage(
+        driver,
+        { select: "data", from: `${table} WHERE deleted_at IS NULL`, orderBy },
+        request,
+      );
+      return { ...page, items: dataOf(items).map(format.parse) };
+    },
 
     get: async (id) => {
       const data = await read(id);
@@ -126,26 +193,8 @@ export const createRepository = <T extends object>({
     },
 
     create: async (draft) => {
-      const id = crypto.randomUUID();
-      const now = utcNow();
-      const value = format.validate({
-        ...draft,
-        id,
-        createdAt: now,
-        updatedAt: now,
-      });
-      const row = {
-        id,
-        data: format.serialize(value),
-        created_at: now,
-        updated_at: now,
-        ...columns(value),
-      };
-      const names = Object.keys(row);
-      await write(id, now, {
-        sql: `INSERT INTO ${table} (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`,
-        params: Object.values(row),
-      });
+      const { id, now, value, statement } = insert(draft);
+      await write(id, now, statement);
       return value;
     },
 
@@ -170,5 +219,5 @@ export const createRepository = <T extends object>({
     },
   };
 
-  return { ...repository, listWhere };
+  return { ...repository, listWhere, insert };
 };
