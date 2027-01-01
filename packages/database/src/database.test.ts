@@ -1,7 +1,13 @@
 import { Database as Sqlite } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { nextOffset, type Piece, type Project, readAllPages } from "@mora/core";
+import {
+  type Dataset,
+  nextOffset,
+  type Piece,
+  type Project,
+  readAllPages,
+} from "@mora/core";
 
 import { type Database, openDatabase } from "./database";
 import type { Driver, SqlRow } from "./driver";
@@ -46,6 +52,22 @@ const draftPiece = (projectId: string): Draft<Piece> => ({
   frame: { x: 0, y: 0, width: 794, height: 1123 },
   content: { kind: "composition", elements: [] },
 });
+
+const draftDataset = (name: string): Draft<Dataset> => ({
+  name,
+  source: { kind: "pasted" },
+  columns: [{ name: "Month", type: "date" }],
+  rowsId: crypto.randomUUID(),
+  rowCount: 1,
+  importedAt: "2026-01-02T00:00:00.000Z",
+});
+
+/** What the Rust crate does when it imports a table. */
+const createRows = ({ rowsId }: Dataset) => {
+  const name = `rows_${rowsId.replaceAll("-", "")}`;
+  sqlite.run(`CREATE TABLE ${name} (c0)`);
+  return name;
+};
 
 let sqlite: Sqlite;
 let db: Database;
@@ -271,5 +293,49 @@ describe("deleted records", () => {
       NotFoundError,
     );
     expect(await listProjects()).toEqual([kept]);
+  });
+});
+
+describe("datasets", () => {
+  test("simultaneous imports are all added to the project", async () => {
+    const { id } = await db.projects.create(draftProject("Sales"));
+    const added = await Promise.all(
+      ["a.csv", "b.csv"].map((name) =>
+        db.datasets.createInProject(id, draftDataset(name)),
+      ),
+    );
+    expect(await db.datasets.listByProject(id)).toEqual(added);
+    expect((await db.projects.get(id))?.datasetIds).toEqual(
+      added.map((dataset) => dataset.id),
+    );
+    await expect(
+      db.datasets.createInProject(crypto.randomUUID(), draftDataset("c.csv")),
+    ).rejects.toThrow(NotFoundError);
+  });
+
+  test("reopening erases the rows no project uses", async () => {
+    const project = await db.projects.create(draftProject("Sales"));
+    const copied = await db.datasets.createInProject(
+      project.id,
+      draftDataset("copied.csv"),
+    );
+    const copy = await db.projects.duplicate(project.id, "Copy");
+    const unused = await db.datasets.createInProject(
+      project.id,
+      draftDataset("unused.csv"),
+    );
+    const kept = createRows(copied);
+    createRows(unused);
+    sqlite.run("CREATE TABLE rows_0123456789abcdef0123456789abcdef (c0)");
+    await db.projects.delete(project.id);
+
+    db = await openDatabase(createDriver(sqlite));
+    expect(await db.datasets.listByProject(copy.id)).toEqual([copied]);
+    expect(await db.datasets.get(unused.id)).toBeNull();
+    expect(
+      sqlite
+        .query("SELECT name FROM sqlite_schema WHERE name GLOB 'rows_*'")
+        .all(),
+    ).toEqual([{ name: kept }]);
   });
 });

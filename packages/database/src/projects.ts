@@ -5,6 +5,7 @@ import {
   type Piece,
   type Project,
   stored,
+  toComparable,
 } from "@mora/core";
 
 import type { Driver, SqlValue } from "./driver";
@@ -43,14 +44,6 @@ export interface ProjectRepository extends Omit<Repository<Project>, "list"> {
   saveThumbnail: (id: Id, svg: string) => Promise<void>;
 }
 
-/** Text without case or accents, to compare what the user writes. */
-const toSearchable = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim();
-
 const PIECES =
   "FROM pieces WHERE project_id = projects.id AND deleted_at IS NULL";
 
@@ -73,7 +66,7 @@ export const createProjectRepository = (
     table: "projects",
     format: stored.project,
     columns: ({ name, brandId }) => ({
-      search_name: toSearchable(name),
+      search_name: toComparable(name),
       brand_id: brandId,
     }),
   });
@@ -84,7 +77,7 @@ export const createProjectRepository = (
     list: async ({ search = "", brandId, ...request } = {}) => {
       const conditions = ["deleted_at IS NULL"];
       const params: SqlValue[] = [];
-      const text = toSearchable(search);
+      const text = toComparable(search);
       if (text) {
         // Not LIKE: in it, `%` and `_` have a meaning.
         conditions.push("instr(search_name, ?) > 0");

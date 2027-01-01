@@ -2,6 +2,7 @@
 
 #![warn(missing_docs)]
 
+mod file_import;
 mod storage;
 
 use std::sync::Arc;
@@ -16,17 +17,21 @@ use tauri::{Context, Manager, Runtime};
 /// Returns an error if Tauri cannot create the window or the webview.
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let path = app.path().app_data_dir()?.join("mora.db");
             app.manage(Arc::new(Storage::new(path)));
+            app.manage(file_import::Imports::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             storage::storage_open,
             storage::storage_run,
             storage::storage_size,
-            storage::storage_show_folder
+            storage::storage_show_folder,
+            file_import::file_import_start,
+            file_import::file_import_cancel
         ])
         .run(context())
 }

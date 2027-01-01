@@ -8,6 +8,9 @@
     "allow-storage-run",
     "allow-storage-size",
     "allow-storage-show-folder",
+    "allow-file-import-start",
+    "allow-file-import-cancel",
+    "dialog:allow-open",
     "core:window:allow-set-theme"
   ]
 }

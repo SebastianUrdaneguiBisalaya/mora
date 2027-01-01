@@ -107,7 +107,46 @@ export const es: typeof en = {
     clear: "Quitar filtros",
     back: "Volver a proyectos",
   },
+  data: {
+    title: "Datos",
+    add: "Agregar datos",
+    chooseFile: "Elegir archivo",
+    pasteTable: "Pegar tabla",
+    fileTypes: "Tablas",
+    empty: "Agrega un archivo CSV, Excel o JSON, o pega una tabla",
+    reading: "Leyendo el archivo",
+    rows_one: "{{rows}} fila",
+    rows_other: "{{rows}} filas",
+    pasteTitle: "Pegar tabla",
+    pasteDescription:
+      "Copia las celdas en Excel o Google Sheets y pégalas aquí",
+    pasteLabel: "Tabla",
+    pastedName: "Tabla pegada",
+    addTable: "Agregar tabla",
+    importing: "Importando {{name}}",
+    progress: "{{rows}} de {{total}} filas leídas",
+    added: "Datos agregados",
+    addedDescription: "{{name}}, {{rows}}",
+    cancelled: "Importación cancelada",
+    failed: "No se importó {{name}}",
+  },
   errors: {
+    import: {
+      tooLarge:
+        "El archivo pesa más de 200 MB. Divídelo o quita lo que no necesites.",
+      tooManyRows:
+        "La tabla tiene más de 1 millón de filas. Divídela en tablas más pequeñas.",
+      tooManyColumns:
+        "La tabla tiene más de 2000 columnas. Quita las que no necesites.",
+      empty: "No tiene datos. Revisa que haya una tabla con al menos una fila.",
+      damaged:
+        "El archivo está dañado o su contenido no corresponde a su tipo. Ábrelo en su programa y guárdalo otra vez.",
+      protected: "El archivo tiene contraseña. Guarda una copia sin ella.",
+      unsupported: "Mora lee archivos CSV, Excel y JSON.",
+      changed: "El archivo cambió mientras se leía. Impórtalo otra vez.",
+      notRead:
+        "Mora no pudo leer el archivo. Revisa que siga en su lugar y que puedas abrirlo.",
+    },
     title: "Algo salió mal",
     unknown: "Inténtalo otra vez. Si sigue pasando, reinicia Mora.",
     newerVersion:

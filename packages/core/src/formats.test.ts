@@ -39,6 +39,7 @@ const dataset: Dataset = {
     { name: "Month", type: "date" },
     { name: "Sales", type: "number" },
   ],
+  rowsId: id(),
   rowCount: 12,
   importedAt: now,
 };

@@ -27,6 +27,7 @@
     "@hookform/resolvers": "catalog:",
     "@mora/core": "workspace:*",
     "@mora/database": "workspace:*",
+    "@mora/file-import": "workspace:*",
     "@mora/i18n": "workspace:*",
     "@mora/ipc": "workspace:*",
     "@mora/ui": "workspace:*",
