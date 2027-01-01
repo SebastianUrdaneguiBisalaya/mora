@@ -2,6 +2,13 @@ import type { en } from "./en";
 
 /** Spanish texts. A missing key is a type error. */
 export const es: typeof en = {
+  chartExport: {
+    yes: "Sí",
+    no: "No",
+    missing: "Sin valor",
+    missingGlyph: "Hay un carácter que las fuentes de exportación no incluyen.",
+    tooLarge: "Elige una pieza más pequeña o una escala menor.",
+  },
   common: {
     required: "Este dato es obligatorio",
     cancel: "Cancelar",

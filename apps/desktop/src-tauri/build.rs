@@ -5,6 +5,8 @@ use tauri_build::{AppManifest, Attributes};
 fn main() {
     // Commands listed here are denied unless a capability allows them.
     let manifest = AppManifest::new().commands(&[
+        "chart_export_write",
+        "chart_export_cancel",
         "storage_open",
         "storage_run",
         "storage_compare_rows",

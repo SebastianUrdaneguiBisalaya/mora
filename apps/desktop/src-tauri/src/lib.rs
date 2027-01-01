@@ -2,6 +2,7 @@
 
 #![warn(missing_docs)]
 
+mod chart_export;
 mod file_import;
 mod storage;
 
@@ -22,10 +23,13 @@ pub fn run() -> tauri::Result<()> {
         .setup(|app| {
             let path = app.path().app_data_dir()?.join("mora.db");
             app.manage(Arc::new(Storage::new(path)));
+            app.manage(chart_export::Exports::default());
             app.manage(file_import::Imports::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            chart_export::chart_export_write,
+            chart_export::chart_export_cancel,
             storage::storage_open,
             storage::storage_run,
             storage::storage_compare_rows,

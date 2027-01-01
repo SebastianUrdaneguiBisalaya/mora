@@ -20,6 +20,21 @@ encoding_rs_io = "=0.1.8"
 mora-file-import = { path = "crates/file-import" }
 mora-values = { path = "crates/values" }
 mora-storage = { path = "crates/storage" }
+image = { version = "=0.25.10", default-features = false, features = [
+  "jpeg",
+  "png",
+] }
+mora-chart-export = { path = "crates/chart-export" }
+resvg = { version = "=0.45.1", default-features = false, features = [
+  "text",
+  "system-fonts",
+  "memmap-fonts",
+  "raster-images",
+] }
+svg2pdf = { version = "=0.13.0", default-features = false, features = [
+  "text",
+  "image",
+] }
 open = "=5.4.5"
 rusqlite = { version = "=0.44.0", features = [
   "bundled",

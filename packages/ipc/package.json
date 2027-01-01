@@ -14,6 +14,7 @@
     "typecheck": "bun check"
   },
   "dependencies": {
+    "@mora/chart-export": "workspace:*",
     "@tauri-apps/api": "catalog:",
     "@tauri-apps/plugin-dialog": "catalog:",
     "zod": "catalog:"

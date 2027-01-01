@@ -1,7 +1,7 @@
 /** Runs every benchmark, or only the ones named: `bun benchmarks/run.ts maps`. */
 import { type Results, resultsSchema } from "#shared/results";
 
-const BENCHMARKS = ["import", "queries", "maps"] as const;
+const BENCHMARKS = ["import", "queries", "maps", "export"] as const;
 const README = `${import.meta.dir}/README.md`;
 
 const UNITS = { ms: "Time", MB: "Memory", KB: "Weight" } as const;

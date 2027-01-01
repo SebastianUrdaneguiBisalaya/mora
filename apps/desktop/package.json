@@ -28,6 +28,7 @@
     "@fontsource-variable/manrope": "catalog:",
     "@fontsource-variable/source-serif-4": "catalog:",
     "@hookform/resolvers": "catalog:",
+    "@mora/chart-export": "workspace:*",
     "@mora/chart-themes": "workspace:*",
     "@mora/core": "workspace:*",
     "@mora/data-engine": "workspace:*",
