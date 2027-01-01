@@ -7,7 +7,7 @@ Local-first desktop app to visualize and communicate data, for macOS and Windows
 - Desktop: Tauri 2, React, TypeScript, Vite, Tailwind CSS, shadcn on Base UI.
 - Logic: TypeScript packages. Rust is a thin native layer: files, SQLite and rendering to PNG and PDF.
 - Storage: SQLite, the only local database. It runs in Rust; `bun:sqlite` does not exist in the webview and is only for tests.
-- Charts: `flint-chart`, always with the Vega-Lite backend: it is the only one that supports both themes and static SVG.
+- Charts: `flint-chart` with the Vega-Lite backend, the only one that supports both themes and static SVG. Use its ECharts backend only for the charts Vega-Lite lacks: funnel, treemap, sunburst, tree, parallel coordinates, gauge, Sankey and network. Flint's themes do not work there, so Mora applies its own.
 - Website: Next.js.
 - Package manager, formatter, linter, type checker and test runner: Bun.
 
@@ -37,6 +37,14 @@ packages/
 - For any issue, commit or pull request, always use the `github` skill (`.claude/skills/github/`). No exceptions.
 - `make check` must pass before a pull request. `make help` lists every command; add a target when you add an everyday command.
 - Git hooks stay light: pre-commit only formats and lints staged files. Types and tests run on pre-push.
+
+## Reuse before building
+
+Do not reinvent the wheel. Before creating a component or building something complex:
+
+1. Look for an existing solution: first shadcn, then an open source npm package or crate.
+2. Check its license, maintenance, size, accessibility, and that it works with the strict CSP.
+3. Say what you found and what you recommend. Build your own only when nothing fits, and say why.
 
 ## Language
 
@@ -73,7 +81,7 @@ packages/
 
 - Use only shadcn components, from `packages/ui`. Never create, copy or imitate one by hand.
 - Before starting an issue, list the shadcn components it needs that are not installed, and wait until the user adds them with `make ui-add c="<names>"`.
-- If shadcn does not have it, say what you would create and wait for approval before creating it.
+- If shadcn does not have it, look for an open source library. If none fits either, say what you would create and wait for approval before creating it.
 
 ### Feedback
 
