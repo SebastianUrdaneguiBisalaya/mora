@@ -17,7 +17,10 @@ export const noteSchema = z.object({
       (anchor) => Object.keys(anchor).length > 0,
       "A note needs an anchor",
     ),
-  /** Distance in pixels from the data point to the text. */
+  /**
+   * From the data point to the corner of the text. It is measured in the units
+   * of the piece's layout, so it grows and shrinks with the text in each format.
+   */
   offset: z.object({ x: z.number(), y: z.number() }),
   connector: z.enum(["curved", "straight", "none"]),
 });

@@ -15,7 +15,7 @@ import { expressionInterpreter } from "vega-interpreter";
 import { compile, type TopLevelSpec } from "vega-lite";
 
 import { type ChartTheme, moraThemes } from "@mora/chart-themes";
-import type { Chart, Language, Size } from "@mora/core";
+import type { Chart, Frame, Language, Size } from "@mora/core";
 import { createTranslator } from "@mora/i18n";
 
 import { isDrawable } from "./chart-specs";
@@ -34,6 +34,7 @@ import {
   toFlintInput,
 } from "./flint-input";
 import { chartLocale, type ChartPreferences, localizeFormats } from "./formats";
+import { type ChartMark, type FieldReader, marksOf } from "./marks";
 import { simplifyMap } from "./simplify";
 import { loadTypefaces, shareTextWidths } from "./text-width";
 import { type ChartWarning, toWarnings } from "./warnings";
@@ -42,6 +43,10 @@ import { translateSpec } from "./words";
 /** A chart as a static SVG of the size that was asked for. */
 export interface RenderedChart {
   svg: string;
+  /** Room the drawing takes inside that size. The rest is empty. */
+  drawn: Frame;
+  /** Where the data is, to anchor notes to it. */
+  marks: ChartMark[];
   warnings: ChartWarning[];
 }
 
@@ -88,10 +93,20 @@ const offlineLoader = (): Loader =>
       Promise.reject(new Error(`Charts cannot load ${uri}`)),
   });
 
+/** A chart as it came out, of any size. */
+interface Drawing {
+  svg: string;
+  marks: ChartMark[];
+}
+
+/** Vega moves everything to leave room for what is around the plot. */
+const ORIGIN = /<g [^>]*transform="translate\(([-\d.]+),([-\d.]+)\)"/;
+
 const drawSpec = async (
   spec: TopLevelSpec,
   preferences: ChartPreferences,
-): Promise<string> => {
+  readers: readonly FieldReader[],
+): Promise<Drawing> => {
   const errors: unknown[] = [];
   const ignore = () => logger;
   const logger = {
@@ -119,7 +134,8 @@ const drawSpec = async (
     const svg = await view.toSVG();
     if (errors.length > 0)
       throw new Error("Vega could not draw the chart", { cause: errors[0] });
-    return svg;
+    const [, x = 0, y = 0] = (ORIGIN.exec(svg) ?? []).map(Number);
+    return { svg, marks: marksOf(view.scenegraph(), readers, { x, y }) };
   } finally {
     view.finalize();
   }
@@ -135,23 +151,39 @@ const sizeOf = (svg: string): Size => {
   return { width: read("width"), height: read("height") };
 };
 
-/** Gives the SVG the exact size. Its content is centered, and only shrinks. */
-const fit = (svg: string, size: Size): string => {
+/** Gives the drawing the exact size. Its content is centered, and only shrinks. */
+const fit = (
+  { svg, marks }: Drawing,
+  size: Size,
+): Pick<RenderedChart, "svg" | "drawn" | "marks"> => {
   const drawn = sizeOf(svg);
   const width = Math.max(drawn.width, size.width);
   const height = Math.max(drawn.height, size.height);
-  const viewBox = [
-    (drawn.width - width) / 2,
-    (drawn.height - height) / 2,
-    width,
-    height,
-  ].join(" ");
-  return svg.replace(ROOT, (root) =>
-    root
-      .replace(/ width="[^"]*"/, ` width="${size.width}"`)
-      .replace(/ height="[^"]*"/, ` height="${size.height}"`)
-      .replace(/ viewBox="[^"]*"/, ` viewBox="${viewBox}"`),
-  );
+  const x = (drawn.width - width) / 2;
+  const y = (drawn.height - height) / 2;
+  // As browsers do with a `viewBox` of another shape.
+  const scale = Math.min(size.width / width, size.height / height);
+  const left = (size.width - width * scale) / 2 - x * scale;
+  const top = (size.height - height * scale) / 2 - y * scale;
+  const place = (frame: Frame): Frame => ({
+    x: left + frame.x * scale,
+    y: top + frame.y * scale,
+    width: frame.width * scale,
+    height: frame.height * scale,
+  });
+  return {
+    svg: svg.replace(ROOT, (root) =>
+      root
+        .replace(/ width="[^"]*"/, ` width="${size.width}"`)
+        .replace(/ height="[^"]*"/, ` height="${size.height}"`)
+        .replace(
+          / viewBox="[^"]*"/,
+          ` viewBox="${[x, y, width, height].join(" ")}"`,
+        ),
+    ),
+    drawn: place({ x: 0, y: 0, ...drawn }),
+    marks: marks.map(({ values, frame }) => ({ values, frame: place(frame) })),
+  };
 };
 
 const draw = async (
@@ -159,7 +191,8 @@ const draw = async (
   chart: DrawableChart,
   preferences: ChartPreferences,
   ownTexts: ReadonlySet<string>,
-): Promise<{ svg: string; warnings: FlintWarning[] }> => {
+  readers: readonly FieldReader[],
+): Promise<Drawing & { warnings: FlintWarning[] }> => {
   const t = translatorOf(preferences.language);
   const { _warnings: warnings = [], ...assembled } = assembleVegaLite(input);
   const drawable =
@@ -170,11 +203,12 @@ const draw = async (
     preferences,
     ownTexts,
   });
-  const svg = await drawSpec(
+  const { svg, marks } = await drawSpec(
     // Flint's specification is valid, but it does not have a type.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     spec as unknown as TopLevelSpec,
     preferences,
+    readers,
   );
   return {
     svg: injectCanvasFurnitureSVG(
@@ -182,6 +216,7 @@ const draw = async (
       readCanvasFurniture(spec),
       readCanvasPatterns(spec),
     ),
+    marks,
     warnings,
   };
 };
@@ -256,7 +291,8 @@ export const renderChart = async (
     theme,
   );
   let { input } = prepared;
-  let drawn = await draw(input, calculated, preferences, ownTexts);
+  const { readers } = prepared;
+  let drawn = await draw(input, calculated, preferences, ownTexts, readers);
   for (let attempt = 1; attempt < MAX_ATTEMPTS; attempt += 1) {
     const { width, height } = sizeOf(drawn.svg);
     if (width <= size.width * NEARLY && height <= size.height * NEARLY) break;
@@ -282,7 +318,7 @@ export const renderChart = async (
     };
     // Each attempt depends on the size of the previous one.
     // oxlint-disable-next-line no-await-in-loop
-    drawn = await draw(input, calculated, preferences, ownTexts);
+    drawn = await draw(input, calculated, preferences, ownTexts, readers);
   }
 
   const isMap = type === "choropleth" || type === "point-map";
@@ -296,8 +332,10 @@ export const renderChart = async (
       ? encoding.field
       : undefined;
   };
+  const fitted = fit({ svg, marks: drawn.marks }, size);
   return {
-    svg: restoreTitles(fit(svg, size)),
+    ...fitted,
+    svg: restoreTitles(fitted.svg),
     warnings: toWarnings(
       [...prepared.warnings, ...drawn.warnings],
       (field) => input.field_display_names?.[field],

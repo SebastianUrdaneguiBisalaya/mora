@@ -107,6 +107,11 @@
     },
     "packages/design-system": {
       "name": "@mora/design-system",
+      "dependencies": {
+        "@mora/chart-themes": "workspace:*",
+        "@mora/core": "workspace:*",
+        "@mora/visualization": "workspace:*",
+      },
     },
     "packages/file-import": {
       "name": "@mora/file-import",

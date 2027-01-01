@@ -24,6 +24,7 @@ import {
   optionNames,
 } from "./chart-specs";
 import { assigned, channelsFor, columnNameOf } from "./encodings";
+import { type FieldReader, fieldReader } from "./marks";
 import { findDepartment, locate, MAP_REGIONS, type MapRegion } from "./places";
 import { arePositions, rank } from "./ranking";
 import { toFlintTheme } from "./themes";
@@ -233,7 +234,11 @@ export const toFlintInput = async (
   size: Size,
   labels: ChartLabels,
   theme: ChartTheme,
-): Promise<{ input: ChartAssemblyInput; warnings: ChartWarning[] }> => {
+): Promise<{
+  input: ChartAssemblyInput;
+  warnings: ChartWarning[];
+  readers: FieldReader[];
+}> => {
   const encodings = assigned(chart).flatMap(([channel, encoding]) => {
     const index = columns.findIndex(
       ({ name }) => name === columnNameOf(encoding),
@@ -295,14 +300,17 @@ export const toFlintInput = async (
           field: key,
         });
     }
+    const drawn = cells.map((cell) =>
+      cell === null && isLabel ? labels.empty : read(cell),
+    );
     return [
       {
         key,
         title,
         semantic,
-        cells: cells.map((cell) =>
-          cell === null && isLabel ? labels.empty : read(cell),
-        ),
+        cells: drawn,
+        // A position is not a cell of the data.
+        reader: mustRank ? null : fieldReader(key, column, values, drawn),
       },
     ];
   });
@@ -368,5 +376,9 @@ export const toFlintInput = async (
     theme_spec: toFlintTheme(theme),
     options: { locale: labels.language },
   };
-  return { input, warnings };
+  return {
+    input,
+    warnings,
+    readers: fields.flatMap(({ reader }) => (reader ? [reader] : [])),
+  };
 };

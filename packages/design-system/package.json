@@ -12,5 +12,10 @@
   },
   "scripts": {
     "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@mora/chart-themes": "workspace:*",
+    "@mora/core": "workspace:*",
+    "@mora/visualization": "workspace:*"
   }
 }
