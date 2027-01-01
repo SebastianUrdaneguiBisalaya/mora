@@ -57,15 +57,28 @@ test("there are 14 themes of the library, with valid tokens", () => {
 });
 
 describe.each(themes)("%s", (_, theme) => {
-  test.each(["line", "bar", "pie", "choropleth", "table", "indicator"])(
-    "draws a %s chart without cutting its names",
-    async (type) => {
-      const svg = await draw(type, theme);
-      expect(svg).toContain('width="640"');
-      expect(svg).not.toContain("…");
-      expect(svg).not.toContain("NaN");
-    },
-  );
+  test.each([
+    "line",
+    "bar",
+    "pie",
+    "choropleth",
+    "table",
+    "indicator",
+    "combined",
+    "funnel",
+    "treemap",
+    "sunburst",
+    "tree",
+    "parallel-coordinates",
+    "gauge",
+    "sankey",
+    "network",
+  ])("draws a %s chart without cutting its names", async (type) => {
+    const svg = await draw(type, theme);
+    expect(svg).toContain('width="640"');
+    expect(svg).not.toContain("…");
+    expect(svg).not.toContain("NaN");
+  });
 
   test("does not change the data or the type of the chart", async () => {
     const { chart, ...data } = fixtureOf("grouped-bar");
@@ -76,6 +89,7 @@ describe.each(themes)("%s", (_, theme) => {
       boundaries: "",
       empty: "",
       rankedBy: (title: string) => title,
+      display: String,
     };
     const [first, themed] = await Promise.all(
       [editorial, theme].map(

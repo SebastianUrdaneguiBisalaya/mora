@@ -21,9 +21,10 @@ import {
   type DrawableChartType,
   flintName,
   flintOption,
+  isECharts,
   optionNames,
 } from "./chart-specs";
-import { assigned, channelsFor, columnNameOf } from "./encodings";
+import { assigned, channelsFor, columnNameOf, isMeasure } from "./encodings";
 import { type FieldReader, fieldReader } from "./marks";
 import { findDepartment, locate, MAP_REGIONS, type MapRegion } from "./places";
 import { arePositions, rank } from "./ranking";
@@ -45,6 +46,8 @@ export interface ChartLabels {
   empty: string;
   /** Title of the positions calculated from a column. */
   rankedBy: (title: string) => string;
+  /** A cell as the user reads it, for the charts that only take texts. */
+  display: (cell: Cell, type: Column["type"]) => string;
 }
 
 /** A chart with the data it draws, after `chartSteps`. */
@@ -56,8 +59,12 @@ export interface ChartData {
   titles?: Readonly<Record<string, string>>;
 }
 
-/** Charts where a missing measure is a gap in the line, and not a missing row. */
-const WITH_GAPS = new Set<DrawableChartType>(["line", "sparkline"]);
+/** Measures that can be missing: they leave a gap, and not a missing row. */
+const WITH_GAPS: Partial<Record<DrawableChartType, readonly ChartChannel[]>> = {
+  line: ["y"],
+  sparkline: ["y"],
+  combined: ["y", "y2"],
+};
 
 /** The rows that have everything the chart needs to draw them. */
 export const drawableRows = (
@@ -67,7 +74,7 @@ export const drawableRows = (
   const required = chartSpec(chart.type)
     .channels.filter(
       ({ channel, required: isRequired }) =>
-        isRequired && !(channel === "y" && WITH_GAPS.has(chart.type)),
+        isRequired && !WITH_GAPS[chart.type]?.includes(channel),
     )
     .map(({ channel }) => {
       const encoding = chart.encodings[channel];
@@ -81,8 +88,10 @@ export const drawableRows = (
 };
 
 /** Flint's name for the channels that have another one. */
-const channelName = (channel: ChartChannel) =>
-  channel === "place" ? "id" : channel;
+const channelName = (type: DrawableChartType, channel: ChartChannel) => {
+  if (type === "gauge") return channel === "value" ? "size" : "column";
+  return channel === "place" ? "id" : channel;
+};
 
 const YEAR_HEADERS = new Set(["ano", "anio", "year"]);
 
@@ -230,7 +239,7 @@ const wantedRegion = ({ options }: DrawableChart): MapRegion =>
  */
 export const toFlintInput = async (
   chart: DrawableChart,
-  { columns, rows, titles = {} }: ChartData,
+  { columns, rows: unsorted, titles = {} }: ChartData,
   size: Size,
   labels: ChartLabels,
   theme: ChartTheme,
@@ -245,11 +254,36 @@ export const toFlintInput = async (
     );
     return index < 0 ? [] : [{ channel, index }];
   });
-  // A table has no channels: it shows every column.
-  const used =
-    chart.type === "table"
-      ? columns.map((_, index) => index)
-      : [...new Set(encodings.map(({ index }) => index))];
+  const assignedIndexes = [...new Set(encodings.map(({ index }) => index))];
+  const usedBy = (type: DrawableChartType): number[] => {
+    // A table has no channels: it shows every column.
+    if (type === "table") return columns.map((_, index) => index);
+    if (type !== "parallel-coordinates") return assignedIndexes;
+    const measures = columns.flatMap((column, index) =>
+      isMeasure(column, chart) ? [index] : [],
+    );
+    return [...assignedIndexes, ...measures];
+  };
+  const used = usedBy(chart.type);
+
+  // The charts of ECharts only take texts as categories, in order of appearance.
+  const isText = (channel: ChartChannel | undefined) =>
+    isECharts(chart.type) &&
+    channel !== undefined &&
+    channel !== "size" &&
+    channel !== "value";
+  const dates = encodings.flatMap(({ channel, index }) =>
+    isText(channel) && columns[index]?.type === "date" ? [index] : [],
+  );
+  const rows =
+    dates.length === 0
+      ? unsorted
+      : unsorted.toSorted((a, b) => {
+          const [one, other] = [a, b].map((row) =>
+            dates.map((index) => String(row[index] ?? "")).join(" "),
+          );
+          return (one ?? "") < (other ?? "") ? -1 : Number(one !== other);
+        });
 
   const region = wantedRegion(chart);
   let map: Record<string, unknown> =
@@ -280,12 +314,16 @@ export const toFlintInput = async (
     while (taken.has(key)) key += REPEATED;
     taken.add(key);
     keys.set(index, key);
-    const semantic = semanticType(column, cells, channel, chart.type);
-    let read = cellReader(semantic);
+    const semantic = isText(channel)
+      ? "Category"
+      : semanticType(column, cells, channel, chart.type);
+    let read = isText(channel)
+      ? (cell: Cell) => labels.display(cell, column.type)
+      : cellReader(semantic);
     // Without a name, a series without one would be called `null`.
     const isLabel =
       chart.type !== "table" &&
-      (column.type === "text" || column.type === "place");
+      (isText(channel) || column.type === "text" || column.type === "place");
     if (chart.type === "choropleth" && channel === "place") {
       const located = locate(cells, region);
       isPeru = located.region === "peru";
@@ -310,7 +348,9 @@ export const toFlintInput = async (
         semantic,
         cells: drawn,
         // A position is not a cell of the data.
-        reader: mustRank ? null : fieldReader(key, column, values, drawn),
+        reader: mustRank
+          ? null
+          : fieldReader(key, column, values, drawn, title),
       },
     ];
   });
@@ -350,6 +390,10 @@ export const toFlintInput = async (
       : [],
   );
 
+  // Mora draws the line of a combined chart over the bars.
+  const isInFlint = ({ channel }: { channel: ChartChannel }) =>
+    chart.type !== "combined" || channel !== "y2";
+
   const input: ChartAssemblyInput = {
     data: { values },
     semantic_types: Object.fromEntries(
@@ -361,14 +405,18 @@ export const toFlintInput = async (
     chart_spec: {
       chartType: flintName(chart.type),
       encodings: Object.fromEntries(
-        encodings.map(({ channel, index }) => [
-          channelName(channel),
-          { field: keys.get(index) ?? "" },
-        ]),
+        encodings
+          .filter(isInFlint)
+          .map(({ channel, index }) => [
+            channelName(chart.type, channel),
+            { field: keys.get(index) ?? "" },
+          ]),
       ),
       chartProperties: {
         ...properties(chart, axes),
         ...(isMap ? map : {}),
+        // Its values would be over the line.
+        ...(chart.type === "combined" && { showValueLabels: false }),
       },
       baseSize: size,
       canvasSize: size,

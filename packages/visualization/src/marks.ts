@@ -10,11 +10,14 @@ export interface ChartMark {
   frame: Frame;
 }
 
-/** Finds the cells of a column from what Vega has in a mark. */
+/** A drawn column, to find its cells from what a library has in a mark. */
 export interface FieldReader {
-  /** Name of the column in Vega. */
+  /** Name of the column in the library. */
   key: string;
   column: string;
+  type: Column["type"];
+  /** What the chart calls it. */
+  title: string;
   /** The cells, by how Vega may have them. */
   cells: ReadonlyMap<string, Cell>;
 }
@@ -25,6 +28,7 @@ export const fieldReader = (
   column: Column,
   cells: readonly Cell[],
   drawn: readonly Cell[],
+  title: string,
 ): FieldReader => {
   const found = new Map<string, Cell>();
   const add = (name: string, cell: Cell) => {
@@ -37,7 +41,8 @@ export const fieldReader = (
     if (column.type === "date" && value !== null)
       add(String(Date.parse(String(value))), cell);
   }
-  return { key, column: column.name, cells: found };
+  const { name, type } = column;
+  return { key, column: name, type, title, cells: found };
 };
 
 /** Names that Flint gives to the same data in some of its charts. */

@@ -283,4 +283,33 @@ export const fixtures: Fixture[] = [
     value: use("Ventas"),
     goal: use("Meta"),
   }),
+  table(
+    "combined",
+    { Mes: "date", Ventas: "number", Margen: "percentage" },
+    MONTHS.map((month, m) => [month, value(m), 0.1 + m / 50]),
+    { x: use("Mes"), y: use("Ventas"), y2: use("Margen") },
+  ),
+  table("funnel", totalsHeader, totals, {
+    y: use("Región"),
+    size: use("Ventas"),
+  }),
+  ...(["treemap", "sunburst", "tree"] as const).map((type) =>
+    table(type, regionalHeader, regional, {
+      color: use("Región"),
+      detail: use("Canal"),
+      size: use("Ventas"),
+    }),
+  ),
+  table("parallel-coordinates", sampleHeader, sample, { color: use("Canal") }),
+  table("gauge", totalsHeader, totals.slice(0, 2), {
+    metric: use("Región"),
+    value: use("Ventas"),
+  }),
+  ...(["sankey", "network"] as const).map((type) =>
+    table(type, regionalHeader, regional, {
+      x: use("Canal"),
+      y: use("Región"),
+      size: use("Ventas"),
+    }),
+  ),
 ];

@@ -15,17 +15,13 @@ import { expressionInterpreter } from "vega-interpreter";
 import { compile, type TopLevelSpec } from "vega-lite";
 
 import { type ChartTheme, moraThemes } from "@mora/chart-themes";
-import type { Chart, Frame, Language, Size } from "@mora/core";
-import { createTranslator } from "@mora/i18n";
+import type { Chart, Frame, Language, Size, ThemeTokens } from "@mora/core";
+import { createFormatter, createTranslator } from "@mora/i18n";
 
-import { isDrawable } from "./chart-specs";
+import { isDrawable, isECharts } from "./chart-specs";
+import { addLine } from "./combined";
 import { withoutEmptyLegend } from "./empty-map";
-import {
-  assigned,
-  type ChartProblem,
-  checkChart,
-  columnNameOf,
-} from "./encodings";
+import { assigned, checkChart, columnNameOf } from "./encodings";
 import {
   type ChartData,
   type DrawableChart,
@@ -33,8 +29,14 @@ import {
   restoreTitles,
   toFlintInput,
 } from "./flint-input";
-import { chartLocale, type ChartPreferences, localizeFormats } from "./formats";
+import {
+  chartLocale,
+  type ChartPreferences,
+  displayCell,
+  localizeFormats,
+} from "./formats";
 import { type ChartMark, type FieldReader, marksOf } from "./marks";
+import { ChartError } from "./problems";
 import { simplifyMap } from "./simplify";
 import { loadTypefaces, shareTextWidths } from "./text-width";
 import { type ChartWarning, toWarnings } from "./warnings";
@@ -48,23 +50,6 @@ export interface RenderedChart {
   /** Where the data is, to anchor notes to it. */
   marks: ChartMark[];
   warnings: ChartWarning[];
-}
-
-/** The chart does not have the columns it needs. Ask `checkChart` first to avoid it. */
-export class ChartError extends Error {
-  override name = "ChartError";
-
-  constructor(readonly problems: readonly ChartProblem[]) {
-    super(
-      `The chart cannot be drawn: ${problems
-        .map((problem) =>
-          "channel" in problem
-            ? `${problem.reason} in ${problem.channel}`
-            : problem.reason,
-        )
-        .join(", ")}`,
-    );
-  }
 }
 
 shareTextWidths();
@@ -192,11 +177,16 @@ const draw = async (
   preferences: ChartPreferences,
   ownTexts: ReadonlySet<string>,
   readers: readonly FieldReader[],
+  tokens: ThemeTokens,
 ): Promise<Drawing & { warnings: FlintWarning[] }> => {
   const t = translatorOf(preferences.language);
   const { _warnings: warnings = [], ...assembled } = assembleVegaLite(input);
   const drawable =
-    chart.type === "choropleth" ? withoutEmptyLegend(assembled) : assembled;
+    chart.type === "choropleth"
+      ? withoutEmptyLegend(assembled)
+      : chart.type === "combined"
+        ? addLine(assembled, chart, readers, tokens)
+        : assembled;
   const spec = translateSpec(drawable, {
     type: chart.type,
     t,
@@ -254,6 +244,7 @@ export const renderChart = async (
   if (problems.length > 0) throw new ChartError(problems);
 
   const t = translatorOf(preferences.language);
+  const formatter = createFormatter({ ...preferences, timeZone: "UTC" });
   const titles = Object.fromEntries(
     assigned(chart).flatMap(([, encoding]) => {
       const { aggregation, column } = encoding;
@@ -287,12 +278,39 @@ export const renderChart = async (
       boundaries: t("chart.boundaries"),
       empty: t("chart.empty"),
       rankedBy: (column) => t("chart.rankedBy", { column }),
+      display: (cell, kind) => displayCell(cell, kind, formatter),
     },
     theme,
   );
   let { input } = prepared;
   const { readers } = prepared;
-  let drawn = await draw(input, calculated, preferences, ownTexts, readers);
+  if (isECharts(type)) {
+    // It is large, so it is only loaded when one of its charts is drawn.
+    const { drawECharts } = await import("./echarts");
+    const { svg, marks, warnings } = drawECharts({
+      chart: { ...calculated, type },
+      input,
+      readers,
+      size,
+      tokens: theme.tokens,
+      formatter,
+      t,
+    });
+    return {
+      svg: restoreTitles(svg),
+      drawn: { x: 0, y: 0, ...size },
+      marks,
+      warnings,
+    };
+  }
+  let drawn = await draw(
+    input,
+    calculated,
+    preferences,
+    ownTexts,
+    readers,
+    theme.tokens,
+  );
   for (let attempt = 1; attempt < MAX_ATTEMPTS; attempt += 1) {
     const { width, height } = sizeOf(drawn.svg);
     if (width <= size.width * NEARLY && height <= size.height * NEARLY) break;
@@ -318,7 +336,14 @@ export const renderChart = async (
     };
     // Each attempt depends on the size of the previous one.
     // oxlint-disable-next-line no-await-in-loop
-    drawn = await draw(input, calculated, preferences, ownTexts, readers);
+    drawn = await draw(
+      input,
+      calculated,
+      preferences,
+      ownTexts,
+      readers,
+      theme.tokens,
+    );
   }
 
   const isMap = type === "choropleth" || type === "point-map";

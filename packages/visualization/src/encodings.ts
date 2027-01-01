@@ -62,12 +62,21 @@ export type ChartProblem =
   | { reason: "unsupported-type" }
   /** No row has a value in every column the chart needs. */
   | { reason: "no-data" }
+  /** Parallel coordinates compare several columns with numbers, at least two. */
+  | { reason: "few-measures" }
+  /** In a Sankey diagram nothing can flow back to where it came from. */
+  | { reason: "circular-flow" }
   | {
       /** No column assigned, one that no longer exists, or one of another type. */
       reason: "missing-channel" | "missing-column" | "wrong-type";
       channel: ChartChannel;
       accepts: readonly ColumnType[];
     };
+
+/** Whether parallel coordinates give an axis to a column. */
+export const isMeasure = ({ name, type }: Column, chart: Chart): boolean =>
+  (type === "number" || type === "percentage") &&
+  !assigned(chart).some(([, encoding]) => columnNameOf(encoding) === name);
 
 const swapped = (channels: readonly ChannelSpec[]): ChannelSpec[] => {
   const other: Partial<Record<ChartChannel, ChartChannel>> = { x: "y", y: "x" };
@@ -108,7 +117,12 @@ export const checkChart = (
     const type = columns.find(({ name }) => name === column)?.type;
     return type && aggregation === "count" ? "number" : type;
   };
-  return channelsFor(chart, typeOf).flatMap(
+  const fewMeasures: ChartProblem[] =
+    chart.type === "parallel-coordinates" &&
+    columns.filter((column) => isMeasure(column, chart)).length < 2
+      ? [{ reason: "few-measures" }]
+      : [];
+  const inChannels = channelsFor(chart, typeOf).flatMap(
     ({ channel, required, accepts }): ChartProblem[] => {
       const encoding = chart.encodings[channel];
       if (!encoding)
@@ -122,4 +136,5 @@ export const checkChart = (
         : [{ reason: "wrong-type", channel, accepts }];
     },
   );
+  return [...fewMeasures, ...inChannels];
 };

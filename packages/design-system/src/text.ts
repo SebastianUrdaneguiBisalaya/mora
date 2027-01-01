@@ -1,6 +1,6 @@
 import { fontFamily } from "@mora/chart-themes";
 import type { Color } from "@mora/core";
-import { textWidth } from "@mora/visualization";
+import { textWidth, wrapLines } from "@mora/visualization";
 
 import { element, escape } from "./svg";
 
@@ -34,39 +34,8 @@ const widthOf = (text: string, { font, size, weight, spacing = 0 }: TextLook) =>
   }) +
   Array.from(text).length * spacing * size;
 
-/** Divides a word that does not fit in a line, like a long address. */
-const breakWord = (word: string, width: number, look: TextLook): string[] => {
-  const parts: string[] = [];
-  let part = "";
-  for (const character of word) {
-    if (part && widthOf(part + character, look) > width) {
-      parts.push(part);
-      part = "";
-    }
-    part += character;
-  }
-  return [...parts, part];
-};
-
 const fill = (text: string, width: number, look: TextLook): string[] =>
-  text.split(/\r\n?|\n/).flatMap((paragraph) => {
-    const lines: string[] = [];
-    let line = "";
-    // Not `\s`: a non-breaking space is there to keep two words together.
-    for (const word of paragraph.split(/[ \t]+/).filter(Boolean)) {
-      const longer = line ? `${line} ${word}` : word;
-      if (widthOf(longer, look) <= width) {
-        line = longer;
-        continue;
-      }
-      if (line) lines.push(line);
-      const parts = breakWord(word, width, look);
-      line = parts.pop() ?? "";
-      lines.push(...parts);
-    }
-    lines.push(line);
-    return lines;
-  });
+  wrapLines(text, width, (line) => widthOf(line, look));
 
 /** Steps to find the narrowest width. Each one halves the error. */
 const BALANCE_STEPS = 8;

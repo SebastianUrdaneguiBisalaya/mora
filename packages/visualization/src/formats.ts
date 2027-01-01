@@ -1,6 +1,7 @@
 import type { Locale, LocaleFormatters } from "vega";
 
-import { createFormatter, type Preferences } from "@mora/i18n";
+import type { Cell, Column } from "@mora/core";
+import { createFormatter, type Formatter, type Preferences } from "@mora/i18n";
 
 /** The preferences that change what a chart says. */
 export type ChartPreferences = Pick<
@@ -159,3 +160,21 @@ export const localizeSuffixes = (
     (_, quote: string, suffix: string) =>
       `+ ${quote}${shortenedAs(suffix, preferences)}${quote}`,
   );
+
+/** A cell as the user reads it, where no library formats it. */
+export const displayCell = (
+  cell: Cell,
+  type: Column["type"],
+  formatter: Formatter,
+): string => {
+  if (typeof cell === "number")
+    return formatter.number(
+      cell,
+      type === "percentage"
+        ? { style: "percent", maximumFractionDigits: 1 }
+        : { maximumFractionDigits: 2 },
+    );
+  return type === "date" && cell !== null
+    ? formatter.localDate(String(cell))
+    : String(cell);
+};
