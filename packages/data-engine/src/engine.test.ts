@@ -91,6 +91,12 @@ const rangesOf = (summary: Awaited<ReturnType<typeof summarize>>) => {
   };
 };
 
+const groupBy = (unit: "month" | "year", column = "At"): Step => ({
+  kind: "group",
+  by: [{ column, unit }],
+  aggregates: [{ name: "Total", column: "Sales", aggregation: "sum" }],
+});
+
 describe("filter", () => {
   const base = { kind: "filter" } as const;
 
@@ -211,7 +217,7 @@ describe("group", () => {
     ] as const;
     const step: Step = {
       kind: "group",
-      by: ["City"],
+      by: [{ column: "City", unit: null }],
       aggregates: [
         ...aggregations.map((aggregation) => ({
           name: aggregation,
@@ -232,7 +238,7 @@ describe("group", () => {
   test("by a column that is not the first one", async () => {
     const step: Step = {
       kind: "group",
-      by: ["Day"],
+      by: [{ column: "Day", unit: null }],
       aggregates: [
         { name: "Cities", column: "City", aggregation: "count" },
         { name: "Sales", column: "Sales", aggregation: "sum" },
@@ -243,6 +249,37 @@ describe("group", () => {
       ["2026-01-02", 1, 4],
       ["2026-01-06", 0, 5],
     ]);
+  });
+
+  test("dates by month or year, with and without time", async () => {
+    const dataset = createDataset(
+      [
+        { name: "At", type: "date" },
+        { name: "Sales", type: "number" },
+      ],
+      [
+        ["2025-12-31", 1],
+        ["2026-01-01T00:00:00", 2],
+        ["2026-01-31T23:59:59.500Z", 4],
+        [null, 8],
+        ["2026-02-01", 16],
+      ],
+    );
+    expect(await run(dataset, [groupBy("month")])).toEqual([
+      ["2025-12-01", 1],
+      ["2026-01-01", 6],
+      [null, 8],
+      ["2026-02-01", 16],
+    ]);
+    expect(await run(dataset, [groupBy("year"), sortBy("At")])).toEqual([
+      ["2025-01-01", 1],
+      ["2026-01-01", 22],
+      [null, 8],
+    ]);
+    expect(engine.columnsOf(dataset, [groupBy("year")])[0]?.type).toBe("date");
+    expect(() => engine.columnsOf(dataset, [groupBy("year", "Sales")])).toThrow(
+      StepError,
+    );
   });
 
   test("without columns to group by there is one total, even with no rows", async () => {
@@ -266,7 +303,7 @@ describe("group", () => {
 
   test("repeated names and aggregates without a column are rejected", () => {
     const sum = { name: "City", column: "Sales", aggregation: "sum" };
-    const group = { kind: "group", by: ["City"] };
+    const group = { kind: "group", by: [{ column: "City", unit: null }] };
     for (const step of [
       { ...group, aggregates: [sum] },
       { ...group, by: [], aggregates: [] },
@@ -281,7 +318,7 @@ describe("steps together", () => {
     { kind: "filter", column: "Sales", operator: "greater", value: 4 },
     {
       kind: "group",
-      by: ["City"],
+      by: [{ column: "City", unit: null }],
       aggregates: [{ name: "Total", column: "Sales", aggregation: "sum" }],
     },
     { kind: "filter", column: "Total", operator: "at-least", value: 8 },

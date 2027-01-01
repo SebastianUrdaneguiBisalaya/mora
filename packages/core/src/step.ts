@@ -50,6 +50,14 @@ export const aggregateSchema = z
   );
 export type Aggregate = z.infer<typeof aggregateSchema>;
 
+/** Column whose equal values form a group. */
+export const groupKeySchema = z.object({
+  column: columnNameSchema,
+  /** Only for dates: joins those of the same month or year. `null` uses them as they are. */
+  unit: z.enum(["month", "year"]).nullable(),
+});
+export type GroupKey = z.infer<typeof groupKeySchema>;
+
 /**
  * Joins the rows with the same values into one. Its columns are those of `by`
  * and then the aggregates. Without `by`, everything is a single group.
@@ -57,11 +65,14 @@ export type Aggregate = z.infer<typeof aggregateSchema>;
 export const groupStepSchema = z
   .object({
     kind: z.literal("group"),
-    by: z.array(columnNameSchema),
+    by: z.array(groupKeySchema),
     aggregates: z.array(aggregateSchema),
   })
   .refine(({ by, aggregates }) => {
-    const names = [...by, ...aggregates.map(({ name }) => name)];
+    const names = [
+      ...by.map(({ column }) => column),
+      ...aggregates.map(({ name }) => name),
+    ];
     return names.length > 0 && new Set(names).size === names.length;
   }, "A group needs columns, with unique names");
 export type GroupStep = z.infer<typeof groupStepSchema>;

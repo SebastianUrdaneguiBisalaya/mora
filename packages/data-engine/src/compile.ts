@@ -4,6 +4,7 @@ import {
   type ColumnType,
   type Dataset,
   type FilterStep,
+  type GroupKey,
   type GroupStep,
   idSchema,
   type SortStep,
@@ -134,6 +135,27 @@ const compileAggregate = (
   return { sql: `${name}(${sql})`, type };
 };
 
+/**
+ * A month or a year is its first day, so it is still a date. The text is cut and
+ * not converted: an instant belongs to the month it has in UTC, as it is stored.
+ */
+const compileKey = (
+  { column, unit }: GroupKey,
+  find: Find,
+  fail: Fail,
+): Source => {
+  const { sql, type } = find(column);
+  if (unit === null) return { sql, type };
+  if (type !== "date") fail("wrong-type", column);
+  return {
+    sql:
+      unit === "month"
+        ? `substr(${sql}, 1, 7) || '-01'`
+        : `substr(${sql}, 1, 4) || '-01-01'`,
+    type,
+  };
+};
+
 /** Groups keep the order in which they first appear in the file. */
 const compileGroup = (
   { by, aggregates }: GroupStep,
@@ -141,7 +163,10 @@ const compileGroup = (
   find: Find,
   fail: Fail,
 ): { sql: string; columns: Column[] } => {
-  const keys = by.map((name) => ({ name, ...find(name) }));
+  const keys = by.map((key) => ({
+    name: key.column,
+    ...compileKey(key, find, fail),
+  }));
   const outputs = [
     ...keys,
     ...aggregates.map((aggregate) => ({
