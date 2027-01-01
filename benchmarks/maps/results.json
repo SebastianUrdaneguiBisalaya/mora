@@ -1,0 +1,163 @@
+{
+  "title": "Weight of the maps",
+  "method": "Each map is drawn as an SVG of 640 x 400 pixels, with the borders simplified by 0.15 pixels and without simplifying them. The time is the whole drawing, in Bun.",
+  "measuredAt": "2027-01-01T21:39:46.904Z",
+  "computer": {
+    "processor": "Apple M2",
+    "cores": 8,
+    "memoryInGigabytes": 16,
+    "system": "macOS 27.0.1"
+  },
+  "versions": {
+    "bun": "1.5.0",
+    "flint-chart": "1.2.2",
+    "vega": "6.4.4"
+  },
+  "data": {
+    "width": 640,
+    "height": 400
+  },
+  "runs": 5,
+  "measurements": [
+    {
+      "task": "Four countries",
+      "variant": "Simplified, as in Mora",
+      "unit": "KB",
+      "median": 363.5,
+      "values": [363.5, 363.5, 363.5, 363.5, 363.5]
+    },
+    {
+      "task": "Four countries",
+      "variant": "Simplified, as in Mora",
+      "unit": "ms",
+      "median": 109.1,
+      "values": [113.2, 111.2, 109.1, 107.9, 106.4]
+    },
+    {
+      "task": "Peru by department",
+      "variant": "Simplified, as in Mora",
+      "unit": "KB",
+      "median": 40.3,
+      "values": [40.3, 40.3, 40.3, 40.3, 40.3]
+    },
+    {
+      "task": "Peru by department",
+      "variant": "Simplified, as in Mora",
+      "unit": "ms",
+      "median": 18.8,
+      "values": [18.8, 17.1, 20, 16.7, 20.1]
+    },
+    {
+      "task": "US by state",
+      "variant": "Simplified, as in Mora",
+      "unit": "KB",
+      "median": 113.8,
+      "values": [113.8, 113.8, 113.8, 113.8, 113.8]
+    },
+    {
+      "task": "US by state",
+      "variant": "Simplified, as in Mora",
+      "unit": "ms",
+      "median": 16.2,
+      "values": [17.8, 15.9, 20.5, 16.2, 15.3]
+    },
+    {
+      "task": "US by county",
+      "variant": "Simplified, as in Mora",
+      "unit": "KB",
+      "median": 1261.8,
+      "values": [1261.8, 1261.8, 1261.8, 1261.8, 1261.8]
+    },
+    {
+      "task": "US by county",
+      "variant": "Simplified, as in Mora",
+      "unit": "ms",
+      "median": 91.6,
+      "values": [89.1, 90.9, 91.6, 92, 92]
+    },
+    {
+      "task": "Three cities of South America",
+      "variant": "Simplified, as in Mora",
+      "unit": "KB",
+      "median": 276.4,
+      "values": [276.4, 276.4, 276.4, 276.4, 276.4]
+    },
+    {
+      "task": "Three cities of South America",
+      "variant": "Simplified, as in Mora",
+      "unit": "ms",
+      "median": 101.5,
+      "values": [109.8, 103.1, 99.7, 98.2, 101.5]
+    },
+    {
+      "task": "Four countries",
+      "variant": "Every detail",
+      "unit": "KB",
+      "median": 1627.8,
+      "values": [1627.8, 1627.8, 1627.8, 1627.8, 1627.8]
+    },
+    {
+      "task": "Four countries",
+      "variant": "Every detail",
+      "unit": "ms",
+      "median": 77.1,
+      "values": [79, 77.4, 74.2, 74, 77.1]
+    },
+    {
+      "task": "Peru by department",
+      "variant": "Every detail",
+      "unit": "KB",
+      "median": 144.4,
+      "values": [144.4, 144.4, 144.4, 144.4, 144.4]
+    },
+    {
+      "task": "Peru by department",
+      "variant": "Every detail",
+      "unit": "ms",
+      "median": 15.1,
+      "values": [18, 15.1, 13.7, 13.3, 16.4]
+    },
+    {
+      "task": "US by state",
+      "variant": "Every detail",
+      "unit": "KB",
+      "median": 216.6,
+      "values": [216.6, 216.6, 216.6, 216.6, 216.6]
+    },
+    {
+      "task": "US by state",
+      "variant": "Every detail",
+      "unit": "ms",
+      "median": 10.7,
+      "values": [11.5, 9.7, 9.2, 13.5, 10.7]
+    },
+    {
+      "task": "US by county",
+      "variant": "Every detail",
+      "unit": "KB",
+      "median": 1799.8,
+      "values": [1799.8, 1799.8, 1799.8, 1799.8, 1799.8]
+    },
+    {
+      "task": "US by county",
+      "variant": "Every detail",
+      "unit": "ms",
+      "median": 54.9,
+      "values": [58.3, 54.8, 53.7, 56.6, 54.9]
+    },
+    {
+      "task": "Three cities of South America",
+      "variant": "Every detail",
+      "unit": "KB",
+      "median": 1741.5,
+      "values": [1741.5, 1741.5, 1741.5, 1741.5, 1741.5]
+    },
+    {
+      "task": "Three cities of South America",
+      "variant": "Every detail",
+      "unit": "ms",
+      "median": 74.8,
+      "values": [87, 74.8, 73.5, 73.7, 75.3]
+    }
+  ]
+}

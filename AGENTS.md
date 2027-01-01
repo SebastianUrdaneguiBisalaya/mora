@@ -34,6 +34,7 @@ crates/           # native work in Rust; no crate knows about Tauri
   storage/        # opens SQLite, applies migrations, runs statements and adds SQL functions
   file-import/    # reads CSV, Excel and JSON, detects types and stores the rows
   values/         # reads numbers and dates written as text
+benchmarks/       # measurements behind the decisions, with the scripts that repeat them
 ```
 
 ## Workflow
@@ -129,6 +130,11 @@ shared/           # components, hooks and assets used by several features
 - Only for functions of the logic or services that truly matter, with `bun test`.
 - The frontend has no tests. The user does all visual testing.
 - Use `claude-in-chrome` only when the user asks for it.
+
+## Benchmarks
+
+- Every measurement that justifies a decision, or that the website shows, is recorded in `benchmarks/` with the script that repeats it. Never publish a number that is not there.
+- Measure again with `make bench` when the code it measures changes, and commit the results. Follow "Add one" in `benchmarks/README.md`.
 
 ## Distribution
 

@@ -1,0 +1,26 @@
+{
+  "name": "@mora/benchmarks",
+  "private": true,
+  "description": "Measurements behind the decisions of Mora, which anyone can repeat.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "imports": {
+    "#shared/*": "./shared/*.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "devDependencies": {
+    "@mora/core": "workspace:*",
+    "@mora/data-engine": "workspace:*",
+    "@mora/database": "workspace:*",
+    "@mora/visualization": "workspace:*",
+    "@types/papaparse": "catalog:",
+    "hucre": "catalog:",
+    "papaparse": "catalog:",
+    "zod": "catalog:"
+  }
+}

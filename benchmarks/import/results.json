@@ -1,0 +1,82 @@
+{
+  "title": "Import a file in Rust and in TypeScript",
+  "method": "Each import runs in its own process, by turns. Both read the file twice, find the type of each column and store the rows in SQLite, and the stored rows are checked to be the same. Memory is the most the process used.",
+  "measuredAt": "2027-01-01T21:39:30.841Z",
+  "computer": {
+    "processor": "Apple M2",
+    "cores": 8,
+    "memoryInGigabytes": 16,
+    "system": "macOS 27.0.1"
+  },
+  "versions": {
+    "bun": "1.5.0",
+    "rust": "1.100.1",
+    "papaparse": "5.7.2",
+    "hucre": "1.4.0"
+  },
+  "data": {
+    "rows": 1000000,
+    "columns": 14,
+    "csvInMegabytes": 159,
+    "excelInMegabytes": 80
+  },
+  "runs": 5,
+  "measurements": [
+    {
+      "task": "Import a CSV file",
+      "variant": "Rust",
+      "unit": "ms",
+      "median": 2994.2,
+      "values": [2989.6, 2975.9, 3000.3, 2994.2, 3003.8]
+    },
+    {
+      "task": "Import a CSV file",
+      "variant": "Rust",
+      "unit": "MB",
+      "median": 13.1,
+      "values": [13.1, 13.1, 13.1, 13.1, 13.1]
+    },
+    {
+      "task": "Import a CSV file",
+      "variant": "TypeScript",
+      "unit": "ms",
+      "median": 2416.6,
+      "values": [2416.6, 2424.3, 2415.7, 2425.7, 2416.4]
+    },
+    {
+      "task": "Import a CSV file",
+      "variant": "TypeScript",
+      "unit": "MB",
+      "median": 96.3,
+      "values": [97.9, 96.1, 95.3, 96.3, 97.9]
+    },
+    {
+      "task": "Import an Excel file",
+      "variant": "Rust",
+      "unit": "ms",
+      "median": 10905.8,
+      "values": [10866.7, 10908.1, 10947.2, 10515.8, 10905.8]
+    },
+    {
+      "task": "Import an Excel file",
+      "variant": "Rust",
+      "unit": "MB",
+      "median": 12.5,
+      "values": [12.5, 12.5, 12.5, 12.5, 12.5]
+    },
+    {
+      "task": "Import an Excel file",
+      "variant": "TypeScript",
+      "unit": "ms",
+      "median": 13906.1,
+      "values": [14321.3, 13906.1, 13781.5, 13772.2, 14012.5]
+    },
+    {
+      "task": "Import an Excel file",
+      "variant": "TypeScript",
+      "unit": "MB",
+      "median": 1363.9,
+      "values": [1354, 1363.9, 1434.2, 1514.7, 1354]
+    }
+  ]
+}

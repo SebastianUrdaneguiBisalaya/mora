@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev web www build check format format-check lint typecheck test clippy lock-rust icons peru-boundaries ui-add clean
+.PHONY: help install dev web www build check format format-check lint typecheck test clippy bench lock-rust icons peru-boundaries ui-add clean
 
 SHADCN := bunx --bun shadcn@4.24.1
 ICONS := apps/desktop/src-tauri/icons
@@ -45,6 +45,9 @@ test: ## Run the tests
 
 clippy: ## Lint Rust
 	cargo clippy --workspace --all-targets -- -D warnings
+
+bench: ## Measure again and save the results: make bench or make bench only="maps"
+	bun benchmarks/run.ts $(only)
 
 # `--publish-time` is still unstable in Cargo, hence RUSTC_BOOTSTRAP.
 lock-rust: ## Rewrite Cargo.lock with crates published at least 7 days ago
