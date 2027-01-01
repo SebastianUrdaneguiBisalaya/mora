@@ -1,5 +1,12 @@
-import type { Brand, Theme, ThemeReference, ThemeTokens } from "@mora/core";
+import type {
+  Brand,
+  Color,
+  Theme,
+  ThemeReference,
+  ThemeTokens,
+} from "@mora/core";
 
+import { contrast, MIN_CONTRAST, mix } from "./colors";
 import { type MoraThemeKey, moraThemes } from "./presets";
 
 /**
@@ -46,6 +53,31 @@ export const withStyle = (
   { library, tokens }: ChartTheme,
   style: Partial<ThemeTokens>,
 ): ChartTheme => ({ library, tokens: { ...tokens, ...style } });
+
+/** In order of preference. On any background, white or black can be read. */
+const INKS = ["#171717", "#ffffff"] as const;
+const LAST_INK = "#000000";
+
+/**
+ * Changes the background. If the text could no longer be read on it, the text
+ * and the grid change too.
+ */
+export const withBackground = (
+  tokens: ThemeTokens,
+  background: Color,
+): ThemeTokens => {
+  if (contrast(tokens.textColor, background) >= MIN_CONTRAST.text)
+    return { ...tokens, background };
+  const textColor =
+    INKS.find((ink) => contrast(ink, background) >= MIN_CONTRAST.text) ??
+    LAST_INK;
+  return {
+    ...tokens,
+    background,
+    textColor,
+    gridColor: mix(textColor, background, 0.12),
+  };
+};
 
 /**
  * Applies a brand's colors and typefaces over a theme when it is not a custom

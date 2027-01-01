@@ -44,6 +44,8 @@ type Props = {
   onGallery: (use: "insert" | "change") => void;
   isDataOpen: boolean;
   onDataToggle: () => void;
+  isThemesOpen: boolean;
+  onThemesToggle: () => void;
   onOpenData: (id: string) => void;
 };
 type Sheet = Node<
@@ -247,6 +249,8 @@ export function Canvas({
   onOpenData,
   isDataOpen,
   onDataToggle,
+  isThemesOpen,
+  onThemesToggle,
 }: Props) {
   useHotkeyScope("canvas");
   const { t } = useTranslation();
@@ -374,7 +378,11 @@ export function Canvas({
       )}
       <Toolbar
         editor={editor}
-        pressed={{ data: isDataOpen, chart: isGalleryOpen }}
+        pressed={{
+          data: isDataOpen,
+          chart: isGalleryOpen,
+          theme: isThemesOpen,
+        }}
         onShape={(shape) => editor.append({ kind: "shape", shape, color })}
         actions={{
           select: () => setView({ tool: "select", selection: null }),
@@ -384,6 +392,7 @@ export function Canvas({
           image: () => file.current?.click(),
           format: selected ? () => setView({ tool: "format" }) : undefined,
           data: onDataToggle,
+          theme: onThemesToggle,
         }}
       />
       <Input

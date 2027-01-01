@@ -32,6 +32,7 @@ export const stored = {
   profile: defineStored(profileSchema),
   project: defineStored(projectSchema, [
     (data) => ({ ...z.looseObject({}).parse(data), steps: {} }),
+    (data) => ({ ...z.looseObject({}).parse(data), themeDraft: null }),
   ]),
   theme: defineStored(themeSchema, [
     (data) => ({ ...z.looseObject({}).parse(data), library: null }),

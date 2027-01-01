@@ -5,12 +5,10 @@ import { brandsQuery } from "#features/brands";
 import { getDatabase } from "#lib/database";
 import { queryClient } from "#lib/query-client";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
-import { defaultTheme, nameSchema, type Project } from "@mora/core";
+import { copyName } from "#utils/copy-name";
+import { defaultTheme, type Project } from "@mora/core";
 
 import { projectsKey } from "./use-projects";
-
-/** Longest name a project can have. */
-export const MAX_NAME = nameSchema.maxLength ?? 120;
 
 /** Creates an empty project, with the default brand, and opens it. */
 export const useCreateProject = () => {
@@ -25,6 +23,7 @@ export const useCreateProject = () => {
         name: t("projects.untitled"),
         brandId: brands.find((brand) => brand.useInNewProjects)?.id ?? null,
         theme: defaultTheme,
+        themeDraft: null,
         datasetIds: [],
         steps: {},
       });
@@ -57,14 +56,11 @@ export const useRenameProject = () => {
 export const useDuplicateProject = () => {
   const { t } = useTranslation();
   return useDataMutation({
-    mutationFn: async ({ id, name }: Project) => {
-      // The mark of the copy must fit even if the name is as long as possible.
-      const room = MAX_NAME - t("projects.copyName", { name: "" }).length;
-      return (await getDatabase()).projects.duplicate(
+    mutationFn: async ({ id, name }: Project) =>
+      (await getDatabase()).projects.duplicate(
         id,
-        t("projects.copyName", { name: name.slice(0, room) }),
-      );
-    },
+        copyName(name, (text) => t("projects.copyName", { name: text })),
+      ),
     invalidates: [projectsKey],
     result: ({ name }) => ({
       title: t("projects.duplicated"),

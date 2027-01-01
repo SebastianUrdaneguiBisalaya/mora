@@ -1,9 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 
 import { NameField } from "#shared/components/name-field";
-import { brandSchema, nameSchema } from "@mora/core";
+import { MAX_NAME } from "#utils/copy-name";
+import { nameSchema } from "@mora/core";
 import { Button } from "@mora/ui/components/button";
 import {
   Dialog,
@@ -12,30 +14,32 @@ import {
   DialogTitle,
 } from "@mora/ui/components/dialog";
 
-const brandNameSchema = brandSchema.pick({ name: true });
-const MAX_NAME = nameSchema.maxLength ?? 120;
+const fieldsSchema = z.object({ name: nameSchema });
 
-/** Asks for a brand's name when creating or renaming it. */
-export function BrandDialog({
+/** Asks for the name of something, to create it or to rename it. */
+export function NameDialog({
   title,
+  label,
   initialName = "",
   open,
   onSubmitName,
   onClose,
 }: {
   title: string;
+  label: string;
   initialName?: string;
   open: boolean;
+  /** It is also called when the name is still the initial one. */
   onSubmitName: (name: string) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const { register, handleSubmit, formState } = useForm({
-    resolver: zodResolver(brandNameSchema),
+    resolver: zodResolver(fieldsSchema),
     defaultValues: { name: initialName },
   });
   const submit = handleSubmit(({ name }) => {
-    if (name !== initialName) onSubmitName(name);
+    onSubmitName(name);
     onClose();
   });
 
@@ -52,7 +56,7 @@ export function BrandDialog({
         >
           <DialogTitle className="text-lg leading-6">{title}</DialogTitle>
           <NameField
-            label={t("brands.name")}
+            label={label}
             invalid={!!formState.errors.name}
             maxLength={MAX_NAME}
             {...register("name")}

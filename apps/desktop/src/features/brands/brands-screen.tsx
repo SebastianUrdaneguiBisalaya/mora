@@ -3,6 +3,8 @@ import { PaletteIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DeleteDialog } from "#shared/components/delete-dialog";
+import { NameDialog } from "#shared/components/name-dialog";
 import type { Brand, Id } from "@mora/core";
 import { Button } from "@mora/ui/components/button";
 import {
@@ -16,13 +18,11 @@ import {
 import { Skeleton } from "@mora/ui/components/skeleton";
 
 import { BrandColorStrip } from "./brand-color-strip";
-import { BrandDialog } from "./brand-dialog";
 import { BrandList } from "./brand-list";
 import { BrandLogoCard } from "./brand-logo-card";
 import { BrandSamplePiece } from "./brand-sample-piece";
 import { BrandSettingsCard } from "./brand-settings-card";
 import { BrandTypographyCard } from "./brand-typography-card";
-import { DeleteBrandDialog } from "./delete-brand-dialog";
 import {
   useBrandCounts,
   useBrands,
@@ -130,8 +130,9 @@ export function BrandsScreen() {
       )}
 
       {isCreating && (
-        <BrandDialog
+        <NameDialog
           title={t("brands.newTitle")}
+          label={t("brands.name")}
           open={isCreating}
           onSubmitName={handleCreate}
           onClose={() => setIsCreating(false)}
@@ -139,25 +140,32 @@ export function BrandsScreen() {
       )}
 
       {renaming && (
-        <BrandDialog
+        <NameDialog
           title={t("brands.renameTitle")}
+          label={t("brands.name")}
           initialName={renaming.name}
           open={true}
-          onSubmitName={(name) =>
-            updateBrand.mutate({
-              id: renaming.id,
-              changes: { name },
-              renamed: true,
-            })
-          }
+          onSubmitName={(name) => {
+            if (name !== renaming.name)
+              updateBrand.mutate({
+                id: renaming.id,
+                changes: { name },
+                renamed: true,
+              });
+          }}
           onClose={() => setRenaming(null)}
         />
       )}
 
       {deleting && (
-        <DeleteBrandDialog
-          brand={deleting}
-          projectCount={counts[deleting.id] ?? 0}
+        <DeleteDialog
+          title={t("brands.deleteTitle", { name: deleting.name })}
+          description={
+            counts[deleting.id]
+              ? t("brands.deleteUsed", { count: counts[deleting.id] })
+              : t("brands.deleteDescription")
+          }
+          action={t("brands.deleteAction")}
           open={true}
           onConfirm={() => {
             deleteBrand.mutate(deleting);

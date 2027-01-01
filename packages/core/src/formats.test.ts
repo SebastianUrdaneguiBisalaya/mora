@@ -126,7 +126,7 @@ describe("stored models", () => {
       ).toThrow();
   });
 
-  test("projects stored before the steps existed have none", () => {
+  test("projects stored before the steps and theme drafts existed have none", () => {
     const project = {
       id: id(),
       name: "Sales",
@@ -139,6 +139,7 @@ describe("stored models", () => {
     expect(stored.project.parse(json(project)) as unknown).toEqual({
       ...project,
       steps: {},
+      themeDraft: null,
     });
   });
 

@@ -6,7 +6,7 @@ import { createStore, useStore } from "zustand";
 import { projectsKey } from "#features/projects";
 import { getDatabase } from "#lib/database";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
-import type { ChartContent, Piece } from "@mora/core";
+import type { ChartContent, Piece, Project, ThemeDraft } from "@mora/core";
 import type { Database, Draft } from "@mora/database";
 import {
   type Command,
@@ -23,14 +23,28 @@ type View = {
   zoom: number;
   /** Goes up when a piece changes outside the panel, which then starts again. */
   revision: number;
+  /** That of the project, here at once so the canvas and the panel agree. */
+  draft: ThemeDraft | null;
 };
-type Edit = (
+/** A change to the project. Without a command, there was nothing to do. */
+export type Edit = (
   db: Database,
-) => Promise<{ command: Command; selection: string | null }>;
+) => Promise<{ command: Command | null; selection: string | null }>;
 type Action =
   | {
       write: Edit;
-      message: "created" | "deleted" | "updated" | "duplicated" | null;
+      message:
+        | "created"
+        | "deleted"
+        | "updated"
+        | "duplicated"
+        | "themeApplied"
+        | "themeCreated"
+        | "themeUpdated"
+        | "themeRenamed"
+        | "themeDuplicated"
+        | "themeDeleted"
+        | null;
       /** Field of the panel that changes. What is typed in it is undone at once. */
       field?: string;
     }
@@ -45,8 +59,12 @@ const restore = (db: Database, id: string) => async () => {
   await db.pieces.restore(id);
   return id;
 };
+/** An edit of a piece always has something to undo. */
+type PieceEdit = (
+  db: Database,
+) => Promise<{ command: Command; selection: string | null }>;
 const add =
-  (draft: Draft<Piece>): Edit =>
+  (draft: Draft<Piece>): PieceEdit =>
   async (db) => {
     const { id } = await db.pieces.create(draft);
     return {
@@ -55,7 +73,7 @@ const add =
     };
   };
 const update =
-  (id: string, change: (piece: Piece) => Piece): Edit =>
+  (id: string, change: (piece: Piece) => Piece): PieceEdit =>
   async (db) => {
     const previous = await db.pieces.get(id);
     if (!previous) throw new Error("Missing piece");
@@ -70,7 +88,7 @@ const update =
   };
 
 /** Each mounted project owns a view and a serialized journal of successful writes. */
-export function useEditor(projectId: string) {
+export function useEditor({ id: projectId, themeDraft }: Project) {
   const { t } = useTranslation();
   const [store] = useState(() =>
     createStore<View>(() => ({
@@ -78,6 +96,7 @@ export function useEditor(projectId: string) {
       tool: "select",
       zoom: 1,
       revision: 0,
+      draft: themeDraft,
     })),
   );
   const view = useStore(store);
@@ -97,8 +116,8 @@ export function useEditor(projectId: string) {
     mutationFn: async (action: Action) => {
       if (typeof action === "string") return history[action]();
       const { selection, command } = await action.write(await getDatabase());
-      history.record(command, action.field);
-      return selection;
+      if (command) history.record(command, action.field);
+      return command ? selection : undefined;
     },
     result: (selection, action) => {
       const isField = typeof action !== "string" && action.field !== undefined;
@@ -109,7 +128,9 @@ export function useEditor(projectId: string) {
           tool: "select",
           revision: revision + 1,
         }));
-      return typeof action === "string" || !action.message
+      return typeof action === "string" ||
+        !action.message ||
+        selection === undefined
         ? null
         : { title: t(`editor.${action.message}`) };
     },
@@ -122,7 +143,7 @@ export function useEditor(projectId: string) {
   function append(
     item: Parameters<typeof insertElement>[1],
     piece = selected,
-  ): Edit {
+  ): PieceEdit {
     if (piece?.content.kind === "composition")
       return update(piece.id, (current) => ({
         ...current,
@@ -141,6 +162,9 @@ export function useEditor(projectId: string) {
     selected,
     view,
     setView: store.setState,
+    /** The view at this moment, for changes that waited for others. */
+    getView: store.getState,
+    run,
     history,
     state: mutation.isPending
       ? ("saving" as const)

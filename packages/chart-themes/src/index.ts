@@ -6,6 +6,7 @@ export {
   type AvailableThemes,
   type ChartTheme,
   resolveTheme,
+  withBackground,
   withStyle,
 } from "./resolve";
 export { fontFamily, TYPEFACES } from "./typefaces";
