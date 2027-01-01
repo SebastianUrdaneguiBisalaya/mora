@@ -1,13 +1,14 @@
 //! Local SQLite database of Mora.
 //!
-//! It only opens the file, applies migrations and runs statements. The schema
-//! and every query live in `packages/database`.
+//! It only opens the file, applies migrations, runs statements and adds the SQL
+//! functions `SQLite` lacks. The schema and every query live in `packages/database`.
 //!
 //! Calls block the current thread, so async code must run them on a blocking one.
 
 #![warn(missing_docs)]
 
 mod error;
+mod functions;
 mod rows;
 
 use std::{
@@ -140,6 +141,7 @@ impl Storage {
         connection.busy_timeout(Duration::from_secs(5))?;
         // The SQL comes from the webview: without this it could write other files.
         connection.set_limit(Limit::SQLITE_LIMIT_ATTACHED, 0)?;
+        functions::register(&connection)?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.pragma_update(None, "synchronous", "NORMAL")?;
         Ok(connection)
@@ -356,6 +358,18 @@ mod tests {
         storage.open(&migrations(&[TABLES])).unwrap();
         let main_file = fs::metadata(&storage.path).unwrap().len();
         assert!(storage.size().unwrap() > main_file);
+    }
+
+    #[test]
+    fn statements_can_use_the_added_functions() {
+        let folder = TempDir::new().unwrap();
+        let storage = storage(&folder);
+        storage.open(&[]).unwrap();
+        let sql = "SELECT median(value) AS middle, sort_key('Ñ') AS key FROM json_each(?)";
+        let rows = storage
+            .run(&[statement(sql, vec![json!("[1, 2]")])])
+            .unwrap();
+        assert_eq!(json!(rows), json!([[{ "middle": 1.5, "key": "n~" }]]));
     }
 
     #[test]

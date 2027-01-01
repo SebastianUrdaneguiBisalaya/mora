@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { brandSchema } from "./brand";
 import { datasetSchema } from "./dataset";
 import { imageSchema } from "./image";
@@ -14,6 +16,8 @@ export const stored = {
   image: defineStored(imageSchema),
   piece: defineStored(pieceSchema),
   profile: defineStored(profileSchema),
-  project: defineStored(projectSchema),
+  project: defineStored(projectSchema, [
+    (data) => ({ ...z.looseObject({}).parse(data), steps: {} }),
+  ]),
   theme: defineStored(themeSchema),
 };

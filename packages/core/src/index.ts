@@ -10,6 +10,7 @@ export * from "./piece";
 export * from "./primitives";
 export * from "./profile";
 export * from "./project";
+export * from "./step";
 export * from "./stored";
 export * from "./text";
 export * from "./theme";

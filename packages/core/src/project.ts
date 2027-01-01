@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { idSchema, nameSchema, utcDateSchema } from "./primitives";
+import { stepsSchema } from "./step";
 import { themeReferenceSchema } from "./theme";
 
 /**
@@ -14,6 +15,8 @@ export const projectSchema = z.object({
   theme: themeReferenceSchema,
   /** Datasets listed in its data panel, used by a piece or not. */
   datasetIds: z.array(idSchema),
+  /** What is done to each dataset before drawing it, by its id. */
+  steps: z.record(idSchema, stepsSchema),
   createdAt: utcDateSchema,
   updatedAt: utcDateSchema,
 });

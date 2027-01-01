@@ -10,36 +10,17 @@ import {
 } from "@mora/core";
 
 import { type Database, openDatabase } from "./database";
-import type { Driver, SqlRow } from "./driver";
+import type { SqlRow } from "./driver";
 import type { ProjectQuery } from "./projects";
 import { type Draft, NotFoundError } from "./repository";
-
-/** Same contract as the Rust crate, which has its own tests. */
-const createDriver = (sqlite: Sqlite): Driver => ({
-  open: async (migrations) => {
-    const version = sqlite
-      .query<{ user_version: number }, []>("PRAGMA user_version")
-      .get();
-    sqlite.transaction(() => {
-      for (const sql of migrations.slice(version?.user_version))
-        sqlite.run(sql);
-      sqlite.run(`PRAGMA user_version = ${migrations.length}`);
-    })();
-    sqlite.run("PRAGMA foreign_keys = ON");
-  },
-  run: async (statements) =>
-    sqlite.transaction(() =>
-      statements.map(({ sql, params = [] }) =>
-        sqlite.query<SqlRow, (string | number | null)[]>(sql).all(...params),
-      ),
-    )(),
-});
+import { createTestDriver } from "./testing";
 
 const draftProject = (name: string): Draft<Project> => ({
   name,
   brandId: null,
   theme: { origin: "mora", key: "editorial" },
   datasetIds: [],
+  steps: {},
 });
 
 /** The listed projects, without their summary. */
@@ -77,7 +58,7 @@ const tick = () => Bun.sleep(2);
 
 beforeEach(async () => {
   sqlite = new Sqlite(":memory:", { strict: true });
-  db = await openDatabase(createDriver(sqlite));
+  db = await openDatabase(createTestDriver(sqlite));
 });
 
 const photo = (content: string) => ({
@@ -274,7 +255,7 @@ describe("deleted records", () => {
     await db.projects.delete(project.id);
     await db.images.delete(image.id);
 
-    db = await openDatabase(createDriver(sqlite));
+    db = await openDatabase(createTestDriver(sqlite));
     for (const [table, id] of [
       ["projects", project.id],
       ["pieces", piece.id],
@@ -329,7 +310,7 @@ describe("datasets", () => {
     sqlite.run("CREATE TABLE rows_0123456789abcdef0123456789abcdef (c0)");
     await db.projects.delete(project.id);
 
-    db = await openDatabase(createDriver(sqlite));
+    db = await openDatabase(createTestDriver(sqlite));
     expect(await db.datasets.listByProject(copy.id)).toEqual([copied]);
     expect(await db.datasets.get(unused.id)).toBeNull();
     expect(
