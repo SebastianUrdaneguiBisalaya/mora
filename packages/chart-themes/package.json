@@ -1,0 +1,11 @@
+{
+  "name": "@mora/chart-themes",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  }
+}

@@ -1,34 +1,28 @@
-# dependencies (bun install)
+# Dependencies
 node_modules
 
-# output
-out
+# Build output
+/target
 dist
-*.tgz
-
-# code coverage
-coverage
-*.lcov
-
-# logs
-logs
-_.log
-report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
-
-# dotenv environment variable files
-.env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
-
-# caches
-.eslintcache
-.cache
+out
+.next
+next-env.d.ts
 *.tsbuildinfo
+apps/desktop/src-tauri/gen
 
-# IntelliJ based IDEs
-.idea
+# Tests
+coverage
 
-# Finder (MacOS) folder config
+# Logs
+*.log
+
+# Environment and keys
+.env
+.env.*
+*.key
+*.pem
+
+# Systems and editors
 .DS_Store
+.idea
+.vercel

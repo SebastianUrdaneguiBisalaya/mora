@@ -1,0 +1,20 @@
+[package]
+name = "mora-desktop"
+description = "Mora desktop shell"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "mora_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+# Used by `generate_context!` for the plugin settings.
+serde_json.workspace = true
+tauri.workspace = true
+tauri-plugin-updater.workspace = true

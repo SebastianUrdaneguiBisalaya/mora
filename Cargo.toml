@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+repository = "https://github.com/SebastianUrdaneguiBisalaya/mora"
+
+[workspace.dependencies]
+serde_json = "=1.0.157"
+tauri = "=2.13.1"
+tauri-build = "=2.8.1"
+tauri-plugin-updater = "=2.14.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

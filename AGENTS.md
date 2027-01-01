@@ -1,0 +1,98 @@
+# Mora
+
+Local-first desktop app to visualize and communicate data, for macOS and Windows. Flint Chart generates the charts; Mora owns the visual identity, the editorial composition and the experience.
+
+## Stack
+
+- Desktop: Tauri 2, React, TypeScript, Vite, Tailwind CSS, shadcn on Base UI.
+- Logic: TypeScript packages. Rust is a thin native layer: files, SQLite and rendering to PNG and PDF.
+- Storage: SQLite, the only local database. It runs in Rust; `bun:sqlite` does not exist in the webview and is only for tests.
+- Charts: `flint-chart`, always with the Vega-Lite backend: it is the only one that supports both themes and static SVG.
+- Website: Next.js.
+- Package manager, formatter, linter, type checker and test runner: Bun.
+
+## Structure
+
+```
+apps/
+  desktop/        # React interface and src-tauri (Tauri shell)
+  www/            # website
+packages/
+  core/           # domain models; knows nothing about Flint, React or Tauri
+  file-import/    # CSV, Excel and JSON import
+  data-engine/    # queries, aggregations and transformations
+  visualization/  # the only package that imports flint-chart
+  chart-themes/   # Mora's visual tokens, presets and custom themes
+  design-system/  # editorial composition: formats, text, annotations, branding
+  chart-export/   # export to files
+  database/       # SQLite schema, migrations and repositories
+  ipc/            # the only package that calls Tauri's `invoke`
+  mcp/            # tools offered to the user's agents; local, only while the app is open
+  i18n/           # translations
+  ui/             # shadcn components and theme
+```
+
+## Workflow
+
+- For any issue, commit or pull request, always use the `github` skill (`.claude/skills/github/`). No exceptions.
+- `make check` must pass before a pull request. `make help` lists every command; add a target when you add an everyday command.
+- Git hooks stay light: pre-commit only formats and lints staged files. Types and tests run on pre-push.
+
+## Language
+
+- Everything in the repository is in English: code, names, comments, JSDoc, documentation, issues, commits and pull requests.
+- The interface is available in English and Spanish. No hardcoded user-facing strings: use `packages/i18n`.
+
+## Dependencies
+
+- npm versions live only in the catalog of the root `package.json`; packages use `catalog:`. Mora's packages use `workspace:*`.
+- Versions are exact: no `^` or `~`, and `=x.y.z` in `Cargo.toml`.
+- npm versions must be at least 7 days old (`minimumReleaseAge` in `bunfig.toml`). Never bypass it. After changing a crate, run `make lock-rust`: it applies the same rule to `Cargo.lock`.
+- One `node_modules` and one `bun.lock`, both at the root.
+- Every `tsconfig.json` extends `tsconfig.base.json`.
+- Never install or use Playwright or Puppeteer.
+
+## TypeScript
+
+- Use Bun, not Node.js, npm, pnpm, yarn or npx. Bun loads `.env` by itself.
+- No `any` and no non-null assertions.
+- Validate every external input with Zod: files, IPC responses, MCP calls, stored JSON and forms. Infer types from the schemas.
+- Document exported functions and types with short JSDoc. Explain why, not what.
+- Store dates in UTC. Convert to the user's time zone only when showing them.
+
+## Frontend
+
+- Forms: `react-hook-form` with a Zod schema.
+- Queries and mutations: TanStack Query.
+- Tables: TanStack Table. Large lists and tables: TanStack Virtual.
+- Style with theme tokens, never hardcoded colors. Support light and dark.
+- No business logic in the interface.
+
+### Components
+
+- Use only shadcn components, from `packages/ui`. Never create, copy or imitate one by hand.
+- Before starting an issue, list the shadcn components it needs that are not installed, and wait until the user adds them with `make ui-add c="<names>"`.
+- If shadcn does not have it, say what you would create and wait for approval before creating it.
+
+### Feedback
+
+- Every creation, update and deletion shows a toast with its result.
+- Every file import and export shows a toast with a progress bar and the real percentage of the work done. Never simulate progress.
+
+## Rust
+
+- Keep it thin: validate, do the native work, map the error. Logic that can live in TypeScript does.
+- No `unwrap`, `expect` or `panic!` outside tests. Document every public item.
+- Never block the async runtime. Use channels for progress and large data.
+- Least-privilege capabilities and a strict CSP. No remote content.
+
+## Tests
+
+- Only for functions of the logic or services that truly matter, with `bun test`.
+- The frontend has no tests. The user does all visual testing.
+- Use `claude-in-chrome` only when the user asks for it.
+
+## Distribution
+
+- GitHub Releases for macOS and Windows, created as drafts that the maintainer publishes. See `docs/releasing.md`.
+- Ad-hoc signing: no Apple notarization, no Microsoft signing, no app stores. Updates are signed with Mora's own key.
