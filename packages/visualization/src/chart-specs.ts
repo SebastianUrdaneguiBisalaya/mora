@@ -116,6 +116,12 @@ const OPTIONS = {
   region: choice("region", [...MAP_REGIONS]),
   detail: choice("level", ["auto", "state", "county"]),
   classes: choice("classes", ["auto", "quantile", "equal", "continuous"]),
+  direction: choice("orient", ["horizontal", "vertical"]),
+  arrangement: choice("layout", ["circular", "free"], { free: "force" }),
+  scaleStart: number("min", -1e15, 1e15),
+  scaleEnd: number("max", -1e15, 1e15),
+  /** Mora's own: two vertical axes, or one for both measures. */
+  secondAxis: toggle("secondAxis"),
 } satisfies Record<string, FlintOption>;
 export type OptionName = keyof typeof OPTIONS;
 
@@ -140,6 +146,8 @@ const panels = [allows("column"), allows("row")];
 
 interface Definition {
   flint: string;
+  /** Who draws it. Vega-Lite, unless it does not have this chart. */
+  engine?: "echarts";
   channels: readonly ChannelSpec[];
   flippable?: boolean;
   options?: readonly OptionName[];
@@ -153,7 +161,7 @@ const lineOptions = [
 const position = [needs("x", ordered), needs("y", numeric)];
 const numbers = [needs("x", numeric), needs("y", numeric)];
 
-/** The charts of the Vega-Lite backend. The names on the right are Flint's. */
+/** Every chart that can be drawn. The names on the right are Flint's. */
 const DEFINITIONS = {
   line: {
     flint: "Line Chart",
@@ -457,6 +465,65 @@ const DEFINITIONS = {
     ],
     options: ["layout"],
   },
+  // Flint only has it in another library, so Mora adds the line to its bars.
+  combined: {
+    flint: "Bar Chart",
+    channels: [...position, needs("y2", numeric)],
+    options: ["secondAxis", "curve", "showPoints"],
+  },
+  funnel: {
+    flint: "Funnel Chart",
+    engine: "echarts",
+    channels: [needs("y"), needs("size", numeric)],
+    options: ["showValues", "showShare"],
+  },
+  treemap: {
+    flint: "Treemap",
+    engine: "echarts",
+    channels: [needs("color"), needs("size", numeric), allows("detail")],
+    options: ["showValues"],
+  },
+  sunburst: {
+    flint: "Sunburst Chart",
+    engine: "echarts",
+    channels: [
+      needs("color"),
+      needs("size", numeric),
+      allows("group"),
+      allows("detail"),
+    ],
+    options: ["showValues"],
+  },
+  tree: {
+    flint: "Tree",
+    engine: "echarts",
+    channels: [needs("color"), allows("detail"), allows("size", numeric)],
+    options: ["showValues"],
+  },
+  // It draws every column with numbers.
+  "parallel-coordinates": {
+    flint: "Parallel Coordinates",
+    engine: "echarts",
+    channels: [allows("color")],
+  },
+  gauge: {
+    flint: "Gauge Chart",
+    engine: "echarts",
+    channels: [needs("value", numeric), allows("metric")],
+    options: ["scaleStart", "scaleEnd"],
+  },
+  sankey: {
+    flint: "Sankey Diagram",
+    engine: "echarts",
+    channels: [needs("x"), needs("y"), allows("size", numeric)],
+    options: ["direction", "showValues"],
+  },
+  network: {
+    flint: "Network Graph",
+    engine: "echarts",
+    channels: [needs("x"), needs("y"), allows("size", numeric)],
+    options: ["arrangement"],
+  },
 } as const satisfies Partial<Record<ChartType, Definition>>;
 
 /** Chart types that can be drawn. */
@@ -464,6 +531,18 @@ export type DrawableChartType = keyof typeof DEFINITIONS;
 
 export const isDrawable = (type: ChartType): type is DrawableChartType =>
   type in DEFINITIONS;
+
+/** Chart types that ECharts draws, because Vega-Lite does not have them. */
+export type EChartsType = {
+  [Type in DrawableChartType]: (typeof DEFINITIONS)[Type] extends {
+    engine: "echarts";
+  }
+    ? Type
+    : never;
+}[DrawableChartType];
+
+export const isECharts = (type: DrawableChartType): type is EChartsType =>
+  "engine" in DEFINITIONS[type];
 
 /** Name of a chart type in Flint. */
 export const flintName = (type: DrawableChartType): string =>

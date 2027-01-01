@@ -22,6 +22,49 @@ export interface TextStyle {
 export const textWidth = (text: string, style: TextStyle): number =>
   vegaMetrics.width(style, text);
 
+/** Divides a word that does not fit in a line, like a long address. */
+const breakWord = (
+  word: string,
+  width: number,
+  widthOf: (text: string) => number,
+): string[] => {
+  const parts: string[] = [];
+  let part = "";
+  for (const character of word) {
+    if (part && widthOf(part + character) > width) {
+      parts.push(part);
+      part = "";
+    }
+    part += character;
+  }
+  return [...parts, part];
+};
+
+/** Divides a text in lines that fit in a width. Nothing is ever cut. */
+export const wrapLines = (
+  text: string,
+  width: number,
+  widthOf: (text: string) => number,
+): string[] =>
+  text.split(/\r\n?|\n/).flatMap((paragraph) => {
+    const lines: string[] = [];
+    let line = "";
+    // Not `\s`: a non-breaking space is there to keep two words together.
+    for (const word of paragraph.split(/[ \t]+/).filter(Boolean)) {
+      const longer = line ? `${line} ${word}` : word;
+      if (widthOf(longer) <= width) {
+        line = longer;
+        continue;
+      }
+      if (line) lines.push(line);
+      const parts = breakWord(word, width, widthOf);
+      line = parts.pop() ?? "";
+      lines.push(...parts);
+    }
+    lines.push(line);
+    return lines;
+  });
+
 /**
  * Makes Flint measure texts like Vega. Flint plans their room and Vega draws
  * them, and if each one measured by itself, words would overlap or be cut.

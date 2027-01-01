@@ -17,6 +17,7 @@
     "@mora/chart-themes": "workspace:*",
     "@mora/core": "workspace:*",
     "@mora/i18n": "workspace:*",
+    "echarts": "catalog:",
     "flint-chart": "catalog:",
     "vega": "catalog:",
     "vega-interpreter": "catalog:",

@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
+import { z } from "zod";
+
 import type { Cell, Chart, Column } from "@mora/core";
 
+import { isECharts } from "./chart-specs";
 import { fixtures } from "./fixtures";
 import { ChartError, type ChartPreferences, renderChart } from "./index";
 
@@ -62,14 +65,16 @@ describe("every chart type", () => {
   const original = { Function: globalThis.Function, eval: globalThis.eval };
   // The app's CSP forbids both, so a chart that uses them would not appear.
   beforeAll(() => {
+    // Zod asks once if it can use them, and here the answer changes.
+    z.config({ jitless: true });
     Object.assign(globalThis, { Function: forbidden, eval: forbidden });
   });
   afterAll(() => {
     Object.assign(globalThis, original);
   });
 
-  test("there are 39", () => {
-    expect(new Set(fixtures.map(({ chart }) => chart.type)).size).toBe(39);
+  test("there are 48", () => {
+    expect(new Set(fixtures.map(({ chart }) => chart.type)).size).toBe(48);
   });
 
   test.each(fixtures.map((fixture) => [fixture.chart.type, fixture] as const))(
@@ -240,7 +245,7 @@ describe("the user's data", () => {
     };
     await expect(render(whole, [[null, 3]])).rejects.toThrow("no-data");
     await expect(
-      render({ ...chart, type: "sankey" }, []),
+      render({ ...chart, type: "sankey" }, data.rows),
     ).rejects.toBeInstanceOf(ChartError);
   });
 });
@@ -331,5 +336,106 @@ describe("marks", () => {
         expect(data.rows.map((row) => row[index])).toContain(cell);
       }
     }
+  });
+});
+
+const axesOf = async ({ chart, data }: ReturnType<typeof chartOf>) =>
+  (await renderChart(chart, data, size, spanish)).svg.match(
+    /aria-label="Y-axis/g,
+  )?.length;
+
+const flow = (type: "sankey" | "network", rows: Cell[][]) =>
+  chartOf(type, { De: "text", A: "text", Monto: "number" }, rows, {
+    x: use("De"),
+    y: use("A"),
+    size: use("Monto"),
+  });
+const combined = (margins: number[], options: Chart["options"] = {}) =>
+  chartOf(
+    "combined",
+    { Mes: "text", Ventas: "number", Costo: "number" },
+    margins.map((margin, index) => [`M${index}`, 1000 + index, margin]),
+    { x: use("Mes"), y: use("Ventas"), y2: use("Costo") },
+    options,
+  );
+describe("charts that Vega-Lite does not have", () => {
+  test("a combined chart has a second axis only if it helps or is asked", async () => {
+    expect(await axesOf(combined([800, 900]))).toBe(1);
+    expect(await axesOf(combined([8, 9]))).toBe(2);
+    expect(await axesOf(combined([800, 900], { secondAxis: true }))).toBe(2);
+    expect(await axesOf(combined([8, 9], { secondAxis: false }))).toBe(1);
+  });
+
+  const circle: Cell[][] = [
+    ["Lima", "Cusco", 5],
+    ["Cusco", "Piura", 4],
+    ["Piura", "Lima", 3],
+  ];
+
+  test("a flow that goes back is a problem in a Sankey, not in a network", async () => {
+    const sankey = flow("sankey", circle);
+    await expect(
+      renderChart(sankey.chart, sankey.data, size, spanish),
+    ).rejects.toThrow("circular-flow");
+    const network = flow("network", circle);
+    const { marks } = await renderChart(
+      network.chart,
+      network.data,
+      size,
+      spanish,
+    );
+    expect(marks.length).toBeGreaterThan(0);
+  });
+
+  test("a negative size is left out and the user knows", async () => {
+    const { chart, data } = chartOf(
+      "funnel",
+      { Etapa: "text", Monto: "number" },
+      [
+        ["Visitas", 100],
+        ["Compras", 20],
+        ["Devoluciones", -5],
+      ],
+      { y: use("Etapa"), size: use("Monto") },
+    );
+    const { svg, warnings } = await renderChart(chart, data, size, spanish);
+    expect(textsOf(svg).join(" ")).not.toContain("Devoluciones");
+    expect(warnings).toHaveLength(1);
+  });
+
+  test("parallel coordinates need two measures", async () => {
+    const { chart, data } = chartOf(
+      "parallel-coordinates",
+      { Canal: "text", Monto: "number" },
+      [["Tienda", 5]],
+      { color: use("Canal") },
+    );
+    await expect(renderChart(chart, data, size, spanish)).rejects.toThrow(
+      "few-measures",
+    );
+  });
+
+  test("a tree of a single level has names", async () => {
+    const { chart, data } = chartOf(
+      "tree",
+      { Canal: "text" },
+      [["Tienda"], ["Web"]],
+      { color: use("Canal") },
+    );
+    const { svg } = await renderChart(chart, data, size, spanish);
+    expect(textsOf(svg)).toEqual(expect.arrayContaining(["Tienda", "Web"]));
+  });
+
+  test("nothing in them waits for a pointer", async () => {
+    const svgs = await Promise.all(
+      fixtures
+        .filter(({ chart }) => isECharts(chart.type))
+        .map(async ({ chart, ...data }) => {
+          const { svg } = await renderChart(chart, data, size, spanish);
+          return svg;
+        }),
+    );
+    expect(svgs).toHaveLength(8);
+    for (const svg of svgs) expect(svg).not.toMatch(/<style| class=|ecmeta/);
   });
 });
