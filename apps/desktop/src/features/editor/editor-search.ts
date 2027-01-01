@@ -1,6 +1,13 @@
 import { z } from "zod";
 
 import { idSchema } from "@mora/core";
+import { type ChartGroup, chartGroups } from "@mora/visualization";
+
+/** Parts of the properties panel. */
+export const editorTabs = ["chart", "text", "notes", "style"] as const;
+
+const isGroup = (value: unknown): value is ChartGroup =>
+  typeof value === "string" && Object.hasOwn(chartGroups, value);
 
 /** What is open in the editor. It lives in the address, so a reload keeps it. */
 export const editorSearchSchema = z.object({
@@ -10,5 +17,13 @@ export const editorSearchSchema = z.object({
   dataset: idSchema.optional().catch(undefined),
   /** Changes of its file in sight, in place of its rows. */
   changes: z.enum(["added", "removed"]).optional().catch(undefined),
+  /** The gallery is open, for a new chart or for the selected one. */
+  gallery: z.enum(["insert", "change"]).optional().catch(undefined),
+  /** Group of the gallery in sight. Without it, every chart. */
+  group: z.custom<ChartGroup>(isGroup).optional().catch(undefined),
+  /** Name searched in the gallery. */
+  find: z.string().optional().catch(undefined),
+  /** Without it, the first one. */
+  tab: z.enum(editorTabs).optional().catch(undefined),
 });
 export type EditorSearch = z.infer<typeof editorSearchSchema>;

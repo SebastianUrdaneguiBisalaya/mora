@@ -1,4 +1,8 @@
-import { useQueries, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useQueries,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +15,8 @@ import type { Dataset, Piece, Project } from "@mora/core";
 
 import { identity, maxRows, preview, thumbnail, TooManyRows } from "./preview";
 
+type Preview = Awaited<ReturnType<typeof preview>>;
+
 /** Cache drawings independently of positions, selection and viewport changes. */
 export function usePreviews(
   project: Project,
@@ -20,6 +26,7 @@ export function usePreviews(
   const { t } = useTranslation();
   const { number } = useFormatter();
   const engine = useDataEngine();
+  const queries = useQueryClient();
   const preferences = usePreferences();
   const { data: style, dataUpdatedAt } = useSuspenseQuery({
     queryKey: ["identity", project.brandId, project.theme],
@@ -45,13 +52,24 @@ export function usePreviews(
       queryFn: () =>
         preview(piece, project, datasets ?? [], engine, preferences, style),
       gcTime: 15000,
+      // The last drawing stays until the new one is ready, so it does not blink.
+      placeholderData: () =>
+        queries
+          .getQueryCache()
+          .findAll({ queryKey: ["preview", piece.id] })
+          .toSorted(
+            (one, other) => other.state.dataUpdatedAt - one.state.dataUpdatedAt,
+          )
+          .map((query) => queries.getQueryData<Preview>(query.queryKey))
+          .find((data) => data !== undefined),
       throwOnError: false,
     })),
-    combine: (queries) => ({
-      ready: queries.every((q) => !q.isPending),
-      urls: queries.flatMap((q) => (q.data ? [q.data.url] : [])),
-      drawings: queries.map(({ data, error }) => ({
+    combine: (all) => ({
+      ready: all.every((q) => !q.isPending && !q.isPlaceholderData),
+      urls: all.flatMap((q) => (q.data ? [q.data.url] : [])),
+      drawings: all.map(({ data, error }) => ({
         url: data?.url,
+        composed: data,
         message:
           error instanceof TooManyRows
             ? t("editor.large", { limit: number(maxRows) })
@@ -89,7 +107,11 @@ export function usePreviews(
   }, [mutate, pieces, results.ready, results.urls]);
   return {
     engine,
+    theme: style.theme,
+    source: style.source,
     color: style.theme.tokens.seriesColors[0] ?? style.theme.tokens.textColor,
     drawings: results.drawings,
   };
 }
+/** What the canvas and the panel show of each piece. */
+export type Previews = ReturnType<typeof usePreviews>;

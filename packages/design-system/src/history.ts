@@ -4,10 +4,14 @@ export interface Command {
   redo: () => Promise<string | null>;
 }
 
+/** Edits of the same field closer than this are one for the user, in milliseconds. */
+const PAUSE = 1000;
+
 /** Only advance the cursor after a successful write, including on retries. */
 export function createHistory() {
   const past: Command[] = [],
     future: Command[] = [];
+  let last: { field: string | undefined; at: number } | undefined;
   const move = async (
     from: Command[],
     to: Command[],
@@ -18,6 +22,7 @@ export function createHistory() {
     const selected = await command[direction]();
     from.pop();
     to.push(command);
+    last = undefined;
     return selected;
   };
   return {
@@ -27,9 +32,17 @@ export function createHistory() {
     get canRedo() {
       return future.length > 0;
     },
-    record(command: Command) {
-      past.push(command);
+    /** With a `field`, what is typed in it without a pause is undone at once. */
+    record(command: Command, field?: string) {
+      const now = Date.now();
+      const isSame =
+        field !== undefined && last?.field === field && now - last.at < PAUSE;
+      const previous = isSame ? past.pop() : undefined;
+      past.push(
+        previous ? { undo: previous.undo, redo: command.redo } : command,
+      );
       future.length = 0;
+      last = { field, at: now };
     },
     undo: () => move(past, future, "undo"),
     redo: () => move(future, past, "redo"),

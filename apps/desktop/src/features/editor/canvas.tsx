@@ -23,24 +23,25 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { useFormatter } from "#providers/preferences-provider";
-import type { Dataset, Frame, Piece, Project } from "@mora/core";
-import { firstChart, pieceBounds, resized } from "@mora/design-system";
+import type { Frame, Piece } from "@mora/core";
+import { pieceBounds, resized } from "@mora/design-system";
 import { Button } from "@mora/ui/components/button";
 import { ButtonGroup } from "@mora/ui/components/button-group";
 import { Input } from "@mora/ui/components/input";
 
 import { Hint } from "./hint";
 import { PieceTools, TextEditor, useFormatLabel } from "./piece-tools";
-import { columnsFor } from "./preview";
 import { shortcut, Toolbar } from "./toolbar";
 import type { Editor } from "./use-editor";
-import { usePreviews } from "./use-previews";
+import type { Previews } from "./use-previews";
 
 type Props = {
   editor: Editor;
-  project: Project;
-  datasets?: Dataset[];
-  dataset?: Dataset;
+  previews: Previews;
+  /** Without tables there is nothing to draw a chart with. */
+  hasData: boolean;
+  isGalleryOpen: boolean;
+  onGallery: (use: "insert" | "change") => void;
   isDataOpen: boolean;
   onDataToggle: () => void;
   onOpenData: (id: string) => void;
@@ -142,13 +143,22 @@ function ViewControls({ editor }: { editor: Editor }) {
     });
   });
   const layout = pieces.map((p) => p.id + p.format.kind).join();
+  // Choosing a piece opens its panel, and the others must not move then. A
+  // single chart does follow the room there is, to stay in the center.
+  const size = single ? `${width} ${height}` : "ready";
+  const room = width > 0 && height > 0 ? size : "";
   useEffect(() => {
-    if (layout && width && height) fit();
-  }, [layout, width, height]);
+    if (layout && room) fit();
+  }, [layout, room]);
   useHotkeys("mod+z", editor.undo, shortcut);
   useHotkeys(["mod+shift+z", "mod+y"], editor.redo, shortcut);
   useHotkeys("mod+d", editor.duplicate, shortcut);
-  useHotkeys(["delete", "backspace"], editor.deletePiece, shortcut);
+  useHotkeys(["delete", "backspace"], editor.deletePiece, {
+    ...shortcut,
+    // In a panel these keys are for its controls, not for the piece.
+    enabled: () =>
+      shortcut.enabled() && !document.activeElement?.closest("aside"),
+  });
   useHotkeys(["=", "shift+=", "+"], () => void flow.zoomIn(), shortcut);
   useHotkeys("-", () => void flow.zoomOut(), shortcut);
   useHotkeys("0", () => void flow.fitView({ padding: 0.2 }), shortcut);
@@ -230,9 +240,10 @@ function ViewControls({ editor }: { editor: Editor }) {
 /** Keep drafts transient until Flow finishes a drag or resize. */
 export function Canvas({
   editor,
-  project,
-  datasets,
-  dataset,
+  previews,
+  hasData,
+  isGalleryOpen,
+  onGallery,
   onOpenData,
   isDataOpen,
   onDataToggle,
@@ -242,7 +253,7 @@ export function Canvas({
   const { number } = useFormatter();
   const describe = useFormatLabel();
   const { pieces, single, selected, setView } = editor;
-  const { drawings, engine, color } = usePreviews(project, pieces, datasets);
+  const { drawings, color } = previews;
   const file = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<{
     piece: Piece;
@@ -253,36 +264,13 @@ export function Canvas({
     draft?.piece === piece && (!draft.finished || editor.state === "saving")
       ? draft.frame
       : piece.frame;
-  const chart =
-    dataset && firstChart(dataset.id, columnsFor(engine, project, dataset));
-  const createChart = () => {
-    if (chart)
-      editor.create({
-        kind: "chart",
-        chart,
-        title: "",
-        subtitle: "",
-        source: "",
-        showLogo: true,
-        notes: [],
-        style: {},
-      });
-  };
-  const dataId =
-    selected?.content.kind === "chart"
-      ? selected.content.chart.datasetId
-      : undefined;
   const tools = selected && (
     <PieceTools
       key={selected.id}
       editor={editor}
       piece={selected}
-      columns={columnsFor(
-        engine,
-        project,
-        datasets?.find((d) => d.id === dataId),
-      )}
       openData={onOpenData}
+      openGallery={() => onGallery("change")}
     />
   );
   const nodes: Sheet[] = pieces.map((piece, index) => {
@@ -299,7 +287,8 @@ export function Canvas({
       ariaLabel: label,
       className: "bg-paper",
       data: {
-        ...drawings[index],
+        url: drawings[index]?.url,
+        message: drawings[index]?.message,
         single,
         label,
         custom: piece.format.kind === "custom",
@@ -385,11 +374,11 @@ export function Canvas({
       )}
       <Toolbar
         editor={editor}
-        isDataOpen={isDataOpen}
+        pressed={{ data: isDataOpen, chart: isGalleryOpen }}
         onShape={(shape) => editor.append({ kind: "shape", shape, color })}
         actions={{
           select: () => setView({ tool: "select", selection: null }),
-          chart: chart ? createChart : undefined,
+          chart: hasData ? () => onGallery("insert") : undefined,
           text: () => setView({ tool: "text" }),
           shape: () => setView({ tool: "shape" }),
           image: () => file.current?.click(),

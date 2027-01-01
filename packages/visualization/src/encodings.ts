@@ -104,6 +104,19 @@ export const channelsFor = (
   return flippable && !fits(channels) && fits(sideways) ? sideways : channels;
 };
 
+const typeIn =
+  (columns: readonly Column[]) =>
+  ({ column, aggregation }: Encoding): ColumnType | undefined => {
+    const type = columns.find(({ name }) => name === column)?.type;
+    return type && aggregation === "count" ? "number" : type;
+  };
+
+/** What each channel of a chart takes, with the columns the user sees. */
+export const channelsOf = (
+  chart: Chart,
+  columns: readonly Column[],
+): readonly ChannelSpec[] => channelsFor(chart, typeIn(columns));
+
 /**
  * What prevents a chart from being drawn, if anything. `columns` are the ones
  * before `chartSteps`, that is, those the user sees.
@@ -113,10 +126,7 @@ export const checkChart = (
   columns: readonly Column[],
 ): ChartProblem[] => {
   if (!isDrawable(chart.type)) return [{ reason: "unsupported-type" }];
-  const typeOf = ({ column, aggregation }: Encoding) => {
-    const type = columns.find(({ name }) => name === column)?.type;
-    return type && aggregation === "count" ? "number" : type;
-  };
+  const typeOf = typeIn(columns);
   const fewMeasures: ChartProblem[] =
     chart.type === "parallel-coordinates" &&
     columns.filter((column) => isMeasure(column, chart)).length < 2

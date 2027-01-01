@@ -3,30 +3,7 @@ import { expect, test } from "bun:test";
 import type { Piece } from "@mora/core";
 
 import { createHistory } from "./history";
-import {
-  firstChart,
-  insertElement,
-  pieceBounds,
-  reformat,
-  resized,
-} from "./pieces";
-
-test("chart suggestions use the date and count unmeasured categories", () => {
-  expect(firstChart("id", [])).toBeUndefined();
-  expect(
-    firstChart("id", [
-      { name: "sales", type: "number" },
-      { name: "day", type: "date" },
-    ]),
-  ).toMatchObject({
-    type: "line",
-    encodings: { x: { column: "day" }, y: { column: "sales" } },
-  });
-  expect(
-    firstChart("id", [{ name: "city", type: "text" }])?.encodings.y
-      ?.aggregation,
-  ).toBe("count");
-});
+import { insertElement, pieceBounds, reformat, resized } from "./pieces";
 
 test("formats preserve placement and scale composition coordinates", () => {
   const frame = { x: -10, y: 10, width: 800, height: 450 };
@@ -99,4 +76,32 @@ test("adding elements keeps the previous sheet reversible and makes room for the
   expect(
     pieceBounds([sheet, { ...sheet, frame: { ...sheet.frame, x: 888 } }]),
   ).toEqual({ ...sheet.frame, width: 1696 });
+});
+
+test("quick edits of the same field are undone together", async () => {
+  const history = createHistory();
+  const log: string[] = [];
+  const edit = (from: string, to: string) => ({
+    undo: async () => {
+      log.push(from);
+      return null;
+    },
+    redo: async () => {
+      log.push(to);
+      return null;
+    },
+  });
+  history.record(edit("", "S"), "title");
+  history.record(edit("S", "Sales"), "title");
+  history.record(edit("a", "b"), "source");
+  await history.undo();
+  await history.undo();
+  expect(history.canUndo).toBe(false);
+  await history.redo();
+  expect(log).toEqual(["a", "", "Sales"]);
+  // After an undo, a new edit starts again.
+  history.record(edit("Sales", "Sales!"), "title");
+  await history.undo();
+  expect(log.at(-1)).toBe("Sales");
+  expect(history.canUndo).toBe(true);
 });

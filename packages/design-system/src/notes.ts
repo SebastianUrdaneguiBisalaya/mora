@@ -46,6 +46,55 @@ export const findMark = (
   return best;
 };
 
+const keyOf = (values: ChartMark["values"]) =>
+  JSON.stringify(
+    Object.entries(values).toSorted(([one], [other]) => (one < other ? -1 : 1)),
+  );
+const namesOf = ({ values }: ChartMark) =>
+  Object.fromEntries(
+    Object.entries(values).filter(([, cell]) => typeof cell === "string"),
+  );
+
+/**
+ * Everything a note can point to, without repeating. Only the names and dates
+ * identify the data if they are enough, so a note stays when its figure changes.
+ */
+export const anchorsOf = (
+  marks: readonly ChartMark[],
+): { anchor: Note["anchor"]; frame: Frame }[] => {
+  // The data behind each set of names. With several, they do not tell which.
+  const behind = new Map<string, Set<string>>();
+  for (const mark of marks) {
+    const key = keyOf(namesOf(mark));
+    behind.set(key, (behind.get(key) ?? new Set()).add(keyOf(mark.values)));
+  }
+  const anchors = new Map<string, { anchor: Note["anchor"]; frame: Frame }>();
+  for (const mark of marks) {
+    const names = namesOf(mark);
+    const isEnough =
+      Object.keys(names).length > 0 && behind.get(keyOf(names))?.size === 1;
+    const anchor = isEnough ? names : mark.values;
+    if (Object.keys(anchor).length > 0)
+      anchors.set(keyOf(anchor), { anchor, frame: mark.frame });
+  }
+  return [...anchors.values()];
+};
+
+/** Where to put a new note: towards the center of the piece, where there is room. */
+export const offsetFor = (
+  { x, y, width, height }: Frame,
+  size: Size,
+  scale: number,
+): Note["offset"] => {
+  const isRight = x + width / 2 > size.width / 2;
+  const isLow = y + height / 2 > size.height / 2;
+  const room = Math.min(40, size.width / scale / 8);
+  return {
+    x: isRight ? -(MAX_WIDTH + room) : room,
+    y: isLow ? -room * 1.5 : room,
+  };
+};
+
 const clamp = (value: number, least: number, most: number) =>
   Math.max(least, Math.min(value, most));
 

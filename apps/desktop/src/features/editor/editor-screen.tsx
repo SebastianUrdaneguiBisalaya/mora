@@ -30,8 +30,11 @@ import {
 import { Canvas } from "./canvas";
 import type { EditorSearch } from "./editor-search";
 import { EmptyCanvas } from "./empty-canvas";
+import { Gallery } from "./gallery";
 import { Hint } from "./hint";
+import { Properties } from "./properties";
 import { useEditor } from "./use-editor";
+import { usePreviews } from "./use-previews";
 
 /** An open project. */
 export function EditorScreen() {
@@ -126,6 +129,13 @@ function Workspace({
     isDragging ||
     search.data === undefined ||
     (isTableOpen && datasets?.length === 0);
+  const previews = usePreviews(project, editor.pieces, datasets);
+  const piece = editor.selected;
+  const open = (next: EditorSearch) =>
+    void navigate({
+      search: (previous) => ({ ...previous, ...next }),
+      replace: true,
+    });
   const isEmpty = datasets?.length === 0 && pending.length === 0;
 
   return (
@@ -143,9 +153,10 @@ function Workspace({
             {isEmpty && !editor.pieces.length && <EmptyCanvas />}
             <Canvas
               editor={editor}
-              project={project}
-              datasets={datasets}
-              dataset={selected}
+              previews={previews}
+              hasData={selected !== undefined}
+              isGalleryOpen={search.gallery !== undefined}
+              onGallery={(gallery) => open({ gallery })}
               onOpenData={(dataset) => show({ data: "table", dataset })}
               isDataOpen={isPanelOpen || docked !== undefined}
               onDataToggle={() => {
@@ -183,6 +194,40 @@ function Workspace({
           </>
         )}
       </ResizablePanelGroup>
+      {/* The table needs the whole width. */}
+      {piece?.content.kind === "chart" && !docked && (
+        <Properties
+          key={piece.id}
+          editor={editor}
+          piece={piece}
+          content={piece.content}
+          project={project}
+          dataset={datasets?.find(
+            ({ id }) =>
+              piece.content.kind === "chart" &&
+              id === piece.content.chart.datasetId,
+          )}
+          previews={previews}
+          tab={search.tab ?? "chart"}
+          onTabChange={(tab) => open({ tab })}
+        />
+      )}
+      {search.gallery && selected && datasets && (
+        <Gallery
+          use={search.gallery}
+          editor={editor}
+          project={project}
+          datasets={datasets}
+          dataset={selected}
+          previews={previews}
+          group={search.group}
+          find={search.find}
+          onFilter={open}
+          onClose={() =>
+            open({ gallery: undefined, group: undefined, find: undefined })
+          }
+        />
+      )}
     </main>
   );
 }

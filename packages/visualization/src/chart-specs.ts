@@ -9,11 +9,56 @@ export interface ChannelSpec {
   accepts: readonly ColumnType[];
 }
 
+/** Every value that a setting can be chosen from. The interface names them all. */
+export type ChoiceName =
+  | "straight"
+  | "smooth"
+  | "steps"
+  | "stacked"
+  | "share"
+  | "centered"
+  | "overlapped"
+  | "data"
+  | "descending"
+  | "ascending"
+  | "mean"
+  | "median"
+  | "zero"
+  | "none"
+  | "linear"
+  | "logarithmic"
+  | "exponential"
+  | "power"
+  | "quadratic"
+  | "density"
+  | "histogram"
+  | "box"
+  | "typical"
+  | "extremes"
+  | "auto"
+  | "first"
+  | "last"
+  | "both"
+  | "grid"
+  | "horizontal"
+  | "vertical"
+  | "world"
+  | "us"
+  | "peru"
+  | "state"
+  | "county"
+  | "quantile"
+  | "equal"
+  | "continuous"
+  | "circular"
+  | "free";
+
 /** A setting of a chart type. Its value is stored in `chart.options`. */
 export type OptionSpec =
   | { kind: "toggle" }
   | { kind: "number"; min: number; max: number; integer: boolean }
-  | { kind: "choice"; choices: readonly [string, ...string[]] };
+  /** The first one is what the chart does by itself. */
+  | { kind: "choice"; choices: readonly [ChoiceName, ...ChoiceName[]] };
 
 /** What a chart type needs and what can be set in it. */
 export interface ChartSpec {
@@ -47,7 +92,7 @@ const number = (
   spec: { kind: "number", min, max, integer },
   property,
 });
-const choice = <First extends string, Rest extends string>(
+const choice = <First extends ChoiceName, Rest extends ChoiceName>(
   property: string,
   choices: [First, ...Rest[]],
   values: Partial<Record<First | Rest, string | undefined>> = {},
@@ -112,7 +157,7 @@ const OPTIONS = {
   totals: choice("totals", ["auto", "none", "first", "last", "both"]),
   maxRows: number("maxRows", 1, 200, true),
   showShare: toggle("showPercent"),
-  layout: choice("layout", ["horizontal", "vertical", "grid"]),
+  layout: choice("layout", ["grid", "horizontal", "vertical"]),
   region: choice("region", [...MAP_REGIONS]),
   detail: choice("level", ["auto", "state", "county"]),
   classes: choice("classes", ["auto", "quantile", "equal", "continuous"]),
@@ -543,6 +588,32 @@ export type EChartsType = {
 
 export const isECharts = (type: DrawableChartType): type is EChartsType =>
   "engine" in DEFINITIONS[type];
+
+const SHOWN: Partial<Record<DrawableChartType, readonly OptionName[]>> = {
+  slope: ["showPoints"],
+  combined: ["showPoints"],
+  radar: ["filled"],
+  box: ["showOutliers"],
+};
+const AUTOMATIC: ReadonlySet<OptionName> = new Set([
+  "startAtZero",
+  "independentPanels",
+  "secondAxis",
+]);
+
+/**
+ * What a toggle does until the user changes it. `null` if it depends on the
+ * data, so the interface does not say something that is not true.
+ */
+export const toggleDefault = (
+  type: DrawableChartType,
+  name: OptionName,
+  directLabels: boolean,
+): boolean | null => {
+  if (AUTOMATIC.has(name)) return null;
+  if (name === "showValues") return directLabels;
+  return SHOWN[type]?.includes(name) ?? false;
+};
 
 /** Name of a chart type in Flint. */
 export const flintName = (type: DrawableChartType): string =>
