@@ -1,8 +1,48 @@
+import { RouterProvider } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+
+import { detectPreferences } from "@mora/i18n";
+import { Toaster } from "@mora/ui/components/sonner";
+import { Spinner } from "@mora/ui/components/spinner";
+import { TooltipProvider } from "@mora/ui/components/tooltip";
+
+import { Appearance } from "./components/appearance";
+import { ErrorScreen } from "./components/error-screen";
+import { PreferencesProvider } from "./components/preferences-provider";
+import { useProfile } from "./hooks/use-profile";
+import { router } from "./router";
+
+const detected = detectPreferences(navigator.language);
+
 /** Root of the desktop interface. */
 export function App() {
+  const { t } = useTranslation();
+  const profile = useProfile();
+  const preferences = profile.data ?? detected;
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className="font-heading text-2xl font-semibold">Mora</h1>
-    </main>
+    <PreferencesProvider preferences={preferences}>
+      {profile.isSuccess && <Appearance value={preferences.appearance} />}
+      <TooltipProvider delay={400}>
+        <div className="flex h-screen flex-col">
+          {profile.isPending && (
+            // Opening the database is almost instant; the delay avoids a flash.
+            <div className="m-auto animate-in delay-300 duration-200 fill-mode-backwards fade-in">
+              <Spinner
+                aria-label={t("common.loading")}
+                className="size-5 text-muted-foreground"
+              />
+            </div>
+          )}
+          {profile.isError && (
+            <ErrorScreen
+              error={profile.error}
+              onRetry={() => void profile.refetch()}
+            />
+          )}
+          {profile.isSuccess && <RouterProvider router={router} />}
+        </div>
+      </TooltipProvider>
+      <Toaster />
+    </PreferencesProvider>
   );
 }

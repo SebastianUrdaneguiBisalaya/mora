@@ -3,5 +3,9 @@
   "identifier": "default",
   "description": "Permissions of the main window. Add only what the interface calls.",
   "windows": ["main"],
-  "permissions": ["allow-storage-open", "allow-storage-run"]
+  "permissions": [
+    "allow-storage-open",
+    "allow-storage-run",
+    "core:window:allow-set-theme"
+  ]
 }

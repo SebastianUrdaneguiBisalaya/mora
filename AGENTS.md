@@ -51,7 +51,7 @@ Do not reinvent the wheel. Before creating a component or building something com
 ## Language
 
 - Everything in the repository is in English: code, names, comments, JSDoc, documentation, issues, commits and pull requests.
-- The interface is available in English and Spanish. No hardcoded user-facing strings: use `packages/i18n`.
+- The interface is available in English and Spanish. No hardcoded user-facing strings: use `packages/i18n`. Show numbers, dates and times only with `useFormatter`.
 
 ## Dependencies
 
@@ -74,7 +74,8 @@ Do not reinvent the wheel. Before creating a component or building something com
 ## Frontend
 
 - Forms: `react-hook-form` with a Zod schema.
-- Queries and mutations: TanStack Query.
+- Screens: TanStack Router.
+- Queries and mutations: TanStack Query. Creations, updates and deletions go through `useDataMutation`, which shows the toast.
 - Tables: TanStack Table. Large lists and tables: TanStack Virtual.
 - Style with theme tokens, never hardcoded colors. Support light and dark.
 - No business logic in the interface.

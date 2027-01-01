@@ -12,5 +12,9 @@
   },
   "scripts": {
     "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@mora/core": "workspace:*",
+    "i18next": "catalog:"
   }
 }
