@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -21,6 +21,7 @@ const links = [
 /** Navigation between the main screens. */
 export function TopBar({ avatar }: { avatar: ReactNode }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   return (
     <header className="flex h-14 shrink-0 items-center gap-6 border-b px-10">
       <img src={logo} alt="Mora" className="size-6" draggable={false} />
@@ -47,6 +48,9 @@ export function TopBar({ avatar }: { avatar: ReactNode }) {
                 variant="ghost"
                 size="icon"
                 aria-label={t("navigation.settings")}
+                onClick={() =>
+                  void navigate({ to: ".", search: { settings: "profile" } })
+                }
               />
             }
           >

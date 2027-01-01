@@ -24,7 +24,9 @@ pub fn run() -> tauri::Result<()> {
         })
         .invoke_handler(tauri::generate_handler![
             storage::storage_open,
-            storage::storage_run
+            storage::storage_run,
+            storage::storage_size,
+            storage::storage_show_folder
         ])
         .run(context())
 }

@@ -6,6 +6,8 @@
   "permissions": [
     "allow-storage-open",
     "allow-storage-run",
+    "allow-storage-size",
+    "allow-storage-show-folder",
     "core:window:allow-set-theme"
   ]
 }

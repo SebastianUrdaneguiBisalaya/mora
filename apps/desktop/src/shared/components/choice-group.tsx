@@ -23,17 +23,26 @@ export function ChoiceGroup<Value extends string>({
   onValueChange,
   choices,
   columns = 1,
+  size = "default",
+  labelHidden = false,
 }: {
   label: string;
   value: Value;
   onValueChange: (value: Value) => void;
   choices: readonly Choice<Value>[];
   columns?: keyof typeof columnClasses;
+  /** Size of the pictures. */
+  size?: "default" | "lg";
+  /** For when a heading already says it. Screen readers still get the label. */
+  labelHidden?: boolean;
 }) {
   const id = useId();
   return (
     <Field>
-      <FieldTitle id={id} className="text-[0.8125rem]">
+      <FieldTitle
+        id={id}
+        className={labelHidden ? "sr-only" : "text-[0.8125rem]"}
+      >
         {label}
       </FieldTitle>
       <RadioGroup
@@ -43,7 +52,7 @@ export function ChoiceGroup<Value extends string>({
           const choice = choices.find((item) => item.value === next);
           if (choice) onValueChange(choice.value);
         }}
-        className={columnClasses[columns]}
+        className={cn(columnClasses[columns], size === "lg" && "gap-4")}
       >
         {choices.map((choice) =>
           choice.preview ? (
@@ -51,7 +60,12 @@ export function ChoiceGroup<Value extends string>({
               key={choice.value}
               className="group/choice relative w-full flex-col items-start gap-2 text-[0.8125rem] has-data-checked:bg-transparent dark:has-data-checked:bg-transparent"
             >
-              <span className="relative block h-22 w-full overflow-hidden rounded-lg border group-has-data-checked/choice:border-brand group-has-data-checked/choice:ring-1 group-has-data-checked/choice:ring-brand group-has-[:focus-visible]/choice:ring-3 group-has-[:focus-visible]/choice:ring-ring/50">
+              <span
+                className={cn(
+                  size === "lg" ? "h-30" : "h-22",
+                  "relative block w-full overflow-hidden rounded-lg border group-has-data-checked/choice:border-brand group-has-data-checked/choice:ring-1 group-has-data-checked/choice:ring-brand group-has-[:focus-visible]/choice:ring-3 group-has-[:focus-visible]/choice:ring-ring/50",
+                )}
+              >
                 {choice.preview}
               </span>
               {choice.label}

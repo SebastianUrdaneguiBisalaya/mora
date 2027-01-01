@@ -20,7 +20,7 @@ pub enum Error {
     /// A parameter or a result has a type JSON cannot carry.
     #[error("unsupported value: {0}")]
     UnsupportedValue(&'static str),
-    /// The folder of the database could not be created.
+    /// The folder or the files of the database could not be used.
     #[error(transparent)]
     Io(#[from] std::io::Error),
     /// SQLite rejected the operation.

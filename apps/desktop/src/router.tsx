@@ -10,12 +10,19 @@ import {
 import { BrandsScreen } from "#features/brands";
 import { ProfileAvatar } from "#features/profile";
 import { ProjectsScreen } from "#features/projects";
+import { SettingsDialog, settingsSearchSchema } from "#features/settings";
 import { queryClient } from "#lib/query-client";
 import { ErrorScreen } from "#shared/components/error-screen";
 import { TopBar } from "#shared/components/top-bar";
 
 const rootRoute = createRootRoute({
-  component: Outlet,
+  validateSearch: settingsSearchSchema,
+  component: () => (
+    <>
+      <Outlet />
+      <SettingsDialog />
+    </>
+  ),
   // An address that does not exist can only come from an older version.
   notFoundComponent: ProjectsScreen,
 });

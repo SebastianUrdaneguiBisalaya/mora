@@ -20,4 +20,10 @@ export const storage = {
   /** Runs statements in one transaction and returns the rows of each one. */
   run: (statements: readonly SqlStatement[]) =>
     call("storage_run", { statements }, rowsSchema),
+  /** Bytes everything takes on disk. */
+  size: () => call("storage_size", {}, z.number().nonnegative()),
+  /** Shows the folder with the data in the file manager. */
+  showFolder: async () => {
+    await call("storage_show_folder", {}, z.null());
+  },
 };

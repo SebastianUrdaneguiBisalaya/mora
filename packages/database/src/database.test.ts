@@ -161,6 +161,13 @@ describe("repositories", () => {
       photo("c2Vjb25k"),
     );
 
+    const renamed = await db.profile.update({ firstName: "Grace" });
+    expect(renamed).toEqual({
+      ...changed,
+      firstName: "Grace",
+      updatedAt: renamed.updatedAt,
+    });
+
     await db.profile.delete();
     expect(await db.profile.get()).toBeNull();
   });
