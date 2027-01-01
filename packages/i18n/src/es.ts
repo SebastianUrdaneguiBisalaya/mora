@@ -286,6 +286,44 @@ export const es: typeof en = {
     locate: "Buscar archivo",
     located: "Archivo encontrado",
   },
+  chart: {
+    empty: "Sin dato",
+    omitted: "…{{values}} más",
+    median: "Mediana",
+    price: "Precio",
+    average: "Promedio",
+    type: "Tipo",
+    increase: "Aumento",
+    decrease: "Disminución",
+    total: "Total",
+    below: "Bajo la meta",
+    meets: "Cumple la meta",
+    density: "Densidad",
+    cumulative: "Proporción acumulada",
+    others: "Otros",
+    more: "{{rows}} filas más",
+    ofGoal: "{{share}} de {{goal}}",
+    boundaries: "Límites",
+    warnings: {
+      hiddenValues:
+        "No hay espacio para todo: solo se muestra una parte de «{{column}}».",
+      groupedValues:
+        "«{{column}}» tiene demasiados valores: los últimos se muestran juntos.",
+      combinedRows:
+        "Varias filas caen en el mismo lugar, así que se combinaron. Elige cómo calcularlas.",
+      unknownPlaces:
+        "Algunos lugares de «{{column}}» no están en el mapa. Revisa cómo están escritos.",
+      totalOnMap:
+        "«{{column}}» es un total, y en un mapa los lugares grandes destacan más. Un porcentaje o una tasa se compara mejor.",
+      crowded:
+        "Muchos puntos se superponen. Un gráfico más grande o con menos filas se lee mejor.",
+      twoGroups:
+        "Este gráfico compara dos grupos. Solo se muestran los dos primeros.",
+      negativeValues:
+        "«{{column}}» tiene valores negativos, y este gráfico necesita positivos.",
+      hiddenLabels: "Algunas etiquetas no se muestran porque no caben.",
+    },
+  },
   errors: {
     import: {
       tooLarge:

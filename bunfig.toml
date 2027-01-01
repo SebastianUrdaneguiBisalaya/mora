@@ -14,6 +14,8 @@ ignorePatterns = [
   "skills-lock.json",
   "CODE_OF_CONDUCT.md",
   "apps/desktop/src-tauri/gen/",
+  # Written by `make peru-boundaries`.
+  "packages/visualization/src/boundaries/peru.json",
 ]
 
 [fmt.sortImports]

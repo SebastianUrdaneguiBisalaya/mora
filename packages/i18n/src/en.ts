@@ -280,6 +280,43 @@ export const en = {
     locate: "Find file",
     located: "File found",
   },
+  chart: {
+    empty: "No data",
+    omitted: "…{{values}} more",
+    median: "Median",
+    price: "Price",
+    average: "Average",
+    type: "Type",
+    increase: "Increase",
+    decrease: "Decrease",
+    total: "Total",
+    below: "Below target",
+    meets: "Meets target",
+    density: "Density",
+    cumulative: "Cumulative share",
+    others: "Others",
+    more: "{{rows}} more rows",
+    ofGoal: "{{share}} of {{goal}}",
+    boundaries: "Boundaries",
+    warnings: {
+      hiddenValues:
+        'There is no room for everything: only part of "{{column}}" is shown.',
+      groupedValues:
+        '"{{column}}" has too many values: the last ones are shown together.',
+      combinedRows:
+        "Several rows fall in the same place, so they were combined. Choose how to calculate them.",
+      unknownPlaces:
+        'Some places in "{{column}}" are not on the map. Check how they are written.',
+      totalOnMap:
+        '"{{column}}" is a total, and large places stand out more on a map. A percentage or a rate compares better.',
+      crowded: "Many points overlap. A larger chart or fewer rows read better.",
+      twoGroups:
+        "This chart compares two groups. Only the first two are shown.",
+      negativeValues:
+        '"{{column}}" has negative values, and this chart needs positive ones.',
+      hiddenLabels: "Some labels are hidden because they do not fit.",
+    },
+  },
   errors: {
     import: {
       tooLarge:
