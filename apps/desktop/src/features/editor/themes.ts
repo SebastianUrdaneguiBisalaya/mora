@@ -1,10 +1,12 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
+import { projectsKey } from "#features/projects";
 import { getDatabase } from "#lib/database";
 import { type ChartTheme, moraThemeKeys, moraThemes } from "@mora/chart-themes";
 import {
   readAllPages,
+  type ThemeDraft,
   type ThemeReference,
   type ThemeTokens,
 } from "@mora/core";
@@ -17,6 +19,13 @@ const customThemesQuery = queryOptions({
   queryKey: themesKey,
   queryFn: async () => readAllPages((await getDatabase()).themes.list),
 });
+
+/** Number of projects using each theme of the user. It changes with them. */
+export const useThemeCounts = () =>
+  useQuery({
+    queryKey: [...projectsKey, "themes"],
+    queryFn: async () => (await getDatabase()).themes.countProjects(),
+  });
 
 /** A theme that can be chosen, wherever it comes from. */
 export interface ThemeOption extends ChartTheme {
@@ -56,13 +65,6 @@ export const useThemes = (): { themes: ThemeOption[]; isPending: boolean } => {
 /** Tells a theme from the others. */
 export const themeKey = (reference: ThemeReference): string =>
   `${reference.origin} ${reference.origin === "custom" ? reference.id : reference.key}`;
-
-/** Changes to the values of a theme that are not saved yet. */
-export interface ThemeDraft {
-  /** The theme of the project when it was changed. */
-  reference: ThemeReference;
-  tokens: ThemeTokens;
-}
 
 /** The changed values, if they are of the theme the project has now. */
 export const tokensOfDraft = (

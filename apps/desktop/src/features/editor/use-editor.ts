@@ -6,7 +6,7 @@ import { createStore, useStore } from "zustand";
 import { projectsKey } from "#features/projects";
 import { getDatabase } from "#lib/database";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
-import type { ChartContent, Piece } from "@mora/core";
+import type { ChartContent, Piece, Project, ThemeDraft } from "@mora/core";
 import type { Database, Draft } from "@mora/database";
 import {
   type Command,
@@ -16,7 +16,6 @@ import {
 } from "@mora/design-system";
 
 import { readCanvasImage } from "./image-import";
-import type { ThemeDraft } from "./themes";
 
 type View = {
   selection: string | null;
@@ -24,7 +23,7 @@ type View = {
   zoom: number;
   /** Goes up when a piece changes outside the panel, which then starts again. */
   revision: number;
-  /** Changes to the theme that are not saved yet. The canvas shows them. */
+  /** That of the project, here at once so the canvas and the panel agree. */
   draft: ThemeDraft | null;
 };
 /** A change to the project. Without a command, there was nothing to do. */
@@ -89,7 +88,7 @@ const update =
   };
 
 /** Each mounted project owns a view and a serialized journal of successful writes. */
-export function useEditor(projectId: string) {
+export function useEditor({ id: projectId, themeDraft }: Project) {
   const { t } = useTranslation();
   const [store] = useState(() =>
     createStore<View>(() => ({
@@ -97,7 +96,7 @@ export function useEditor(projectId: string) {
       tool: "select",
       zoom: 1,
       revision: 0,
-      draft: null,
+      draft: themeDraft,
     })),
   );
   const view = useStore(store);

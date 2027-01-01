@@ -14,7 +14,12 @@ import { DeleteDialog } from "#shared/components/delete-dialog";
 import { NameDialog } from "#shared/components/name-dialog";
 import { copyName } from "#utils/copy-name";
 import type { ChartTheme } from "@mora/chart-themes";
-import { defaultTheme, type Id, type ThemeReference } from "@mora/core";
+import {
+  type Brand,
+  defaultTheme,
+  type Id,
+  type ThemeReference,
+} from "@mora/core";
 import { Button } from "@mora/ui/components/button";
 import { Card } from "@mora/ui/components/card";
 import {
@@ -34,7 +39,12 @@ import {
 import { themeOrigins } from "./editor-search";
 import { NewThemeDialog } from "./theme-dialogs";
 import { themePreviewQuery } from "./theme-preview";
-import { themeKey, type ThemeOption, useThemes } from "./themes";
+import {
+  themeKey,
+  type ThemeOption,
+  useThemeCounts,
+  useThemes,
+} from "./themes";
 import type { ThemeActions } from "./use-theme-actions";
 
 type Origin = ThemeReference["origin"];
@@ -44,18 +54,22 @@ export function ThemesPanel({
   origin,
   onOriginChange,
   current,
+  brand,
   theme,
   actions,
 }: {
   origin: Origin;
   onOriginChange: (origin: Origin) => void;
   current: ThemeReference;
+  /** The one of the project, which changes the themes that are not the user's. */
+  brand: Brand | undefined;
   /** How the project looks now, which is where a new theme starts. */
   theme: ChartTheme;
   actions: ThemeActions;
 }) {
   const { t } = useTranslation();
   const { themes, isPending } = useThemes();
+  const { data: counts = {} } = useThemeCounts();
   const [dialog, setDialog] = useState<
     | { kind: "create" }
     | { kind: "rename" | "delete"; id: Id; name: string }
@@ -102,6 +116,11 @@ export function ThemesPanel({
         </TabsList>
         {themeOrigins.map((name) => (
           <TabsContent key={name} value={name} className="flex flex-col gap-6">
+            {brand && name !== "custom" && (
+              <p className="text-[13px] leading-5 wrap-anywhere text-muted-foreground">
+                {t("editor.themePanel.fromBrand", { name: brand.name })}
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-x-3 gap-y-4 empty:hidden">
               {themes
                 .filter(({ reference }) => reference.origin === name)
@@ -161,7 +180,11 @@ export function ThemesPanel({
       {dialog?.kind === "delete" && (
         <DeleteDialog
           title={t("editor.themePanel.deleteTitle", { name: dialog.name })}
-          description={t("editor.themePanel.deleteDescription")}
+          description={
+            counts[dialog.id]
+              ? t("editor.themePanel.deleteUsed", { count: counts[dialog.id] })
+              : t("editor.themePanel.deleteDescription")
+          }
           action={t("editor.themePanel.deleteAction")}
           open
           onConfirm={() => actions.remove(dialog.id)}

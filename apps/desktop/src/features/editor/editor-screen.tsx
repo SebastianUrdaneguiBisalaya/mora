@@ -9,7 +9,7 @@ import {
 import { Redo2Icon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { BrandSelector } from "#features/brands";
+import { BrandSelector, useBrands } from "#features/brands";
 import {
   DataDock,
   DataPanel,
@@ -51,7 +51,7 @@ export function EditorScreen() {
 }
 function ProjectEditor({ project }: { project: Project }) {
   const { t } = useTranslation();
-  const editor = useEditor(project.id);
+  const editor = useEditor(project);
   return (
     <>
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
@@ -145,6 +145,7 @@ function Workspace({
   const previews = usePreviews(project, editor.pieces, datasets, draft);
   const themeActions = useThemeActions(editor, project.id);
   const { savedTheme } = previews;
+  const { data: brands } = useBrands();
   const piece = editor.selected;
   const open = (next: EditorSearch) =>
     void navigate({
@@ -167,6 +168,7 @@ function Workspace({
           origin={themes}
           onOriginChange={(origin) => open({ themes: origin })}
           current={project.theme}
+          brand={brands?.find(({ id }) => id === project.brandId)}
           actions={themeActions}
           theme={{
             ...savedTheme,

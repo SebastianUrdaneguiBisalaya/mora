@@ -11,10 +11,10 @@ import { projectsKey } from "#features/projects";
 import { getDatabase } from "#lib/database";
 import { useFormatter, usePreferences } from "#providers/preferences-provider";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
-import type { Dataset, Piece, Project } from "@mora/core";
+import type { Dataset, Piece, Project, ThemeDraft } from "@mora/core";
 
 import { identity, maxRows, preview, thumbnail, TooManyRows } from "./preview";
-import { type ThemeDraft, tokensOfDraft } from "./themes";
+import { tokensOfDraft } from "./themes";
 
 type Preview = Awaited<ReturnType<typeof preview>>;
 
@@ -107,15 +107,13 @@ export function usePreviews(
   });
   // Once scheduled the final write must survive navigation back to projects.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const isDraft = draft !== undefined;
   useEffect(() => {
     clearTimeout(timer.current);
-    // The list shows what is saved.
-    if (results.ready && !isDraft) {
+    if (results.ready) {
       const urls = results.urls.length === pieces.length ? results.urls : [];
       timer.current = setTimeout(() => mutate({ snapshot: pieces, urls }), 450);
     }
-  }, [mutate, pieces, results.ready, results.urls, isDraft]);
+  }, [mutate, pieces, results.ready, results.urls]);
   return {
     engine,
     theme: style.theme,

@@ -34,6 +34,14 @@ export const defaultTheme: ThemeReference = {
   key: "editorial",
 };
 
+/** Changes to the values of a theme that the user has not saved in one yet. */
+export const themeDraftSchema = z.object({
+  /** The theme of the project when it was changed. */
+  reference: themeReferenceSchema,
+  tokens: themeTokensSchema,
+});
+export type ThemeDraft = z.infer<typeof themeDraftSchema>;
+
 /** Theme saved by the user, available in every project. */
 export const themeSchema = z.object({
   id: idSchema,

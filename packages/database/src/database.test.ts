@@ -22,6 +22,7 @@ const draftProject = (name: string): Draft<Project> => ({
   name,
   brandId: null,
   theme: { origin: "mora", key: "editorial" },
+  themeDraft: null,
   datasetIds: [],
   steps: {},
 });
@@ -448,6 +449,31 @@ const draftBrand = (
   showLogoOnExport: true,
   useInNewProjects: false,
   ...overrides,
+});
+
+test("counts the projects that use each theme of the user", async () => {
+  const { id } = await db.themes.create({
+    name: "Mine",
+    library: null,
+    tokens: {
+      seriesColors: ["#b3261e"],
+      background: "#ffffff",
+      textColor: "#171717",
+      gridColor: "#e5e5e5",
+      titleFont: "DM Sans",
+      textFont: "Manrope",
+      grid: "horizontal",
+      lineWidth: 3,
+      directLabels: true,
+    },
+  });
+  const theme = { origin: "custom" as const, id };
+  await db.projects.create({ ...draftProject("One"), theme });
+  const deleted = await db.projects.create({ ...draftProject("Two"), theme });
+  await db.projects.create(draftProject("Three"));
+  await db.projects.delete(deleted.id);
+
+  expect(await db.themes.countProjects()).toEqual({ [id]: 1 });
 });
 
 describe("brands and image validation", () => {

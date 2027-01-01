@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { idSchema, nameSchema, utcDateSchema } from "./primitives";
 import { stepsSchema } from "./step";
-import { themeReferenceSchema } from "./theme";
+import { themeDraftSchema, themeReferenceSchema } from "./theme";
 
 /**
  * Groups pieces that share data, a brand and a theme. Pieces point to their
@@ -13,6 +13,8 @@ export const projectSchema = z.object({
   name: nameSchema,
   brandId: idSchema.nullable(),
   theme: themeReferenceSchema,
+  /** Kept with the project, so closing it does not lose them. */
+  themeDraft: themeDraftSchema.nullable(),
   /** Datasets listed in its data panel, used by a piece or not. */
   datasetIds: z.array(idSchema),
   /** What is done to each dataset before drawing it, by its id. */

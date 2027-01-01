@@ -23,6 +23,7 @@ export const useCreateProject = () => {
         name: t("projects.untitled"),
         brandId: brands.find((brand) => brand.useInNewProjects)?.id ?? null,
         theme: defaultTheme,
+        themeDraft: null,
         datasetIds: [],
         steps: {},
       });

@@ -481,8 +481,13 @@ export const en = {
       copyName: "{{name}} (copy)",
       delete: "Delete",
       deleteTitle: "Delete {{name}}?",
-      deleteDescription:
-        "The projects that use it will have the Editorial theme.",
+      deleteDescription: "It is removed from this computer.",
+      deleteUsed_one:
+        "{{count}} project uses it. It will have the Editorial theme.",
+      deleteUsed_other:
+        "{{count}} projects use it. They will have the Editorial theme.",
+      fromBrand:
+        "In this project, the colors and typefaces come from the brand {{name}}.",
       deleteAction: "Delete theme",
       sample: {
         month: "Month",

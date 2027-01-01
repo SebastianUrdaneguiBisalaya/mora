@@ -485,7 +485,12 @@ export const es: typeof en = {
       copyName: "{{name}} (copia)",
       delete: "Eliminar",
       deleteTitle: "¿Eliminar {{name}}?",
-      deleteDescription: "Los proyectos que lo usan pasarán al tema Editorial.",
+      deleteDescription: "Se borra de este equipo.",
+      deleteUsed_one: "{{count}} proyecto lo usa. Pasará al tema Editorial.",
+      deleteUsed_other:
+        "{{count}} proyectos lo usan. Pasarán al tema Editorial.",
+      fromBrand:
+        "En este proyecto, los colores y tipografías vienen de la marca {{name}}.",
       deleteAction: "Eliminar tema",
       sample: {
         month: "Mes",

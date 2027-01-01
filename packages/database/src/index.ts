@@ -16,3 +16,4 @@ export {
   readPage,
   type Repository,
 } from "./repository";
+export type { ThemeRepository } from "./themes";

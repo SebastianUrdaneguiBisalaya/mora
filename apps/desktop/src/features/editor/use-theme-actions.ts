@@ -1,11 +1,17 @@
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 
-import { projectsKey } from "#features/projects";
+import { projectQuery, projectsKey } from "#features/projects";
 import type { ChartTheme } from "@mora/chart-themes";
-import type { Id, ThemeReference, ThemeTokens } from "@mora/core";
-import { NotFoundError } from "@mora/database";
+import type {
+  Id,
+  Project,
+  ThemeDraft,
+  ThemeReference,
+  ThemeTokens,
+} from "@mora/core";
+import { type Database, NotFoundError } from "@mora/database";
 
-import { type ThemeDraft, themeKey, themesKey, tokensOfDraft } from "./themes";
+import { themeKey, themesKey, tokensOfDraft } from "./themes";
 import type { Editor } from "./use-editor";
 
 /** What the canvas draws with, which depends on the values of the theme. */
@@ -46,50 +52,62 @@ export const useThemeActions = (
       if (draft !== undefined) setView({ draft });
       return getView().selection;
     };
-  /** Only changes what is in sight, without writing. */
-  const show = (
-    draft: ThemeDraft | null | undefined,
-    affected: readonly QueryKey[],
-  ) => step(() => Promise.resolve(), affected, draft);
+  const readProject = async (db: Database) => {
+    const project = await db.projects.get(projectId);
+    if (!project) throw new NotFoundError("projects", projectId);
+    return project;
+  };
+  const assign = async (
+    db: Database,
+    changes: Partial<Pick<Project, "theme" | "themeDraft">>,
+  ) => {
+    const project = await db.projects.update(projectId, changes);
+    // The last edit can be saved after leaving, when nothing reads it again.
+    client.setQueryData(projectQuery(projectId).queryKey, project);
+  };
 
   return {
     /** Gives a theme to the whole project, without the changes of the last one. */
     choose: (theme: ThemeReference) =>
       run(async (db) => {
-        const project = await db.projects.get(projectId);
-        if (!project) throw new NotFoundError("projects", projectId);
-        const { draft } = getView();
-        const isSame = themeKey(project.theme) === themeKey(theme);
+        const { theme: previous, themeDraft: draft } = await readProject(db);
+        const isSame = themeKey(previous) === themeKey(theme);
         if (isSame && !tokensOfDraft(draft, theme))
           return { selection: getView().selection, command: null };
-        const assign = (next: ThemeReference) => () =>
-          db.projects.update(projectId, { theme: next });
         return perform(
-          step(assign(theme), [projectsKey], null),
-          step(assign(project.theme), [projectsKey], draft),
+          step(
+            () => assign(db, { theme, themeDraft: null }),
+            [projectsKey],
+            null,
+          ),
+          step(
+            () => assign(db, { theme: previous, themeDraft: draft }),
+            [projectsKey],
+            draft,
+          ),
         );
       }, "themeApplied"),
 
-    /** Changes the values that the canvas shows. They are saved later. */
+    /** Changes the values that the project shows, without changing its theme. */
     edit: (reference: ThemeReference, tokens: ThemeTokens) =>
       run(
         async (db) => {
           const nothing = { selection: getView().selection, command: null };
-          const project = await db.projects.get(projectId);
+          const { theme, themeDraft: draft } = await readProject(db);
           // The last edit can arrive when another theme was already chosen.
-          if (!project || themeKey(project.theme) !== themeKey(reference))
-            return nothing;
+          if (themeKey(theme) !== themeKey(reference)) return nothing;
           const saved =
             reference.origin === "custom"
               ? await db.themes.get(reference.id)
               : null;
-          const { draft } = getView();
           const isSaved =
             JSON.stringify(saved?.tokens) === JSON.stringify(tokens);
           if (isSaved && !draft) return nothing;
+          const show = (themeDraft: ThemeDraft | null) =>
+            step(() => assign(db, { themeDraft }), [projectsKey], themeDraft);
           return perform(
-            show(isSaved ? null : { reference, tokens }, []),
-            show(draft, []),
+            show(isSaved ? null : { reference, tokens }),
+            show(draft),
           );
         },
         null,
@@ -99,15 +117,12 @@ export const useThemeActions = (
     /** Saves a new theme of the user and gives it to the project. */
     create: (name: string, { library, tokens }: ChartTheme) =>
       run(async (db) => {
-        const project = await db.projects.get(projectId);
-        if (!project) throw new NotFoundError("projects", projectId);
-        const { draft } = getView();
+        const { theme, themeDraft: draft } = await readProject(db);
         const { id } = await db.themes.create({ name, library, tokens });
         const affected = [themesKey, projectsKey];
-        const assign = (theme: ThemeReference) =>
-          db.projects.update(projectId, { theme });
         const use = step(
-          () => assign({ origin: "custom", id }),
+          () =>
+            assign(db, { theme: { origin: "custom", id }, themeDraft: null }),
           affected,
           null,
         );
@@ -116,7 +131,7 @@ export const useThemeActions = (
           command: {
             undo: step(
               async () => {
-                await assign(project.theme);
+                await assign(db, { theme, themeDraft: draft });
                 await db.themes.delete(id);
               },
               affected,
@@ -135,13 +150,16 @@ export const useThemeActions = (
       run(async (db) => {
         const theme = await db.themes.get(id);
         if (!theme) throw new NotFoundError("themes", id);
-        const { draft } = getView();
-        const write = (next: ThemeTokens) => () =>
-          db.themes.update(id, { tokens: next });
+        const { themeDraft: draft } = await readProject(db);
+        const write =
+          (next: ThemeTokens, themeDraft: ThemeDraft | null) => async () => {
+            await db.themes.update(id, { tokens: next });
+            await assign(db, { themeDraft });
+          };
         const affected = [themesKey, identityKey];
         return perform(
-          step(write(tokens), affected, null),
-          step(write(theme.tokens), affected, draft),
+          step(write(tokens, null), affected, null),
+          step(write(theme.tokens, draft), affected, draft),
         );
       }, "themeUpdated"),
 
@@ -161,7 +179,7 @@ export const useThemeActions = (
       run(async (db) => {
         const { id } = await db.themes.create({ name, library, tokens });
         return {
-          selection: await show(undefined, [themesKey])(),
+          selection: await step(() => Promise.resolve(), [themesKey])(),
           command: {
             undo: step(() => db.themes.delete(id), [themesKey]),
             redo: step(() => db.themes.restore(id), [themesKey]),
@@ -169,24 +187,16 @@ export const useThemeActions = (
         };
       }, "themeDuplicated"),
 
-    /** The projects that have it keep pointing to it, so undoing gives it back. */
+    /**
+     * The projects that have it keep pointing to it, so undoing gives it back.
+     * So do the changes that were not saved, which are still worth keeping.
+     */
     remove: (id: Id) =>
-      run(async (db) => {
-        const { draft } = getView();
-        const isChanged =
-          tokensOfDraft(draft, { origin: "custom", id }) !== undefined;
+      run((db) => {
         const affected = [themesKey, identityKey];
         return perform(
-          step(
-            () => db.themes.delete(id),
-            affected,
-            isChanged ? null : undefined,
-          ),
-          step(
-            () => db.themes.restore(id),
-            affected,
-            isChanged ? draft : undefined,
-          ),
+          step(() => db.themes.delete(id), affected),
+          step(() => db.themes.restore(id), affected),
         );
       }, "themeDeleted"),
   };
