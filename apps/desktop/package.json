@@ -8,9 +8,13 @@
   },
   "type": "module",
   "imports": {
-    "#components/*": "./src/components/*.tsx",
-    "#hooks/*": "./src/hooks/*.ts",
-    "#lib/*": "./src/lib/*.ts"
+    "#features/*": "./src/features/*/index.ts",
+    "#lib/*": "./src/lib/*.ts",
+    "#providers/*": "./src/providers/*.tsx",
+    "#shared/components/*": "./src/shared/components/*.tsx",
+    "#shared/hooks/*": "./src/shared/hooks/*.ts",
+    "#store/*": "./src/store/*.ts",
+    "#utils/*": "./src/utils/*.ts"
   },
   "scripts": {
     "dev": "vite",
@@ -19,11 +23,21 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@mora/core": "workspace:*",
     "@mora/database": "workspace:*",
+    "@mora/i18n": "workspace:*",
     "@mora/ipc": "workspace:*",
     "@mora/ui": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "cn": "catalog:",
+    "i18next": "catalog:",
+    "lucide-react": "catalog:",
+    "next-themes": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "react-i18next": "catalog:",
+    "sonner": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",

@@ -51,7 +51,7 @@ Do not reinvent the wheel. Before creating a component or building something com
 ## Language
 
 - Everything in the repository is in English: code, names, comments, JSDoc, documentation, issues, commits and pull requests.
-- The interface is available in English and Spanish. No hardcoded user-facing strings: use `packages/i18n`.
+- The interface is available in English and Spanish. No hardcoded user-facing strings: use `packages/i18n`. Show numbers, dates and times only with `useFormatter`.
 
 ## Dependencies
 
@@ -74,11 +74,29 @@ Do not reinvent the wheel. Before creating a component or building something com
 ## Frontend
 
 - Forms: `react-hook-form` with a Zod schema.
-- Queries and mutations: TanStack Query.
+- Screens: TanStack Router.
+- Queries and mutations: TanStack Query. Creations, updates and deletions go through `useDataMutation`, which shows the toast.
 - Tables: TanStack Table. Large lists and tables: TanStack Virtual.
 - Style with theme tokens, never hardcoded colors. Support light and dark.
 - No business logic in the interface.
 - Screens read and write data only through the repositories of `packages/database`, never with SQL.
+
+### File structure
+
+Every frontend in `apps/` organizes `src/` the same way. Create a folder only when it has content.
+
+```
+features/<name>/  # screens, components, hooks and queries of one feature; index.ts is its public part
+providers/        # React providers that wrap the app
+store/            # state shared by several features that is not data from the database
+lib/              # configured instances and clients: database, query client, translator
+utils/            # pure functions, without React or state
+shared/           # components, hooks and assets used by several features
+```
+
+- A feature imports another only through its `index.ts`. `shared/`, `lib/` and `utils/` never import a feature.
+- Import across folders with the aliases of `package.json` (`#features/*`, `#shared/*`, `#lib/*`), never with `../..`.
+- Before writing a function, hook, component or service, check whether one already exists and whether another place uses it or will. If so, abstract it in `shared/`, `utils/` or `lib/`, or in a package when both apps or another package need it. Never duplicate code.
 
 ### Components
 
