@@ -285,6 +285,27 @@ describe("maps", () => {
     ]);
   });
 
+  test.each(["us", "peru", "world"])(
+    "a map of %s without known places has no legend",
+    async (region) => {
+      const { svg, warnings } = await drawMap(
+        mapOf(["Gotham", "Narnia"], { region }),
+      );
+      expect(svg).not.toContain("NaN");
+      expect(svg).not.toContain("role-legend");
+      expect(warnings.map(({ code }) => code)).toEqual(["unknownPlaces"]);
+    },
+  );
+
+  test("a place that is not drawn does not change the colors", async () => {
+    const known = ["Lima", "Cusco", "Piura"];
+    const [alone, accompanied] = await Promise.all([
+      drawMap(mapOf(known)),
+      drawMap(mapOf([...known, "Gotham"])),
+    ]);
+    expect(accompanied.svg).toBe(alone.svg);
+  });
+
   test("detail that cannot be seen does not make them heavy", async () => {
     const { svg } = await drawMap(mapOf(["Francia", "España", "Italia"]));
     expect(svg.length).toBeLessThan(600_000);

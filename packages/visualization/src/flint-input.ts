@@ -319,14 +319,28 @@ export const toFlintInput = async (
   );
   const isMap = chart.type === "choropleth" || chart.type === "point-map";
 
+  // With its own maps Flint leaves out the places it does not know. With
+  // Peru's it does not, and their values would change the colors of the rest.
+  const placeIndex = encodings.find(
+    ({ channel }) => channel === "place",
+  )?.index;
+  const isDrawn = (row: readonly Cell[]) =>
+    chart.type !== "choropleth" ||
+    !isPeru ||
+    placeIndex === undefined ||
+    findDepartment(String(row[placeIndex])) !== undefined;
+  const values = rows.flatMap((cells, row): FlintRow[] =>
+    isDrawn(cells)
+      ? [
+          Object.fromEntries(
+            fields.map((field) => [field.key, field.cells[row] ?? null]),
+          ),
+        ]
+      : [],
+  );
+
   const input: ChartAssemblyInput = {
-    data: {
-      values: rows.map((_, row): FlintRow =>
-        Object.fromEntries(
-          fields.map(({ key, cells }) => [key, cells[row] ?? null]),
-        ),
-      ),
-    },
+    data: { values },
     semantic_types: Object.fromEntries(
       fields.map(({ key, semantic }) => [key, semantic]),
     ),

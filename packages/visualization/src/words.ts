@@ -75,7 +75,8 @@ const PRINTS_NUMBERS = new Set<DrawableChartType>([
  */
 const LIMITS = new Set(["labelLimit", "titleLimit", "limit"]);
 
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+export type Json =
+  null | boolean | number | string | Json[] | { [key: string]: Json };
 
 /**
  * Translates what Flint writes in English inside a specification. It happens

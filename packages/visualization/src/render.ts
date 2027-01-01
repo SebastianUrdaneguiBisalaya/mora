@@ -18,6 +18,7 @@ import type { Chart, Language, Size } from "@mora/core";
 import { createTranslator } from "@mora/i18n";
 
 import { isDrawable } from "./chart-specs";
+import { withoutEmptyLegend } from "./empty-map";
 import {
   assigned,
   type ChartProblem,
@@ -160,7 +161,9 @@ const draw = async (
 ): Promise<{ svg: string; warnings: FlintWarning[] }> => {
   const t = translatorOf(preferences.language);
   const { _warnings: warnings = [], ...assembled } = assembleVegaLite(input);
-  const spec = translateSpec(assembled, {
+  const drawable =
+    chart.type === "choropleth" ? withoutEmptyLegend(assembled) : assembled;
+  const spec = translateSpec(drawable, {
     type: chart.type,
     t,
     preferences,
