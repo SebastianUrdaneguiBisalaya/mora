@@ -1,0 +1,294 @@
+import type {
+  ChartAssemblyInput,
+  ChartWarning as FlintWarning,
+} from "flint-chart/core";
+import {
+  assembleVegaLite,
+  injectCanvasFurnitureSVG,
+  readCanvasFurniture,
+  readCanvasPatterns,
+  withBundledBoundaries,
+} from "flint-chart/vegalite";
+import type { TFunction } from "i18next";
+import { type Loader, loader as createLoader, parse, View } from "vega";
+import { expressionInterpreter } from "vega-interpreter";
+import { compile, type TopLevelSpec } from "vega-lite";
+
+import type { Chart, Language, Size } from "@mora/core";
+import { createTranslator } from "@mora/i18n";
+
+import { isDrawable } from "./chart-specs";
+import {
+  assigned,
+  type ChartProblem,
+  checkChart,
+  columnNameOf,
+} from "./encodings";
+import {
+  type ChartData,
+  type DrawableChart,
+  drawableRows,
+  restoreTitles,
+  toFlintInput,
+} from "./flint-input";
+import { chartLocale, type ChartPreferences, localizeFormats } from "./formats";
+import { simplifyMap } from "./simplify";
+import { type ChartWarning, toWarnings } from "./warnings";
+import { translateSpec } from "./words";
+
+/** A chart as a static SVG of the size that was asked for. */
+export interface RenderedChart {
+  svg: string;
+  warnings: ChartWarning[];
+}
+
+/** The chart does not have the columns it needs. Ask `checkChart` first to avoid it. */
+export class ChartError extends Error {
+  override name = "ChartError";
+
+  constructor(readonly problems: readonly ChartProblem[]) {
+    super(
+      `The chart cannot be drawn: ${problems
+        .map((problem) =>
+          "channel" in problem
+            ? `${problem.reason} in ${problem.channel}`
+            : problem.reason,
+        )
+        .join(", ")}`,
+    );
+  }
+}
+
+/** Times a chart is laid out again because it came out larger than asked. */
+const MAX_ATTEMPTS = 3;
+/** A chart this close to its size is only scaled. */
+const NEARLY = 1.02;
+
+const translators = new Map<Language, TFunction>();
+const translatorOf = (language: Language): TFunction => {
+  const known = translators.get(language);
+  if (known) return known;
+  const translator = createTranslator();
+  // The texts are in memory, so it is ready when `init` returns.
+  void translator.init({ lng: language, initAsync: false });
+  translators.set(language, translator.t);
+  return translator.t;
+};
+
+/** Serves the boundaries that come with the app. Nothing is ever downloaded. */
+const offlineLoader = (): Loader =>
+  withBundledBoundaries({
+    ...createLoader(),
+    load: (uri: string) =>
+      Promise.reject(new Error(`Charts cannot load ${uri}`)),
+  });
+
+const drawSpec = async (
+  spec: TopLevelSpec,
+  preferences: ChartPreferences,
+): Promise<string> => {
+  const errors: unknown[] = [];
+  const ignore = () => logger;
+  const logger = {
+    level: () => 0,
+    error: (...messages: unknown[]) => {
+      errors.push(...messages);
+      return logger;
+    },
+    warn: ignore,
+    info: ignore,
+    debug: ignore,
+  };
+  // With `ast` and the interpreter, Vega does not need `eval`, which the CSP forbids.
+  const runtime = parse(compile(spec, { logger }).spec, {}, { ast: true });
+  const view = new View(runtime, {
+    renderer: "none",
+    expr: expressionInterpreter,
+    loader: offlineLoader(),
+    locale: chartLocale(preferences),
+    logger,
+  });
+  try {
+    view.locale(localizeFormats(view.locale(), preferences));
+    await view.runAsync();
+    const svg = await view.toSVG();
+    if (errors.length > 0)
+      throw new Error("Vega could not draw the chart", { cause: errors[0] });
+    return svg;
+  } finally {
+    view.finalize();
+  }
+};
+
+const ROOT = /<svg[^>]*>/;
+
+/** Size of the drawing, which Vega writes in the first tag. */
+const sizeOf = (svg: string): Size => {
+  const root = ROOT.exec(svg)?.[0] ?? "";
+  const read = (name: string) =>
+    Number(new RegExp(` ${name}="([\\d.]+)"`).exec(root)?.[1]);
+  return { width: read("width"), height: read("height") };
+};
+
+/** Gives the SVG the exact size. Its content is centered, and only shrinks. */
+const fit = (svg: string, size: Size): string => {
+  const drawn = sizeOf(svg);
+  const width = Math.max(drawn.width, size.width);
+  const height = Math.max(drawn.height, size.height);
+  const viewBox = [
+    (drawn.width - width) / 2,
+    (drawn.height - height) / 2,
+    width,
+    height,
+  ].join(" ");
+  return svg.replace(ROOT, (root) =>
+    root
+      .replace(/ width="[^"]*"/, ` width="${size.width}"`)
+      .replace(/ height="[^"]*"/, ` height="${size.height}"`)
+      .replace(/ viewBox="[^"]*"/, ` viewBox="${viewBox}"`),
+  );
+};
+
+const draw = async (
+  input: ChartAssemblyInput,
+  chart: DrawableChart,
+  preferences: ChartPreferences,
+  ownTexts: ReadonlySet<string>,
+): Promise<{ svg: string; warnings: FlintWarning[] }> => {
+  const t = translatorOf(preferences.language);
+  const { _warnings: warnings = [], ...assembled } = assembleVegaLite(input);
+  const spec = translateSpec(assembled, {
+    type: chart.type,
+    t,
+    preferences,
+    ownTexts,
+  });
+  const svg = await drawSpec(
+    // Flint's specification is valid, but it does not have a type.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    spec as unknown as TopLevelSpec,
+    preferences,
+  );
+  return {
+    svg: injectCanvasFurnitureSVG(
+      svg,
+      readCanvasFurniture(spec),
+      readCanvasPatterns(spec),
+    ),
+    warnings,
+  };
+};
+
+/**
+ * Draws a chart. `data` is the result of running `chartSteps` after the steps
+ * of the project.
+ *
+ * Throws a `ChartError` if a column is missing or does not fit.
+ */
+export const renderChart = async (
+  chart: Chart,
+  data: ChartData,
+  size: Size,
+  preferences: ChartPreferences,
+): Promise<RenderedChart> => {
+  const { type } = chart;
+  if (!isDrawable(type)) throw new ChartError([{ reason: "unsupported-type" }]);
+  // The data is already calculated, so each encoding names its final column.
+  const calculated: DrawableChart = {
+    ...chart,
+    type,
+    encodings: Object.fromEntries(
+      assigned(chart).map(([channel, encoding]) => [
+        channel,
+        { column: columnNameOf(encoding), aggregation: null },
+      ]),
+    ),
+  };
+  const problems = checkChart(calculated, data.columns);
+  if (problems.length > 0) throw new ChartError(problems);
+
+  const t = translatorOf(preferences.language);
+  const titles = Object.fromEntries(
+    assigned(chart).flatMap(([, encoding]) => {
+      const { aggregation, column } = encoding;
+      // The sum of the sales is still the sales.
+      const title =
+        aggregation === null || aggregation === "sum"
+          ? column
+          : t("steps.aggregateName", {
+              aggregation: t(`steps.aggregations.${aggregation}`),
+              column,
+            });
+      return [[columnNameOf(encoding), title]];
+    }),
+  );
+  const rows = drawableRows(calculated, data);
+  if (rows.length === 0) throw new ChartError([{ reason: "no-data" }]);
+  const ownTexts = new Set(
+    [
+      ...data.columns.map(({ name }) => titles[name] ?? name),
+      ...data.rows.flat(),
+    ].filter((cell) => typeof cell === "string"),
+  );
+
+  const prepared = await toFlintInput(
+    calculated,
+    { columns: data.columns, rows, titles },
+    size,
+    {
+      language: preferences.language,
+      boundaries: t("chart.boundaries"),
+      empty: t("chart.empty"),
+    },
+  );
+  let { input } = prepared;
+  let drawn = await draw(input, calculated, preferences, ownTexts);
+  for (let attempt = 1; attempt < MAX_ATTEMPTS; attempt += 1) {
+    const { width, height } = sizeOf(drawn.svg);
+    if (width <= size.width * NEARLY && height <= size.height * NEARLY) break;
+    const asked = input.chart_spec.baseSize ?? size;
+    const ratio = {
+      width: Math.min(1, size.width / width),
+      height: Math.min(1, size.height / height),
+    };
+    // Some charts get their height from their width, so both have to shrink.
+    const least = Math.min(ratio.width, ratio.height);
+    const isLast = attempt === MAX_ATTEMPTS - 1;
+    const smaller = {
+      width: Math.floor(asked.width * (isLast ? least : ratio.width)),
+      height: Math.floor(asked.height * (isLast ? least : ratio.height)),
+    };
+    input = {
+      ...input,
+      chart_spec: {
+        ...input.chart_spec,
+        baseSize: smaller,
+        canvasSize: smaller,
+      },
+    };
+    // Each attempt depends on the size of the previous one.
+    // oxlint-disable-next-line no-await-in-loop
+    drawn = await draw(input, calculated, preferences, ownTexts);
+  }
+
+  const isMap = type === "choropleth" || type === "point-map";
+  const svg = isMap ? simplifyMap(drawn.svg, sizeOf(drawn.svg)) : drawn.svg;
+  const fieldOf = (channel: string) => {
+    const encoding = input.chart_spec.encodings[channel];
+    return typeof encoding === "object" &&
+      encoding !== null &&
+      "field" in encoding &&
+      typeof encoding.field === "string"
+      ? encoding.field
+      : undefined;
+  };
+  return {
+    svg: restoreTitles(fit(svg, size)),
+    warnings: toWarnings(
+      [...prepared.warnings, ...drawn.warnings],
+      (field) => input.field_display_names?.[field],
+      fieldOf,
+      t,
+    ),
+  };
+};

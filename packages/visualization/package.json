@@ -12,5 +12,14 @@
   },
   "scripts": {
     "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@mora/core": "workspace:*",
+    "@mora/i18n": "workspace:*",
+    "flint-chart": "catalog:",
+    "vega": "catalog:",
+    "vega-interpreter": "catalog:",
+    "vega-lite": "catalog:",
+    "zod": "catalog:"
   }
 }

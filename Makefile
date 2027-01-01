@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev web www build check format format-check lint typecheck test clippy lock-rust icons ui-add clean
+.PHONY: help install dev web www build check format format-check lint typecheck test clippy lock-rust icons peru-boundaries ui-add clean
 
 SHADCN := bunx --bun shadcn@4.24.1
 ICONS := apps/desktop/src-tauri/icons
@@ -58,6 +58,9 @@ icons: ## Regenerate the app icons from their SVG sources
 	cp target/icons/macos/icon.icns $(ICONS)/
 	cd target/icons/windows && cp icon.ico icon.png 32x32.png 128x128.png 128x128@2x.png $(CURDIR)/$(ICONS)/
 	cp target/icons/windows/icon.png apps/www/src/app/icon.png
+
+peru-boundaries: ## Rebuild the map of Peru from Natural Earth
+	bun scripts/build-peru-boundaries.ts
 
 ui-add: ## Add shadcn components: make ui-add c="dialog sonner"
 	@test -n "$(c)" || { echo 'usage: make ui-add c="dialog sonner"'; exit 1; }

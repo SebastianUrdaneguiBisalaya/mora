@@ -1,1 +1,15 @@
 /** Chart generation. The only package that imports Flint Chart. */
+export {
+  type ChannelSpec,
+  type ChartSpec,
+  chartSpec,
+  type DrawableChartType,
+  isDrawable,
+  type OptionName,
+  type OptionSpec,
+} from "./chart-specs";
+export { type ChartProblem, chartSteps, checkChart } from "./encodings";
+export type { ChartData } from "./flint-input";
+export type { ChartPreferences } from "./formats";
+export { ChartError, renderChart, type RenderedChart } from "./render";
+export type { ChartWarning, WarningCode } from "./warnings";
