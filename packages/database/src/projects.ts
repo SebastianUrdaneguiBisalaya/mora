@@ -1,11 +1,15 @@
 import {
   type Id,
+  idSchema,
   type Page,
   type PageRequest,
   type Piece,
   type Project,
+  type Step,
+  stepsSchema,
   stored,
   toComparable,
+  utcNow,
 } from "@mora/core";
 
 import type { Driver, SqlValue } from "./driver";
@@ -40,6 +44,8 @@ export interface ProjectRepository extends Omit<Repository<Project>, "list"> {
   list: (query?: ProjectQuery) => Promise<Page<ProjectSummary>>;
   /** Copies a project with its pieces, all or none. */
   duplicate: (id: Id, name: string) => Promise<Project>;
+  /** Replaces what is done to one of its datasets. The others do not change. */
+  setSteps: (id: Id, datasetId: Id, steps: readonly Step[]) => Promise<void>;
   /** Stores the picture for the list. It does not count as an edit. */
   saveThumbnail: (id: Id, svg: string) => Promise<void>;
 }
@@ -128,6 +134,27 @@ export const createProjectRepository = (
         },
       ]);
       return copy.value;
+    },
+
+    setSteps: async (id, datasetId, steps) => {
+      // Stores it in the current format: older ones have no place for the steps.
+      await records.update(id, {});
+      const now = utcNow();
+      const [projects] = await driver.run([
+        {
+          sql: `UPDATE projects SET updated_at = ?, data = json_set(
+              data, '$.data.steps."' || ? || '"', json(?), '$.data.updatedAt', ?)
+            WHERE id = ? AND deleted_at IS NULL RETURNING id`,
+          params: [
+            now,
+            idSchema.parse(datasetId),
+            JSON.stringify(stepsSchema.parse(steps)),
+            now,
+            id,
+          ],
+        },
+      ]);
+      if (projects?.length !== 1) throw new NotFoundError("projects", id);
     },
 
     saveThumbnail: async (id, svg) => {

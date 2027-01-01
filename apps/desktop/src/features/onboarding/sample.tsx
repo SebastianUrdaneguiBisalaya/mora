@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { useFormatter } from "#providers/preferences-provider";
-
-import { SquaresChart } from "./squares-chart";
+import { SquaresChart } from "#shared/components/squares-chart";
 
 const AMOUNT = 16_289_000;
 const DATE = "2025-12-31T23:30:00.000Z";
@@ -27,7 +26,7 @@ export function Sample({ step }: { step: number }) {
             {format.dateTime(DATE)}
           </span>
         </div>
-        <SquaresChart shape={step} />
+        <SquaresChart shape={step} className="min-h-0 w-full flex-1" />
       </div>
     </aside>
   );

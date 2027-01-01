@@ -1,0 +1,10 @@
+[package]
+name = "mora-values"
+description = "Reads numbers and dates written as text"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+chrono.workspace = true

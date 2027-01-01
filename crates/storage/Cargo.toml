@@ -9,6 +9,7 @@ publish = false
 [dependencies]
 chrono.workspace = true
 chrono-tz.workspace = true
+mora-values.workspace = true
 open.workspace = true
 rusqlite.workspace = true
 serde.workspace = true

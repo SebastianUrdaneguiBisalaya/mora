@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { datasetSchema } from "@mora/core";
 
 import { isPlace } from "./places";
+import { sharedColumns, sourceStatus } from "./source-status";
 import { toDataset } from "./to-dataset";
 
 const column = (name: string, samples: string[]) =>
@@ -64,4 +65,44 @@ test("toDataset keeps what is needed to import the file again", () => {
       modifiedAt: "2026-01-02T00:00:00.000Z",
     },
   });
+});
+
+test("a source is compared with the file as it is now", () => {
+  const modifiedAt = Date.UTC(2026, 0, 2);
+  const dataset = {
+    id: crypto.randomUUID(),
+    ...toDataset(
+      { rowsId: crypto.randomUUID(), name: "a.csv", path: "/a.csv" },
+      {
+        columns: [{ name: "A", type: "text", samples: [] }],
+        rowCount: 1,
+        file: {
+          format: "csv",
+          sizeInBytes: 10,
+          modifiedAt,
+          sheet: null,
+          sheets: [],
+        },
+      },
+    ),
+  };
+  const same = { sizeInBytes: 10, modifiedAt };
+  expect(sourceStatus(dataset, same)).toBe("current");
+  expect(sourceStatus(dataset, { ...same, sizeInBytes: 11 })).toBe("changed");
+  expect(sourceStatus(dataset, { ...same, modifiedAt: 1 })).toBe("changed");
+  expect(sourceStatus(dataset, null)).toBe("missing");
+  expect(sourceStatus({ ...dataset, source: { kind: "pasted" } }, null)).toBe(
+    "current",
+  );
+});
+
+const table = (...names: string[]) => ({
+  columns: names.map((name) => ({ name, type: "text" as const })),
+});
+
+test("two imports share the columns with the same name", () => {
+  expect(sharedColumns(table("A", "B", "C"), table("C", "D", "A"))).toEqual([
+    [0, 2],
+    [2, 0],
+  ]);
 });

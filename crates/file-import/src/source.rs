@@ -7,13 +7,10 @@ mod text;
 
 use std::path::Path;
 
+use mora_values::{Decimal, Raw};
 use serde::Serialize;
 
-use crate::{
-    Error, Result,
-    analysis::Hints,
-    value::{Decimal, Raw},
-};
+use crate::{Error, Result, analysis::Hints};
 
 pub use excel::Excel;
 use text::Input;

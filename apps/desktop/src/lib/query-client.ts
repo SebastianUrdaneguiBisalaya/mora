@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { focusManager, QueryClient } from "@tanstack/react-query";
 
 /**
  * Data lives in this computer: it works without internet, it only changes
@@ -18,4 +18,11 @@ export const queryClient = new QueryClient({
     },
     mutations: local,
   },
+});
+
+// By default only hiding the window counts, and going to Excel does not hide it.
+focusManager.setEventListener((onFocus) => {
+  const listener = () => onFocus();
+  window.addEventListener("focus", listener);
+  return () => window.removeEventListener("focus", listener);
 });

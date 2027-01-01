@@ -1,4 +1,9 @@
 //! Cells of a file and how to read numbers and dates written as text.
+//!
+//! `file-import` uses it to find the type of a column, and `storage` when the
+//! user changes that type.
+
+#![warn(missing_docs)]
 
 use std::borrow::Cow;
 
@@ -7,15 +12,21 @@ use chrono::{NaiveDate, NaiveDateTime, NaiveTime, TimeDelta};
 /// A cell as the file has it. Only Excel and JSON tell numbers from text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Raw<'a> {
+    /// Nothing.
     Empty,
+    /// Anything written, also numbers and dates in text formats.
     Text(Cow<'a, str>),
+    /// A number of a typed format.
     Number(f64),
     /// As a fraction: 0.5 is 50 %.
     Percentage(f64),
+    /// A date of a typed format, without time zone.
     Date(NaiveDateTime),
 }
 
 impl Raw<'_> {
+    /// Detaches the cell from the row it was read from.
+    #[must_use]
     pub fn into_owned(self) -> Raw<'static> {
         match self {
             Self::Empty => Raw::Empty,
@@ -26,6 +37,8 @@ impl Raw<'_> {
         }
     }
 
+    /// Empty, or only spaces.
+    #[must_use]
     pub fn is_blank(&self) -> bool {
         match self {
             Self::Empty => true,
@@ -35,6 +48,7 @@ impl Raw<'_> {
     }
 
     /// Blank, or one of the marks people write where a value is missing.
+    #[must_use]
     pub fn is_missing(&self) -> bool {
         const MARKS: [&str; 10] = [
             "-", "–", "—", "na", "n/a", "n/d", "s/d", "null", "nan", "none",
@@ -51,6 +65,7 @@ impl Raw<'_> {
     }
 
     /// The cell as text, for columns that mix types.
+    #[must_use]
     pub fn to_text(&self) -> Option<String> {
         match self {
             _ if self.is_blank() => None,
@@ -66,30 +81,43 @@ impl Raw<'_> {
 /// Character that separates the decimals.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Decimal {
+    /// `1,234.5`.
     Point,
+    /// `1.234,5`.
     Comma,
 }
 
 /// How a column writes its values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
+    /// With or without currency and separators.
     Number(Decimal),
+    /// Ending in `%`.
     Percentage(Decimal),
-    Date { day_first: bool },
+    /// With numbers, with or without time.
+    Date {
+        /// 3/4/2025 is in April, and not in March.
+        day_first: bool,
+    },
 }
 
 /// A cell that fits a format.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Parsed {
+    /// Percentages are fractions.
     Number(f64),
     /// `utc` tells an exact instant from a date without a time zone.
     Date {
+        /// In UTC if it is an instant, and as written if not.
         at: NaiveDateTime,
+        /// It had a time zone.
         utc: bool,
     },
 }
 
 impl Format {
+    /// Reads a cell, or returns `None` if it does not fit.
+    #[must_use]
     pub fn read(self, cell: &Raw<'_>) -> Option<Parsed> {
         match (self, cell) {
             (Self::Number(_), Raw::Number(number) | Raw::Percentage(number))
@@ -301,6 +329,7 @@ fn split_offset(time: &str) -> Option<(&str, Option<TimeDelta>)> {
 }
 
 /// ISO 8601. Instants end in `Z`; the rest have no time zone, like in the file.
+#[must_use]
 pub fn write_date(at: NaiveDateTime, utc: bool, with_time: bool) -> String {
     let format = match (with_time, utc) {
         (false, _) => "%Y-%m-%d",

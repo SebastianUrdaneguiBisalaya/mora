@@ -2,11 +2,13 @@ import { Database as Sqlite } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
+  type ChartContent,
   type Dataset,
   nextOffset,
   type Piece,
   type Project,
   readAllPages,
+  type Step,
 } from "@mora/core";
 
 import { type Database, openDatabase } from "./database";
@@ -64,6 +66,19 @@ beforeEach(async () => {
 const photo = (content: string) => ({
   mediaType: "image/png" as const,
   content,
+});
+
+const file = (path: string, name: string): Draft<Dataset> => ({
+  ...draftDataset(name),
+  source: {
+    kind: "file",
+    path,
+    format: "csv",
+    sheet: null,
+    sheets: [],
+    sizeInBytes: 1,
+    modifiedAt: "2026-01-02T00:00:00.000Z",
+  },
 });
 
 describe("repositories", () => {
@@ -292,6 +307,93 @@ describe("datasets", () => {
     await expect(
       db.datasets.createInProject(crypto.randomUUID(), draftDataset("c.csv")),
     ).rejects.toThrow(NotFoundError);
+  });
+
+  test("can leave a project and come back", async () => {
+    const { id } = await db.projects.create(draftProject("Sales"));
+    const first = await db.datasets.createInProject(id, draftDataset("a.csv"));
+    const second = await db.datasets.createInProject(id, draftDataset("b.csv"));
+    await db.datasets.removeFromProject(id, first.id);
+    expect(await db.datasets.listByProject(id)).toEqual([second]);
+    await db.datasets.addToProject(id, first.id);
+    expect((await db.projects.get(id))?.datasetIds).toEqual([
+      second.id,
+      first.id,
+    ]);
+  });
+
+  test("steps are stored for each dataset", async () => {
+    const { id } = await db.projects.create(draftProject("Sales"));
+    const [first, second] = [crypto.randomUUID(), crypto.randomUUID()];
+    const step: Step = {
+      kind: "filter",
+      column: 'The "best"',
+      operator: "is-empty",
+    };
+    await Promise.all([
+      db.projects.setSteps(id, first, [step]),
+      db.projects.setSteps(id, second, [step, step]),
+    ]);
+    await db.projects.setSteps(id, first, []);
+    expect((await db.projects.get(id))?.steps).toEqual({
+      [first]: [],
+      [second]: [step, step],
+    });
+  });
+
+  test("steps can be stored in a project from an older version", async () => {
+    const { id } = await db.projects.create(draftProject("Sales"));
+    sqlite.run(
+      `UPDATE projects SET data = json_remove(json_set(data, '$.version', 1), '$.data.steps')`,
+    );
+    const datasetId = crypto.randomUUID();
+    const step: Step = { kind: "filter", column: "A", operator: "is-empty" };
+    await db.projects.setSteps(id, datasetId, [step]);
+    expect((await db.projects.get(id))?.steps).toEqual({ [datasetId]: [step] });
+  });
+
+  test("recent files appear once, the latest first", async () => {
+    const { id } = await db.projects.create(draftProject("Sales"));
+    for (const draft of [
+      file("/a.csv", "old"),
+      file("/b.csv", "b"),
+      draftDataset("pasted"),
+      file("/a.csv", "new"),
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await db.datasets.createInProject(id, draft);
+      // oxlint-disable-next-line no-await-in-loop
+      await tick();
+    }
+    const names = async (limit: number) =>
+      (await db.datasets.listRecentFiles(limit)).map(({ name }) => name);
+    expect(await names(5)).toEqual(["new", "b"]);
+    expect(await names(1)).toEqual(["new"]);
+  });
+
+  test("counts the pieces that draw a dataset", async () => {
+    const { id } = await db.projects.create(draftProject("Sales"));
+    const datasetId = crypto.randomUUID();
+    const chart: ChartContent = {
+      kind: "chart",
+      title: "",
+      subtitle: "",
+      source: "",
+      showLogo: false,
+      chart: { type: "bar", datasetId, encodings: {}, options: {} },
+      notes: [],
+      style: {},
+    };
+    const frame = { x: 0, y: 0, width: 10, height: 10 };
+    const element = { ...chart, id: crypto.randomUUID(), frame };
+    await db.pieces.create({ ...draftPiece(id), content: chart });
+    await db.pieces.create({
+      ...draftPiece(id),
+      content: { kind: "composition", elements: [element, element] },
+    });
+    await db.pieces.create(draftPiece(id));
+    expect(await db.pieces.countByDataset(id, datasetId)).toBe(2);
+    expect(await db.pieces.countByDataset(id, crypto.randomUUID())).toBe(0);
   });
 
   test("reopening erases the rows no project uses", async () => {

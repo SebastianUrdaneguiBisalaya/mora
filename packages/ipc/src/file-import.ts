@@ -19,6 +19,9 @@ const EXTENSIONS = [
   "ndjson",
 ];
 
+/** Most bytes a file can have. The crate `file-import` has the same limit. */
+export const MAX_FILE_SIZE = 200_000_000;
+
 /** A table to import. */
 export type ImportOrigin = { path: string } | { text: string };
 
@@ -67,6 +70,15 @@ const importedSchema = z.object({
 /** An imported table, whose rows are already stored. */
 export type ImportedTable = z.infer<typeof importedSchema>;
 
+const fileStateSchema = z.object({
+  sizeInBytes: z.number().int().nonnegative(),
+  /** Milliseconds since 1970. */
+  modifiedAt: z.number().int().nonnegative(),
+});
+
+/** Size and last change of a file. */
+export type FileState = z.infer<typeof fileStateSchema>;
+
 /** Import of files, which runs in Rust. */
 export const fileImport = {
   /** Reads a table and stores its rows, all or none. */
@@ -88,10 +100,19 @@ export const fileImport = {
   cancel: async (rowsId: string) => {
     await call("file_import_cancel", { rowsId }, z.null());
   },
+  /** Looks at a file without reading it. `null` if it is not there. */
+  lookAt: (path: string): Promise<FileState | null> =>
+    call("file_import_look_at", { path }, fileStateSchema.nullable()),
   /** Asks the user for files. Returns their paths, or none if they cancel. */
   chooseFiles: async (filterName: string): Promise<string[]> =>
     (await open({
       multiple: true,
       filters: [{ name: filterName, extensions: EXTENSIONS }],
     })) ?? [],
+  /** Asks the user for one file, starting where `path` was. `null` if they cancel. */
+  chooseFile: (filterName: string, path: string): Promise<string | null> =>
+    open({
+      defaultPath: path,
+      filters: [{ name: filterName, extensions: EXTENSIONS }],
+    }),
 };

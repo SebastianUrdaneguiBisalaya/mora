@@ -2,4 +2,4 @@
 export { IpcError } from "./call";
 export * from "./file-import";
 export * from "./storage";
-export { setWindowTheme } from "./window";
+export { onFileDrop, setWindowTheme } from "./window";

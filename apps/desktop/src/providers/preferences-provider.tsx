@@ -10,6 +10,15 @@ import { translator } from "#lib/translator";
 import { createFormatter, type Formatter, type Preferences } from "@mora/i18n";
 
 const FormatterContext = createContext<Formatter | null>(null);
+const PreferencesContext = createContext<Preferences | null>(null);
+
+/** The user's language, formats and time zone, to read data and not only to show it. */
+export const usePreferences = (): Preferences => {
+  const preferences = useContext(PreferencesContext);
+  if (!preferences)
+    throw new Error("usePreferences needs a PreferencesProvider");
+  return preferences;
+};
 
 /** Shows numbers, dates and times with the user's preferences. */
 export const useFormatter = (): Formatter => {
@@ -39,5 +48,9 @@ export function PreferencesProvider({
     [language, numberFormat, timeZone, timeFormat],
   );
 
-  return <FormatterContext value={formatter}>{children}</FormatterContext>;
+  return (
+    <PreferencesContext value={preferences}>
+      <FormatterContext value={formatter}>{children}</FormatterContext>
+    </PreferencesContext>
+  );
 }

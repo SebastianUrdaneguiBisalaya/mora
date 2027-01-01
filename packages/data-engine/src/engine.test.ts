@@ -507,3 +507,103 @@ describe("column summary", () => {
     expect(await engine.summarizeColumn(createSales(), [], "Gone")).toBeNull();
   });
 });
+
+const text = (values: Cell[], name = "A") =>
+  createDataset(
+    [{ name, type: "text" }],
+    values.map((value) => [value]),
+  );
+
+describe("column types", () => {
+  const hints = { decimal: "point", dayFirst: true } as const;
+  test("a column is read with the format most of its values have", async () => {
+    const dataset = text(["1,5", "12,25", "3", "n/d", null]);
+    const retyped = await engine.retype(dataset, "A", "number", hints);
+    expect(retyped?.unread).toBe(1);
+    const changed = retyped?.dataset ?? dataset;
+    expect(changed.columns).toEqual([
+      { name: "A", type: "number", readAs: "number-comma" },
+    ]);
+    expect(await run(changed, [sortBy("A", "descending")])).toEqual([
+      [12.25],
+      [3],
+      [1.5],
+      [null],
+      [null],
+    ]);
+    // What was imported is still there.
+    const back = await engine.retype(changed, "A", "text", hints);
+    expect(back?.unread).toBe(0);
+    expect(await run(back?.dataset ?? dataset, [])).toEqual(
+      await run(dataset, []),
+    );
+  });
+
+  test("a type no value fits is refused, and the hint decides a tie", async () => {
+    expect(
+      await engine.retype(text(["Lima", "Cusco"]), "A", "number", hints),
+    ).toBeNull();
+    const tie = await engine.retype(text(["1,234"]), "A", "number", hints);
+    expect(tie?.dataset.columns[0]?.readAs).toBe("number-point");
+  });
+
+  test("a new import keeps the types it can", async () => {
+    const previous = createDataset(
+      [
+        { name: "Sales", type: "number" },
+        { name: "City", type: "place" },
+        { name: "Gone", type: "date" },
+      ],
+      [],
+    );
+    const next = createDataset(
+      [
+        { name: "City", type: "text" },
+        { name: "Sales", type: "text" },
+      ],
+      [
+        ["Lima", "10"],
+        ["Cusco", "ten"],
+      ],
+    );
+    const kept = await engine.keepTypes(previous, next, hints);
+    expect(kept.columns).toEqual([
+      { name: "City", type: "place" },
+      { name: "Sales", type: "number", readAs: "number-point" },
+    ]);
+  });
+});
+
+const values = (search?: string, limit?: number) =>
+  engine.listValues(createSales(), [], "City", { search, limit });
+
+test("the values of a column are listed once, in order and by pages", async () => {
+  expect(await values()).toEqual({
+    items: ["Áncash", "Cusco", "Lima"],
+    offset: 0,
+    total: 3,
+  });
+  expect((await values("ANC")).items).toEqual(["Áncash"]);
+  expect(await values("", 1)).toMatchObject({ items: ["Áncash"], total: 3 });
+});
+
+test("pages far from the start of a sorted table are the same", async () => {
+  const total = 100_400;
+  const dataset = createDataset([{ name: "A", type: "number" }], []);
+  sqlite.run(
+    `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < ${total - 1})
+     INSERT INTO rows_${dataset.rowsId.replaceAll("-", "")} SELECT i FROM n`,
+  );
+  const page = await engine.readRows(
+    dataset,
+    [
+      { kind: "filter", column: "A", operator: "at-least", value: 100 },
+      sortBy("A", "descending"),
+    ],
+    { offset: 100_200, limit: 200 },
+  );
+  expect(page.total).toBe(total - 100);
+  expect(page.items.map(([value]) => value)).toEqual(
+    Array.from({ length: 100 }, (_, index) => 199 - index),
+  );
+});

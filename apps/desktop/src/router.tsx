@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-router";
 
 import { BrandsScreen } from "#features/brands";
-import { EditorScreen } from "#features/editor";
+import { EditorScreen, editorSearchSchema } from "#features/editor";
 import { ProfileAvatar } from "#features/profile";
 import { ProjectsScreen, projectsSearchSchema } from "#features/projects";
 import { SettingsDialog, settingsSearchSchema } from "#features/settings";
@@ -65,6 +65,7 @@ const brandsRoute = createRoute({
 const editorRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/projects/$projectId",
+  validateSearch: editorSearchSchema,
   component: EditorScreen,
 });
 

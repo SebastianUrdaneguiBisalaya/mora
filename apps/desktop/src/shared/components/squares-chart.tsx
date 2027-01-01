@@ -1,6 +1,6 @@
 import { cn } from "cn";
 
-import shapes from "./squares.json";
+import shapes from "#shared/assets/squares.json";
 
 const SIDE = 11;
 
@@ -19,12 +19,21 @@ const charts = shapes.map((squares) =>
  * `squares.json` has, for each shape, the position of every square and whether
  * it is highlighted.
  */
-export function SquaresChart({ shape }: { shape: number }) {
+export function SquaresChart({
+  shape,
+  viewBox = "0 0 560 520",
+  className,
+}: {
+  shape: number;
+  /** Part of the picture to show, when the shape does not fill it. */
+  viewBox?: string;
+  className?: string;
+}) {
   return (
     <svg
-      viewBox="0 0 560 520"
+      viewBox={viewBox}
       aria-hidden="true"
-      className="min-h-0 w-full flex-1 overflow-visible"
+      className={cn("overflow-visible", className)}
     >
       {charts[shape]?.map(({ id, x, y, highlighted }) => (
         <rect

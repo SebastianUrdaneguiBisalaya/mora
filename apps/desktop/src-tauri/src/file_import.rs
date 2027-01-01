@@ -2,10 +2,11 @@
 
 use std::{
     collections::HashMap,
+    path::PathBuf,
     sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool, atomic::Ordering},
 };
 
-use mora_file_import::{Error, Imported, Progress, Request, Result, import};
+use mora_file_import::{Error, FileState, Imported, Progress, Request, Result, import, look_at};
 use tauri::{State, async_runtime::spawn_blocking, ipc::Channel};
 
 use crate::storage::SharedStorage;
@@ -49,4 +50,13 @@ pub fn file_import_cancel(imports: State<'_, Imports>, rows_id: &str) {
     if let Some(cancelled) = imports.lock().get(rows_id) {
         cancelled.store(true, Ordering::Relaxed);
     }
+}
+
+/// Size and last change of a file, or nothing if it is not there.
+#[tauri::command]
+pub async fn file_import_look_at(path: PathBuf) -> Result<Option<FileState>> {
+    // The file may be on a slow network drive.
+    spawn_blocking(move || look_at(&path))
+        .await
+        .map_err(|error| Error::Io(std::io::Error::other(error)))
 }

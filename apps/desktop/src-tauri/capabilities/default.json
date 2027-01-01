@@ -6,11 +6,15 @@
   "permissions": [
     "allow-storage-open",
     "allow-storage-run",
+    "allow-storage-compare-rows",
     "allow-storage-size",
     "allow-storage-show-folder",
     "allow-file-import-start",
     "allow-file-import-cancel",
+    "allow-file-import-look-at",
     "dialog:allow-open",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
     "core:window:allow-set-theme"
   ]
 }

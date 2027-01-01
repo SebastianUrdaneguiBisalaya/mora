@@ -53,7 +53,7 @@ impl Storage {
         self.execute(&format!("DROP TABLE IF EXISTS {table}"))
     }
 
-    fn execute(&self, sql: &str) -> Result<()> {
+    pub(crate) fn execute(&self, sql: &str) -> Result<()> {
         let guard = self.lock();
         let connection = guard.as_ref().ok_or(Error::NotOpen)?;
         connection.execute_batch(sql)?;
@@ -62,7 +62,7 @@ impl Storage {
 }
 
 /// A table name cannot be a parameter, so only the characters of a UUID are accepted.
-fn table_name(id: &str) -> Result<String> {
+pub fn table_name(id: &str) -> Result<String> {
     let digits: String = id.chars().filter(|&character| character != '-').collect();
     if digits.len() == 32 && digits.chars().all(|digit| digit.is_ascii_hexdigit()) {
         Ok(format!("rows_{}", digits.to_ascii_lowercase()))
