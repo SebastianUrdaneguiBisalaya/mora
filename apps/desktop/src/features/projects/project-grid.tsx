@@ -1,15 +1,16 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useBrands } from "#features/brands";
+import { DeleteDialog } from "#shared/components/delete-dialog";
 import { useElementWidth } from "#shared/hooks/use-element-width";
 import type { Project } from "@mora/core";
 import type { ProjectSummary } from "@mora/database";
 
-import { DeleteDialog } from "./delete-dialog";
 import { CARD_HEIGHT, ProjectCard } from "./project-card";
 import { RenameDialog } from "./rename-dialog";
-import { useDuplicateProject } from "./use-project-mutations";
+import { useDeleteProject, useDuplicateProject } from "./use-project-mutations";
 
 const MIN_CARD_WIDTH = 340;
 const COLUMN_GAP = 24;
@@ -25,7 +26,9 @@ export function ProjectGrid({
   onEndReached: (() => void) | undefined;
 }) {
   const { data: brands = [] } = useBrands();
+  const { t } = useTranslation();
   const duplicate = useDuplicateProject();
+  const remove = useDeleteProject();
   const [dialog, setDialog] = useState<{
     kind: "rename" | "delete";
     project: Project;
@@ -113,8 +116,11 @@ export function ProjectGrid({
       )}
       {dialog?.kind === "delete" && (
         <DeleteDialog
-          project={dialog.project}
+          title={t("projects.deleteTitle", { name: dialog.project.name })}
+          description={t("projects.deleteDescription")}
+          action={t("projects.deleteAction")}
           open={dialog.open}
+          onConfirm={() => remove.mutate(dialog.project)}
           onClose={closeDialog}
         />
       )}

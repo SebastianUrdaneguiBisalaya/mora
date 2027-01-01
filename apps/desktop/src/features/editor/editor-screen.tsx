@@ -34,8 +34,12 @@ import { EmptyCanvas } from "./empty-canvas";
 import { Gallery } from "./gallery";
 import { Hint } from "./hint";
 import { Properties } from "./properties";
+import { ThemeEditor } from "./theme-editor";
+import { themeKey, tokensOfDraft } from "./themes";
+import { ThemesPanel } from "./themes-panel";
 import { useEditor } from "./use-editor";
 import { usePreviews } from "./use-previews";
+import { useThemeActions } from "./use-theme-actions";
 
 /** An open project. */
 export function EditorScreen() {
@@ -61,7 +65,10 @@ function ProjectEditor({ project }: { project: Project }) {
         </Link>
         <h1 className="truncate text-sm font-medium">{project.name}</h1>
         <output className="mr-auto text-[13px] text-muted-foreground">
-          {t(`editor.${editor.state}`)}
+          {editor.state === "saved" &&
+          tokensOfDraft(editor.view.draft, project.theme)
+            ? t("editor.themeDraft")
+            : t(`editor.${editor.state}`)}
         </output>
         <Hint label={t("common.undo")} hotkey="mod+z">
           <Button
@@ -109,6 +116,7 @@ function Workspace({
         data: undefined,
         dataset: undefined,
         changes: undefined,
+        themes: undefined,
         ...next,
       }),
       replace: true,
@@ -124,14 +132,19 @@ function Workspace({
 
   const selected =
     datasets?.find(({ id }) => id === search.dataset) ?? datasets?.[0];
-  const isTableOpen = search.data === "table" && !isDragging;
+  const isTableOpen =
+    search.data === "table" && search.themes === undefined && !isDragging;
   // Without tables there is nothing to dock, so the panel takes its place.
   const docked = isTableOpen ? selected : undefined;
+  const themes = isDragging ? undefined : search.themes;
   const isPanelOpen =
     isDragging ||
-    search.data === undefined ||
-    (isTableOpen && datasets?.length === 0);
-  const previews = usePreviews(project, editor.pieces, datasets);
+    (themes === undefined &&
+      (search.data === undefined || (isTableOpen && datasets?.length === 0)));
+  const { draft, revision } = editor.view;
+  const previews = usePreviews(project, editor.pieces, datasets, draft);
+  const themeActions = useThemeActions(editor, project.id);
+  const { savedTheme } = previews;
   const piece = editor.selected;
   const open = (next: EditorSearch) =>
     void navigate({
@@ -149,6 +162,18 @@ function Workspace({
           onOpen={(dataset) => show({ data: "table", dataset })}
         />
       )}
+      {themes && (
+        <ThemesPanel
+          origin={themes}
+          onOriginChange={(origin) => open({ themes: origin })}
+          current={project.theme}
+          actions={themeActions}
+          theme={{
+            ...savedTheme,
+            tokens: tokensOfDraft(draft, project.theme) ?? savedTheme.tokens,
+          }}
+        />
+      )}
       <ResizablePanelGroup orientation="vertical" className="min-w-0 flex-1">
         <ResizablePanel id="canvas" minSize={120}>
           <div className="relative h-full overflow-hidden bg-workspace">
@@ -160,6 +185,14 @@ function Workspace({
               isGalleryOpen={search.gallery !== undefined}
               onGallery={(gallery) => open({ gallery })}
               onOpenData={(dataset) => show({ data: "table", dataset })}
+              isThemesOpen={themes !== undefined}
+              onThemesToggle={() =>
+                show(
+                  themes
+                    ? { data: "hidden", dataset: selected?.id }
+                    : { themes: project.theme.origin },
+                )
+              }
               isDataOpen={isPanelOpen || docked !== undefined}
               onDataToggle={() => {
                 const canOpenTable = selected && docked === undefined;
@@ -196,8 +229,21 @@ function Workspace({
           </>
         )}
       </ResizablePanelGroup>
+      {themes && (
+        <ThemeEditor
+          // It starts again when the theme changes outside of it.
+          key={`${revision} ${themeKey(project.theme)} ${JSON.stringify(savedTheme.tokens)}`}
+          reference={project.theme}
+          library={savedTheme.library}
+          saved={savedTheme.tokens}
+          draft={tokensOfDraft(draft, project.theme)}
+          pieceCount={editor.pieces.length}
+          actions={themeActions}
+          onCreated={() => open({ themes: "custom" })}
+        />
+      )}
       {/* The table needs the whole width. */}
-      {piece?.content.kind === "chart" && !docked && (
+      {piece?.content.kind === "chart" && !docked && !themes && (
         <Properties
           key={piece.id}
           editor={editor}

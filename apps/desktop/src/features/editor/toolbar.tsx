@@ -77,13 +77,7 @@ function ToolButton({
   const label = t(`editor.${name}`);
   const hint = action
     ? ""
-    : t(
-        name === "theme"
-          ? "editor.later"
-          : name === "chart"
-            ? "editor.needData"
-            : "editor.needPiece",
-      );
+    : t(name === "chart" ? "editor.needData" : "editor.needPiece");
   useHotkeys(key, () => action?.(), {
     ...shortcut,
     enabled: () => Boolean(action) && shortcut.enabled(),

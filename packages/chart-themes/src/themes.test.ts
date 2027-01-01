@@ -14,6 +14,7 @@ import {
   moraThemes,
   resolveTheme,
   TYPEFACES,
+  withBackground,
   withStyle,
 } from "./index";
 
@@ -52,6 +53,23 @@ describe.each(moraThemeKeys.map((key) => [key, moraThemes[key]] as const))(
 
 test("mix blends two colors", () => {
   expect(mix("#000000", "#ffffff", 0.2)).toBe("#cccccc");
+});
+
+test("a new background keeps the text readable", () => {
+  const { editorial } = moraThemes;
+  expect(withBackground(editorial, "#fbfaf7")).toEqual({
+    ...editorial,
+    background: "#fbfaf7",
+  });
+  for (const background of ["#15182b", "#777777", "#ffffff"]) {
+    const { textColor } = withBackground(
+      { ...editorial, textColor: background },
+      background,
+    );
+    expect(contrast(textColor, background)).toBeGreaterThanOrEqual(
+      MIN_CONTRAST.text,
+    );
+  }
 });
 
 describe("resolveTheme", () => {

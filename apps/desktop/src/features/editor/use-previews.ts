@@ -14,6 +14,7 @@ import { useDataMutation } from "#shared/hooks/use-data-mutation";
 import type { Dataset, Piece, Project } from "@mora/core";
 
 import { identity, maxRows, preview, thumbnail, TooManyRows } from "./preview";
+import { type ThemeDraft, tokensOfDraft } from "./themes";
 
 type Preview = Awaited<ReturnType<typeof preview>>;
 
@@ -21,21 +22,26 @@ type Preview = Awaited<ReturnType<typeof preview>>;
 export function usePreviews(
   current: Project,
   pieces: Piece[],
-  datasets?: Dataset[],
+  datasets: Dataset[] | undefined,
+  currentDraft: ThemeDraft | null,
 ) {
   const { t } = useTranslation();
   const { number } = useFormatter();
   const engine = useDataEngine();
   // Changing the brand or the theme keeps the canvas while the new one is read.
   const project = useDeferredValue(current);
+  const draft = tokensOfDraft(useDeferredValue(currentDraft), project.theme);
   const queries = useQueryClient();
   const preferences = usePreferences();
-  const { data: style, dataUpdatedAt } = useSuspenseQuery({
+  const { data: saved, dataUpdatedAt } = useSuspenseQuery({
     queryKey: ["identity", project.brandId, project.theme],
     queryFn: () => identity(project),
     // Brands and themes are edited in other screens.
     staleTime: 0,
   });
+  const style = draft
+    ? { ...saved, theme: { ...saved.theme, tokens: draft } }
+    : saved;
   const results = useQueries({
     queries: pieces.map((piece) => ({
       queryKey: [
@@ -48,6 +54,7 @@ export function usePreviews(
         preferences,
         project.theme,
         project.brandId,
+        draft,
         dataUpdatedAt,
       ],
       enabled: datasets !== undefined,
@@ -100,16 +107,20 @@ export function usePreviews(
   });
   // Once scheduled the final write must survive navigation back to projects.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const isDraft = draft !== undefined;
   useEffect(() => {
     clearTimeout(timer.current);
-    if (results.ready) {
+    // The list shows what is saved.
+    if (results.ready && !isDraft) {
       const urls = results.urls.length === pieces.length ? results.urls : [];
       timer.current = setTimeout(() => mutate({ snapshot: pieces, urls }), 450);
     }
-  }, [mutate, pieces, results.ready, results.urls]);
+  }, [mutate, pieces, results.ready, results.urls, isDraft]);
   return {
     engine,
     theme: style.theme,
+    /** The theme as it is saved, without the changes of the user. */
+    savedTheme: saved.theme,
     source: style.source,
     color: style.theme.tokens.seriesColors[0] ?? style.theme.tokens.textColor,
     drawings: results.drawings,

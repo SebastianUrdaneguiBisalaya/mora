@@ -1,10 +1,17 @@
 import { z } from "zod";
 
-import { idSchema } from "@mora/core";
+import { idSchema, type ThemeReference } from "@mora/core";
 import { type ChartGroup, chartGroups } from "@mora/visualization";
 
 /** Parts of the properties panel. */
 export const editorTabs = ["chart", "text", "notes", "style"] as const;
+
+/** Tabs of the panel of themes, by where they come from. */
+export const themeOrigins = [
+  "mora",
+  "library",
+  "custom",
+] as const satisfies readonly ThemeReference["origin"][];
 
 const isGroup = (value: unknown): value is ChartGroup =>
   typeof value === "string" && Object.hasOwn(chartGroups, value);
@@ -17,6 +24,8 @@ export const editorSearchSchema = z.object({
   dataset: idSchema.optional().catch(undefined),
   /** Changes of its file in sight, in place of its rows. */
   changes: z.enum(["added", "removed"]).optional().catch(undefined),
+  /** Tab of the panel of themes. Without it, the panel is closed. */
+  themes: z.enum(themeOrigins).optional().catch(undefined),
   /** The gallery is open, for a new chart or for the selected one. */
   gallery: z.enum(["insert", "change"]).optional().catch(undefined),
   /** Group of the gallery in sight. Without it, every chart. */

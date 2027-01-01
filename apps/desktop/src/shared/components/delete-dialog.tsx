@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 
-import type { Brand } from "@mora/core";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,16 +10,19 @@ import {
   AlertDialogTitle,
 } from "@mora/ui/components/alert-dialog";
 
-/** Confirms before deleting a brand, explaining what happens to projects using it. */
-export function DeleteBrandDialog({
-  brand,
-  projectCount,
+/** Confirms before deleting something. */
+export function DeleteDialog({
+  title,
+  description,
+  action,
   open,
   onConfirm,
   onClose,
 }: {
-  brand: Brand;
-  projectCount: number;
+  title: string;
+  /** What happens to what uses it. */
+  description: string;
+  action: string;
   open: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -30,13 +32,9 @@ export function DeleteBrandDialog({
     <AlertDialog open={open} onOpenChange={(next) => !next && onClose()}>
       <AlertDialogContent className="rounded-2xl p-6 data-[size=default]:sm:max-w-110">
         <AlertDialogTitle className="text-lg leading-6 wrap-anywhere">
-          {t("brands.deleteTitle", { name: brand.name })}
+          {title}
         </AlertDialogTitle>
-        <AlertDialogDescription>
-          {projectCount > 0
-            ? t("brands.deleteUsed", { count: projectCount })
-            : t("brands.deleteDescription")}
-        </AlertDialogDescription>
+        <AlertDialogDescription>{description}</AlertDialogDescription>
         <AlertDialogFooter className="m-0 border-0 bg-transparent p-0 pt-2">
           <AlertDialogCancel variant="ghost">
             {t("common.cancel")}
@@ -48,7 +46,7 @@ export function DeleteBrandDialog({
               onClose();
             }}
           >
-            {t("brands.deleteAction")}
+            {action}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
