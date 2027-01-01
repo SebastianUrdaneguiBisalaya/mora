@@ -25,3 +25,5 @@ export {
   nextFrame,
   pieceBounds,
 } from "./pieces";
+
+export { escape, element } from "./svg";

@@ -45,6 +45,8 @@ export interface ChartBlock {
   plot: Frame;
   /** Where its data is, to anchor a note to it. */
   marks: ChartMark[];
+  /** Preserve dates and percentages for offline tooltips. */
+  columns: ChartData["columns"];
   notes: PlacedNote[];
   /** Notes that are not drawn because their data is no longer in the chart. */
   missingNotes: string[];
@@ -209,13 +211,16 @@ export const drawChartBlock = async (
   };
   let plot: Frame = { x: look.padding, y: texts.top, ...room };
   let chart = "";
+  let columns: ChartData["columns"] = [];
   let marks: ChartMark[] = [];
   let warnings: ChartWarning[] = [];
   let problems: readonly ChartProblem[] = [];
   try {
+    const data = await context.dataOf(content.chart);
+    columns = data.columns;
     const rendered = await renderChart(
       content.chart,
-      await context.dataOf(content.chart),
+      data,
       room,
       context.preferences,
       theme,
@@ -285,6 +290,7 @@ export const drawChartBlock = async (
     svg,
     plot,
     marks,
+    columns,
     notes: notes.placed,
     missingNotes: notes.missing,
     warnings,

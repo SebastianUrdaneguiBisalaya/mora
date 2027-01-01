@@ -8,7 +8,19 @@
   },
   "type": "module",
   "exports": {
+    "./fonts": "./src/fonts.ts",
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@mora/core": "workspace:*",
+    "@mora/design-system": "workspace:*",
+    "@mora/i18n": "workspace:*",
+    "@mora/visualization": "workspace:*",
+    "@xmldom/xmldom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@mora/chart-themes": "workspace:*"
   },
   "scripts": {
     "typecheck": "bun check"

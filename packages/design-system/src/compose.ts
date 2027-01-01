@@ -61,6 +61,7 @@ const inPixels = (
     target: scaled(target, scale, corner),
   })),
   missingNotes: block.missingNotes,
+  columns: block.columns,
   warnings: block.warnings,
   problems: block.problems,
 });

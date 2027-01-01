@@ -1,5 +1,12 @@
 /** English texts. They define the keys every language must have. */
 export const en = {
+  chartExport: {
+    yes: "Yes",
+    no: "No",
+    missing: "No value",
+    missingGlyph: "A character is missing from the export fonts.",
+    tooLarge: "Choose a smaller piece or a lower scale.",
+  },
   common: {
     required: "This is required",
     cancel: "Cancel",

@@ -61,6 +61,21 @@ Each map is drawn as an SVG of 640 x 400 pixels, with the borders simplified by 
 
 Median of 5 runs on 2027-01-01. Apple M2, 16 GB, macOS 27.0.1. Data: width 640, height 400. Versions: bun 1.5.0, flint-chart 1.2.2, vega 6.4.4. [Every run](maps/results.json).
 
+### Export a piece with three typefaces
+
+Each process renders the same twelve labels and bars at four weights. Times include SVG parsing and encoding. PNG runs first and includes font loading. PDF variants differ in whether text remains selectable.
+
+| Task                     | What   |   Mora |
+| ------------------------ | ------ | -----: |
+| PNG at 3x                | Time   |  33 ms |
+| PNG at 3x                | Weight | 789 KB |
+| PDF with selectable text | Time   | 1.8 ms |
+| PDF with selectable text | Weight |  46 KB |
+| PDF with outlines        | Time   |  10 ms |
+| PDF with outlines        | Weight |  80 KB |
+
+Median of 5 runs on 2027-01-01. Apple M2, 16 GB, macOS 27.0.1. Data: width 1,600, height 900, fontsInBytes 488,048. Versions: rust 1.100.1, resvg 0.45.1, svg2pdf 0.13.0. [Every run](export/results.json).
+
 <!-- /results -->
 
 ## What they do not prove
@@ -69,6 +84,8 @@ Median of 5 runs on 2027-01-01. Apple M2, 16 GB, macOS 27.0.1. Data: width 640, 
 - **Import**: the TypeScript version does less work. It only knows the formats of this file, while the crate also recognizes encodings, separators, other ways to write numbers and dates, and damaged files. It also runs in Bun and not inside the app, where the rows would have to travel to SQLite. Other libraries would give other times: `papaparse` and `hucre` were chosen because they are fast.
 - **Queries**: they have nothing to compare with. They say how long Mora takes, not that it is faster than another program.
 - **Maps**: simplifying saves weight, not time. Drawing takes a little longer.
+
+- **Export** measures a typography sample, not map complexity, file I/O or visual fidelity in design programs.
 
 ## Add one
 

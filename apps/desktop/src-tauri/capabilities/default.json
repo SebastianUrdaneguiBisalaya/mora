@@ -4,6 +4,8 @@
   "description": "Permissions of the main window. Add only what the interface calls.",
   "windows": ["main"],
   "permissions": [
+    "allow-chart-export-write",
+    "allow-chart-export-cancel",
     "allow-storage-open",
     "allow-storage-run",
     "allow-storage-compare-rows",

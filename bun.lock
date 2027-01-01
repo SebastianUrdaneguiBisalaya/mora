@@ -18,6 +18,7 @@
         "@fontsource-variable/manrope": "catalog:",
         "@fontsource-variable/source-serif-4": "catalog:",
         "@hookform/resolvers": "catalog:",
+        "@mora/chart-export": "workspace:*",
         "@mora/chart-themes": "workspace:*",
         "@mora/core": "workspace:*",
         "@mora/data-engine": "workspace:*",
@@ -89,6 +90,17 @@
     },
     "packages/chart-export": {
       "name": "@mora/chart-export",
+      "dependencies": {
+        "@mora/core": "workspace:*",
+        "@mora/design-system": "workspace:*",
+        "@mora/i18n": "workspace:*",
+        "@mora/visualization": "workspace:*",
+        "@xmldom/xmldom": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@mora/chart-themes": "workspace:*",
+      },
     },
     "packages/chart-themes": {
       "name": "@mora/chart-themes",
@@ -147,6 +159,7 @@
     "packages/ipc": {
       "name": "@mora/ipc",
       "dependencies": {
+        "@mora/chart-export": "workspace:*",
         "@tauri-apps/api": "catalog:",
         "@tauri-apps/plugin-dialog": "catalog:",
         "zod": "catalog:",
@@ -218,6 +231,7 @@
     "@usehotkeys/core": "0.1.1",
     "@usehotkeys/react": "0.1.2",
     "@vitejs/plugin-react": "6.4.0",
+    "@xmldom/xmldom": "0.9.12",
     "@xyflow/react": "13.1.0",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
@@ -704,6 +718,8 @@
     "@usehotkeys/react": ["@usehotkeys/react@0.1.2", "", { "peerDependencies": { "@usehotkeys/core": "0.1.1", "react": ">=18.0.0" } }, "sha512-/ZwpRA0qh4GnZofTKlI4YvXlqGJ0tZ2B3/6e4z7PwQJJi4mXyrGHB5KN6IjXf7i68ykO3XlbQL6dd5KgkWCxjw=="],
 
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.4.0", "", { "dependencies": { "@rolldown/pluginutils": "^1.1.2" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.165.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-U2On1kEbvl6L9okr8m5FMTwYmw/FWRStnoiDDJ0LrQFX7MlwliwaauD8xlBwCRGc+GcqqNdymcKd0fdDpAnbfw=="],
+
+    "@xmldom/xmldom": ["@xmldom/xmldom@0.9.12", "", {}, "sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A=="],
 
     "@xyflow/react": ["@xyflow/react@13.1.0", "", { "dependencies": { "@xyflow/system": "1.0.2", "classcat": "^5.0.5", "react-compiler-runtime": "^1.0.0", "zustand": "^5.0.15" }, "peerDependencies": { "@types/react": ">=18", "@types/react-dom": ">=18", "react": ">=18", "react-dom": ">=18" }, "optionalPeers": ["@types/react", "@types/react-dom"] }, "sha512-oghKYdtrt8SksOILgBuyxUJTG/0GRMnDvL6w/2gRk+V2MtPd598YqB3m+tP2BtLP7WpshSnfSutbuApfKigjLQ=="],
 
