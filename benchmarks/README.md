@@ -49,15 +49,15 @@ Each map is drawn as an SVG of 640 x 400 pixels, with the borders simplified by 
 | Task                          | What   | Simplified, as in Mora | Every detail |
 | ----------------------------- | ------ | ---------------------: | -----------: |
 | Four countries                | Weight |                 364 KB |     1,628 KB |
-| Four countries                | Time   |                 109 ms |        77 ms |
-| Peru by department            | Weight |                  40 KB |       144 KB |
-| Peru by department            | Time   |                  19 ms |        15 ms |
-| US by state                   | Weight |                 114 KB |       217 KB |
-| US by state                   | Time   |                  16 ms |        11 ms |
-| US by county                  | Weight |               1,262 KB |     1,800 KB |
-| US by county                  | Time   |                  92 ms |        55 ms |
-| Three cities of South America | Weight |                 276 KB |     1,742 KB |
-| Three cities of South America | Time   |                 102 ms |        75 ms |
+| Four countries                | Time   |                 109 ms |        75 ms |
+| Peru by department            | Weight |                  38 KB |       144 KB |
+| Peru by department            | Time   |                  19 ms |        14 ms |
+| US by state                   | Weight |                 113 KB |       217 KB |
+| US by state                   | Time   |                  17 ms |        12 ms |
+| US by county                  | Weight |               1,258 KB |     1,800 KB |
+| US by county                  | Time   |                  91 ms |        54 ms |
+| Three cities of South America | Weight |                 277 KB |     1,742 KB |
+| Three cities of South America | Time   |                 100 ms |        74 ms |
 
 Median of 5 runs on 2027-01-01. Apple M2, 16 GB, macOS 27.0.1. Data: width 640, height 400. Versions: bun 1.5.0, flint-chart 1.2.2, vega 6.4.4. [Every run](maps/results.json).
 

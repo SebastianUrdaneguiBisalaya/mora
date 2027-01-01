@@ -38,6 +38,11 @@ export const defaultTheme: ThemeReference = {
 export const themeSchema = z.object({
   id: idSchema,
   name: nameSchema,
+  /**
+   * Key of the library's theme it started from, or `null`. It keeps the details
+   * of that one that no token describes, like where its axes go.
+   */
+  library: z.string().min(1).nullable(),
   tokens: themeTokensSchema,
   createdAt: utcDateSchema,
   updatedAt: utcDateSchema,

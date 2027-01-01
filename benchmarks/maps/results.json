@@ -1,7 +1,7 @@
 {
   "title": "Weight of the maps",
   "method": "Each map is drawn as an SVG of 640 x 400 pixels, with the borders simplified by 0.15 pixels and without simplifying them. The time is the whole drawing, in Bun.",
-  "measuredAt": "2027-01-01T21:39:46.904Z",
+  "measuredAt": "2027-01-01T22:00:59.015Z",
   "computer": {
     "processor": "Apple M2",
     "cores": 8,
@@ -23,141 +23,141 @@
       "task": "Four countries",
       "variant": "Simplified, as in Mora",
       "unit": "KB",
-      "median": 363.5,
-      "values": [363.5, 363.5, 363.5, 363.5, 363.5]
+      "median": 363.9,
+      "values": [363.8, 363.8, 363.9, 363.9, 363.9]
     },
     {
       "task": "Four countries",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 109.1,
-      "values": [113.2, 111.2, 109.1, 107.9, 106.4]
+      "median": 109,
+      "values": [113.6, 111.3, 109, 107.9, 106.8]
     },
     {
       "task": "Peru by department",
       "variant": "Simplified, as in Mora",
       "unit": "KB",
-      "median": 40.3,
-      "values": [40.3, 40.3, 40.3, 40.3, 40.3]
+      "median": 38.1,
+      "values": [38.1, 38.1, 38.1, 38.1, 38.1]
     },
     {
       "task": "Peru by department",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 18.8,
-      "values": [18.8, 17.1, 20, 16.7, 20.1]
+      "median": 19.1,
+      "values": [21.5, 19.1, 20.5, 17.7, 16.8]
     },
     {
       "task": "US by state",
       "variant": "Simplified, as in Mora",
       "unit": "KB",
-      "median": 113.8,
-      "values": [113.8, 113.8, 113.8, 113.8, 113.8]
+      "median": 113.3,
+      "values": [113.3, 113.3, 113.3, 113.3, 113.3]
     },
     {
       "task": "US by state",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 16.2,
-      "values": [17.8, 15.9, 20.5, 16.2, 15.3]
+      "median": 16.7,
+      "values": [18, 15.8, 19.8, 16.7, 16.1]
     },
     {
       "task": "US by county",
       "variant": "Simplified, as in Mora",
       "unit": "KB",
-      "median": 1261.8,
-      "values": [1261.8, 1261.8, 1261.8, 1261.8, 1261.8]
+      "median": 1257.7,
+      "values": [1257.7, 1257.7, 1257.7, 1257.7, 1257.7]
     },
     {
       "task": "US by county",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 91.6,
-      "values": [89.1, 90.9, 91.6, 92, 92]
+      "median": 90.8,
+      "values": [89.7, 91.6, 90.8, 97.1, 90.5]
     },
     {
       "task": "Three cities of South America",
       "variant": "Simplified, as in Mora",
       "unit": "KB",
-      "median": 276.4,
-      "values": [276.4, 276.4, 276.4, 276.4, 276.4]
+      "median": 276.6,
+      "values": [276.6, 276.6, 276.6, 276.6, 276.6]
     },
     {
       "task": "Three cities of South America",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 101.5,
-      "values": [109.8, 103.1, 99.7, 98.2, 101.5]
+      "median": 100.1,
+      "values": [104.6, 102, 99.6, 97.3, 100.1]
     },
     {
       "task": "Four countries",
       "variant": "Every detail",
       "unit": "KB",
-      "median": 1627.8,
-      "values": [1627.8, 1627.8, 1627.8, 1627.8, 1627.8]
+      "median": 1628.2,
+      "values": [1628.2, 1628.2, 1628.2, 1628.2, 1628.2]
     },
     {
       "task": "Four countries",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 77.1,
-      "values": [79, 77.4, 74.2, 74, 77.1]
+      "median": 75.4,
+      "values": [81.5, 78.3, 73.8, 73.2, 75.4]
     },
     {
       "task": "Peru by department",
       "variant": "Every detail",
       "unit": "KB",
-      "median": 144.4,
-      "values": [144.4, 144.4, 144.4, 144.4, 144.4]
+      "median": 144.2,
+      "values": [144.2, 144.2, 144.2, 144.2, 144.2]
     },
     {
       "task": "Peru by department",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 15.1,
-      "values": [18, 15.1, 13.7, 13.3, 16.4]
+      "median": 14.4,
+      "values": [17.9, 14.4, 13.6, 13.7, 16.2]
     },
     {
       "task": "US by state",
       "variant": "Every detail",
       "unit": "KB",
-      "median": 216.6,
-      "values": [216.6, 216.6, 216.6, 216.6, 216.6]
+      "median": 216.9,
+      "values": [216.9, 216.9, 216.9, 216.9, 216.9]
     },
     {
       "task": "US by state",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 10.7,
-      "values": [11.5, 9.7, 9.2, 13.5, 10.7]
+      "median": 11.6,
+      "values": [12.4, 9.9, 9.3, 13.8, 11.6]
     },
     {
       "task": "US by county",
       "variant": "Every detail",
       "unit": "KB",
-      "median": 1799.8,
-      "values": [1799.8, 1799.8, 1799.8, 1799.8, 1799.8]
+      "median": 1799.5,
+      "values": [1799.5, 1799.5, 1799.5, 1799.5, 1799.5]
     },
     {
       "task": "US by county",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 54.9,
-      "values": [58.3, 54.8, 53.7, 56.6, 54.9]
+      "median": 54.2,
+      "values": [54.1, 55.4, 54.1, 54.2, 57.2]
     },
     {
       "task": "Three cities of South America",
       "variant": "Every detail",
       "unit": "KB",
-      "median": 1741.5,
-      "values": [1741.5, 1741.5, 1741.5, 1741.5, 1741.5]
+      "median": 1741.7,
+      "values": [1741.7, 1741.7, 1741.7, 1741.7, 1741.7]
     },
     {
       "task": "Three cities of South America",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 74.8,
-      "values": [87, 74.8, 73.5, 73.7, 75.3]
+      "median": 73.9,
+      "values": [80, 77.2, 73.3, 73.5, 73.9]
     }
   ]
 }
