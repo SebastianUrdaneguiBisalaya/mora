@@ -1,54 +1,6 @@
-import type {
-  Chart,
-  Column,
-  Format,
-  Frame,
-  Piece,
-  PieceElement,
-} from "@mora/core";
-import { checkChart } from "@mora/visualization";
+import type { Format, Frame, Piece, PieceElement } from "@mora/core";
 
 import { layoutOf } from "./formats";
-
-const types = ["bar", "line", "area", "scatter"] as const;
-
-/** Keep existing channels when switching between compatible charts. */
-export function alternatives(chart: Chart, columns: Column[]) {
-  return types.filter(
-    (type) => checkChart({ ...chart, type }, columns).length === 0,
-  );
-}
-
-/** Prefer time series, then comparisons, counting categories without a measure. */
-export function firstChart(
-  datasetId: string,
-  columns: Column[],
-): Chart | undefined {
-  const measure = columns.find(
-    (c) => c.type === "number" || c.type === "percentage",
-  );
-  const x =
-    columns.find((c) => c.type === "date") ??
-    columns.find((c) => c.type === "text") ??
-    columns.find((c) => c !== measure) ??
-    measure;
-  if (!x) return undefined;
-  const chart: Chart = {
-    datasetId,
-    type: x.type === "date" ? "line" : "bar",
-    options: {},
-    encodings: {
-      x: { column: x.name, aggregation: null },
-      y:
-        measure && measure !== x
-          ? { column: measure.name, aggregation: null }
-          : { column: x.name, aggregation: "count" },
-    },
-  };
-  if (!checkChart(chart, columns).length) return chart;
-  const type = alternatives(chart, columns)[0];
-  return type ? { ...chart, type } : undefined;
-}
 
 /** Preserve relative element positions when changing paper dimensions. */
 export function reformat(piece: Piece, format: Format, frame = piece.frame) {

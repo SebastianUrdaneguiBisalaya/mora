@@ -17,7 +17,8 @@ import {
   DropdownMenuTrigger,
 } from "@mora/ui/components/dropdown-menu";
 
-const icons = {
+/** The icon of each type of column. */
+export const columnIcons = {
   text: TypeIcon,
   number: HashIcon,
   percentage: PercentIcon,
@@ -35,7 +36,7 @@ export function ColumnHeader({
   onTypeChange: ((type: ColumnType) => void) | undefined;
 }) {
   const { t } = useTranslation();
-  const Icon = icons[type];
+  const Icon = columnIcons[type];
   const content = (
     <>
       <Icon className="size-[0.9375rem] shrink-0 text-muted-foreground" />
@@ -68,7 +69,7 @@ export function ColumnHeader({
           }}
         >
           {columnTypeSchema.options.map((option) => {
-            const OptionIcon = icons[option];
+            const OptionIcon = columnIcons[option];
             return (
               <DropdownMenuRadioItem
                 key={option}

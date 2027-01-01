@@ -6,7 +6,7 @@ import { createStore, useStore } from "zustand";
 import { projectsKey } from "#features/projects";
 import { getDatabase } from "#lib/database";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
-import type { Piece } from "@mora/core";
+import type { ChartContent, Piece } from "@mora/core";
 import type { Database, Draft } from "@mora/database";
 import {
   type Command,
@@ -21,6 +21,8 @@ type View = {
   selection: string | null;
   tool: "select" | "text" | "format" | "image" | "shape" | "chart";
   zoom: number;
+  /** Goes up when a piece changes outside the panel, which then starts again. */
+  revision: number;
 };
 type Edit = (
   db: Database,
@@ -29,6 +31,8 @@ type Action =
   | {
       write: Edit;
       message: "created" | "deleted" | "updated" | "duplicated" | null;
+      /** Field of the panel that changes. What is typed in it is undone at once. */
+      field?: string;
     }
   | "undo"
   | "redo";
@@ -69,7 +73,12 @@ const update =
 export function useEditor(projectId: string) {
   const { t } = useTranslation();
   const [store] = useState(() =>
-    createStore<View>(() => ({ selection: null, tool: "select", zoom: 1 })),
+    createStore<View>(() => ({
+      selection: null,
+      tool: "select",
+      zoom: 1,
+      revision: 0,
+    })),
   );
   const view = useStore(store);
   const [history] = useState(createHistory);
@@ -88,12 +97,18 @@ export function useEditor(projectId: string) {
     mutationFn: async (action: Action) => {
       if (typeof action === "string") return history[action]();
       const { selection, command } = await action.write(await getDatabase());
-      history.record(command);
+      history.record(command, action.field);
       return selection;
     },
     result: (selection, action) => {
-      if (selection !== undefined)
-        store.setState({ selection, tool: "select" });
+      const isField = typeof action !== "string" && action.field !== undefined;
+      // The user may already be in another piece when the field is saved.
+      if (selection !== undefined && !isField)
+        store.setState(({ revision }) => ({
+          selection,
+          tool: "select",
+          revision: revision + 1,
+        }));
       return typeof action === "string" || !action.message
         ? null
         : { title: t(`editor.${action.message}`) };
@@ -102,7 +117,8 @@ export function useEditor(projectId: string) {
   const run = (
     write: Edit,
     message: Exclude<Action, string>["message"] = "updated",
-  ) => mutation.mutate({ write, message });
+    field?: string,
+  ) => mutation.mutate({ write, message, field });
   function append(
     item: Parameters<typeof insertElement>[1],
     piece = selected,
@@ -135,6 +151,17 @@ export function useEditor(projectId: string) {
     redo: () => mutation.mutate("redo"),
     change: (piece: Piece, change: (current: Piece) => Piece, quiet = false) =>
       run(update(piece.id, change), quiet ? null : "updated"),
+    /** An edit from the panel, without a toast: the piece already shows it. */
+    edit: (piece: Piece, field: string, changes: Partial<ChartContent>) =>
+      run(
+        update(piece.id, (current) =>
+          current.content.kind === "chart"
+            ? { ...current, content: { ...current.content, ...changes } }
+            : current,
+        ),
+        null,
+        `${piece.id} ${field}`,
+      ),
     duplicate: () => {
       if (selected)
         run(

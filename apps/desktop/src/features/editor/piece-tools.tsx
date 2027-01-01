@@ -14,14 +14,8 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { useFormatter } from "#providers/preferences-provider";
-import {
-  type Column,
-  type Format,
-  type Piece,
-  type Size,
-  sizeSchema,
-} from "@mora/core";
-import { alternatives, layoutOf, reformat } from "@mora/design-system";
+import { type Format, type Piece, type Size, sizeSchema } from "@mora/core";
+import { layoutOf, reformat } from "@mora/design-system";
 import { Button } from "@mora/ui/components/button";
 import { ButtonGroup } from "@mora/ui/components/button-group";
 import {
@@ -170,13 +164,13 @@ export function TextEditor({
 export function PieceTools({
   editor,
   piece,
-  columns,
   openData,
+  openGallery,
 }: {
   editor: Editor;
   piece: Piece;
-  columns: Column[];
   openData: (id: string) => void;
+  openGallery: () => void;
 }) {
   const { t } = useTranslation();
   const describe = useFormatLabel();
@@ -184,8 +178,6 @@ export function PieceTools({
   const [editing, setEditing] = useState<string>();
   const { content, format } = piece;
   const chart = content.kind === "chart" ? content.chart : undefined;
-  const choices = chart ? alternatives(chart, columns) : [];
-  const current = choices.find((type) => type === chart?.type);
   const texts =
     content.kind === "composition"
       ? content.elements.filter((e) => e.kind === "text")
@@ -207,48 +199,16 @@ export function PieceTools({
     >
       {chart && (
         <>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={t("editor.chart")}
-                />
-              }
-            >
-              <ChartColumnIcon />
-              {current ? t(`editor.${current}`) : t("editor.chart")}
-              <ChevronDownIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {choices.map((type) => (
-                <DropdownMenuItem
-                  key={type}
-                  onClick={() =>
-                    editor.change(piece, (p) =>
-                      p.content.kind === "chart"
-                        ? {
-                            ...p,
-                            content: {
-                              ...p.content,
-                              chart: { ...p.content.chart, type, options: {} },
-                            },
-                          }
-                        : p,
-                    )
-                  }
-                >
-                  {t(`editor.${type}`)}
-                </DropdownMenuItem>
-              ))}
-              {!choices.length && (
-                <DropdownMenuItem disabled>
-                  {t("editor.problem")}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-haspopup="dialog"
+            onClick={openGallery}
+          >
+            <ChartColumnIcon />
+            {t(`editor.types.${chart.type}`)}
+            <ChevronDownIcon />
+          </Button>
           <Button
             variant="ghost"
             size="sm"

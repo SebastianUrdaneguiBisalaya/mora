@@ -7,11 +7,20 @@ export {
   isDrawable,
   type OptionName,
   type OptionSpec,
+  toggleDefault,
 } from "./chart-specs";
-export { type ChartProblem, chartSteps, checkChart } from "./encodings";
+export {
+  type ChartProblem,
+  channelsOf,
+  chartSteps,
+  checkChart,
+  columnNameOf,
+} from "./encodings";
 export type { ChartData } from "./flint-input";
 export type { ChartPreferences } from "./formats";
+export { type ChartGroup, chartGroups } from "./groups";
 export type { ChartMark } from "./marks";
+export { fillChart, suggestChart } from "./suggest";
 export { ChartError } from "./problems";
 export { renderChart, type RenderedChart } from "./render";
 export {

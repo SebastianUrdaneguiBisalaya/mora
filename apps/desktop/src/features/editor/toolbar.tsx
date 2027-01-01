@@ -58,7 +58,8 @@ export const shortcut = {
 type Tool = (typeof tools)[number][0];
 type Props = {
   editor: Editor;
-  isDataOpen: boolean;
+  /** Tools that open something, and if it is open. */
+  pressed: Partial<Record<Tool, boolean>>;
   actions: Partial<Record<Tool, () => void>>;
   onShape: (shape: (typeof shapes)[number][0]) => void;
 };
@@ -66,7 +67,7 @@ type Props = {
 function ToolButton({
   tool,
   editor,
-  isDataOpen,
+  pressed,
   actions,
   onShape,
 }: Props & { tool: (typeof tools)[number] }) {
@@ -94,7 +95,7 @@ function ToolButton({
       aria-disabled={!action}
       aria-label={label}
       aria-description={hint}
-      aria-pressed={name === "data" ? isDataOpen : editor.view.tool === name}
+      aria-pressed={pressed[name] ?? editor.view.tool === name}
       className="aria-disabled:opacity-50 aria-pressed:bg-muted"
       // The menu of shapes opens by itself.
       onClick={name === "shape" ? undefined : action}

@@ -60,6 +60,8 @@ export async function identity({ brandId, theme }: Project) {
           logo: brand.logoId ? await readImage(brand.logoId) : null,
         }
       : null,
+    /** What a new chart says about its data. */
+    source: brand?.sourceText ?? "",
   };
 }
 
@@ -92,7 +94,7 @@ export async function preview(
     });
     return { columns, rows };
   }
-  const { svg, charts } = await composePiece(piece, {
+  const { svg, charts, size, scale } = await composePiece(piece, {
     ...style,
     images,
     preferences,
@@ -100,6 +102,9 @@ export async function preview(
   });
   return {
     url: displaySvg(svg),
+    charts,
+    size,
+    scale,
     failed: charts.some((c) => c.problems.length),
     warning: charts.some((c) => c.warnings.length || c.missingNotes.length),
   };
