@@ -1,8 +1,9 @@
-import { type Dataset, type Id, stored } from "@mora/core";
+import { type Dataset, type Id, stored, utcNow } from "@mora/core";
 
-import type { Driver, Statement } from "./driver";
+import type { Driver, SqlValue, Statement } from "./driver";
 import {
   createRepository,
+  dataOf,
   type Draft,
   NotFoundError,
   type Repository,
@@ -14,10 +15,32 @@ export interface DatasetRepository extends Repository<Dataset> {
   listByProject: (projectId: Id) => Promise<Dataset[]>;
   /** Creates one and adds it to a project, both or none. */
   createInProject: (projectId: Id, draft: Draft<Dataset>) => Promise<Dataset>;
+  /** Adds one that already exists. Undoes `removeFromProject`. */
+  addToProject: (projectId: Id, id: Id) => Promise<void>;
+  /** Takes it out of a project. Its rows are deleted later, if no other uses it. */
+  removeFromProject: (projectId: Id, id: Id) => Promise<void>;
+  /** The files imported last, each one once, in any project. */
+  listRecentFiles: (limit: number) => Promise<Dataset[]>;
 }
 
 const DATASETS_OF_PROJECTS =
   "SELECT value FROM projects, json_each(projects.data, '$.data.datasetIds')";
+
+/** In SQL and not with `update`, so two changes at once are both kept. */
+const ADD = "json_insert(data, '$.data.datasetIds[#]', ?)";
+const REMOVE = `json_set(data, '$.data.datasetIds', json((
+  SELECT json_group_array(value) FROM json_each(data, '$.data.datasetIds') WHERE value <> ?)))`;
+
+const changeDatasets = (
+  change: string,
+  projectId: Id,
+  id: Id,
+  now: string,
+): { sql: string; params: SqlValue[] } => ({
+  sql: `UPDATE projects SET updated_at = ?, data = json_set(${change}, '$.data.updatedAt', ?)
+    WHERE id = ? AND deleted_at IS NULL RETURNING id`,
+  params: [now, id, now, projectId],
+});
 
 /** Builds the repository of datasets. Their rows are in tables of their own. */
 export const createDatasetRepository = (driver: Driver): DatasetRepository => {
@@ -26,8 +49,28 @@ export const createDatasetRepository = (driver: Driver): DatasetRepository => {
     table: "datasets",
     format: stored.dataset,
   });
+  const changeProject = async (change: string, projectId: Id, id: Id) => {
+    const [projects] = await driver.run([
+      changeDatasets(change, projectId, id, utcNow()),
+    ]);
+    if (projects?.length !== 1) throw new NotFoundError("projects", projectId);
+  };
   return {
     ...datasets,
+    addToProject: (projectId, id) => changeProject(ADD, projectId, id),
+    removeFromProject: (projectId, id) => changeProject(REMOVE, projectId, id),
+    listRecentFiles: async (limit) => {
+      // With `max`, the other columns are those of the latest row.
+      const [rows] = await driver.run([
+        {
+          sql: `SELECT data, max(updated_at) AS latest FROM datasets
+            WHERE deleted_at IS NULL AND json_extract(data, '$.data.source.kind') = 'file'
+            GROUP BY json_extract(data, '$.data.source.path') ORDER BY latest DESC LIMIT ?`,
+          params: [limit],
+        },
+      ]);
+      return dataOf(rows).map(stored.dataset.parse);
+    },
     listByProject: (projectId) =>
       listWhere(`id IN (${DATASETS_OF_PROJECTS} WHERE projects.id = ?)`, [
         projectId,
@@ -37,13 +80,7 @@ export const createDatasetRepository = (driver: Driver): DatasetRepository => {
       // If the project does not exist, the dataset is unused and `deleteUnused` removes it.
       const [, projects] = await driver.run([
         statement,
-        {
-          // In SQL and not with `update`, so two imports at once are both kept.
-          sql: `UPDATE projects SET updated_at = ?, data = json_set(
-              json_insert(data, '$.data.datasetIds[#]', ?), '$.data.updatedAt', ?)
-            WHERE id = ? AND deleted_at IS NULL RETURNING id`,
-          params: [now, id, now, projectId],
-        },
+        changeDatasets(ADD, projectId, id, now),
       ]);
       if (projects?.length !== 1)
         throw new NotFoundError("projects", projectId);

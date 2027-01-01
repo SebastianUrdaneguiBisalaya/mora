@@ -7,6 +7,7 @@
 
 #![warn(missing_docs)]
 
+mod changes;
 mod error;
 mod functions;
 mod rows;
@@ -28,6 +29,7 @@ use rusqlite::{
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
+pub use changes::Changes;
 pub use error::Error;
 pub use rusqlite::types::Value as Cell;
 

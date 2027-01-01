@@ -27,6 +27,26 @@ const toLocalTime = (text: unknown, timeZone: unknown) => {
   return local.replace(" ", "T") + (instant[2] ?? "");
 };
 
+/** Reads only what the tests need. The crate reads many more formats. */
+const readAs = (cell: unknown, format: unknown) => {
+  if (typeof cell !== "string" && typeof cell !== "number") return null;
+  if (format === "text") return String(cell);
+  const text = String(cell);
+  if (String(format).startsWith("date"))
+    return /^\d{4}-\d{2}-\d{2}/.test(text) ? text : null;
+  if (typeof cell === "number") return cell;
+  const [thousands, decimal] = String(format).endsWith("comma")
+    ? [".", ","]
+    : [",", "."];
+  const [whole = "", ...fraction] = text.split(decimal);
+  const isGrouped = /^-?\d{1,3}$/.test(whole.split(thousands)[0] ?? "");
+  const groups = whole.split(thousands).slice(1);
+  if (groups.length > 0 && !(isGrouped && groups.every((g) => g.length === 3)))
+    return null;
+  const number = [whole.replaceAll(thousands, ""), ...fraction].join(".");
+  return /^-?\d+(\.\d+)?$/.test(number) ? Number(number) : null;
+};
+
 /**
  * Driver for tests, on `bun:sqlite`. It has the same contract and SQL functions
  * as the Rust crate `storage`, which has its own tests.
@@ -43,6 +63,7 @@ export const createTestDriver = (sqlite: Sqlite): Driver => {
     ),
   );
   sqlite.function("local_time", toLocalTime);
+  sqlite.function("read_as", readAs);
   sqlite.aggregate("median", {
     start: (): number[] => [],
     step: (values: number[], value: unknown) => {

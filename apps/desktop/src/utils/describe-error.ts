@@ -13,6 +13,7 @@ const IMPORT_ERRORS = {
   protected: "protected",
   unsupported: "unsupported",
   changed: "changed",
+  "sheet-not-found": "sheetNotFound",
   io: "notRead",
 } as const;
 

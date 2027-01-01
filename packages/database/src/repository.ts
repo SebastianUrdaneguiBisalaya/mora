@@ -65,24 +65,53 @@ const isText = (value: SqlValue | undefined) => typeof value === "string";
 export const dataOf = (rows: readonly SqlRow[] | undefined): string[] =>
   (rows ?? []).map(({ data }) => data).filter(isText);
 
+/** From here on, reading a sorted page with `LIMIT` is several times slower. */
+const DEEP_OFFSET = 100_000;
+
+interface PageQuery {
+  select: string;
+  from: string;
+  params?: SqlValue[];
+  orderBy: string;
+  /**
+   * Column that identifies each row. With it, pages far from the start of a
+   * long sorted list are found by numbering only this column.
+   */
+  key?: string;
+}
+
+const pageStatement = (
+  { select, from, params = [], orderBy, key }: PageQuery,
+  offset: number,
+  limit: number,
+): Statement =>
+  key !== undefined && offset >= DEEP_OFFSET
+    ? {
+        sql: `SELECT ${select} FROM ${from} JOIN (
+            SELECT wanted, place FROM (
+              SELECT ${key} AS wanted, row_number() OVER (ORDER BY ${orderBy}) AS place FROM ${from}
+            ) WHERE place > ? AND place <= ?
+          ) ON ${key} = wanted ORDER BY place`,
+        params: [...params, ...params, offset, offset + limit],
+      }
+    : {
+        sql: `SELECT ${select} FROM ${from} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+        params: [...params, limit, offset],
+      };
+
 /** Reads a page and the size of the whole list at the same instant. */
 export const readPage = async (
   driver: Driver,
-  {
-    select,
-    from,
-    params = [],
-    orderBy,
-  }: { select: string; from: string; params?: SqlValue[]; orderBy: string },
+  query: PageQuery,
   request: PageRequest = {},
 ): Promise<Page<SqlRow>> => {
   const { offset, limit } = pageRequestSchema.parse(request);
   const [items = [], totals] = await driver.run([
+    pageStatement(query, offset, limit),
     {
-      sql: `SELECT ${select} FROM ${from} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
-      params: [...params, limit, offset],
+      sql: `SELECT count(*) AS total FROM ${query.from}`,
+      params: query.params,
     },
-    { sql: `SELECT count(*) AS total FROM ${from}`, params },
   ]);
   return { items, offset, total: Number(totals?.[0]?.total ?? 0) };
 };

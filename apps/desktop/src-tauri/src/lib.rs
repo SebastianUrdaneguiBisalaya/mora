@@ -28,10 +28,12 @@ pub fn run() -> tauri::Result<()> {
         .invoke_handler(tauri::generate_handler![
             storage::storage_open,
             storage::storage_run,
+            storage::storage_compare_rows,
             storage::storage_size,
             storage::storage_show_folder,
             file_import::file_import_start,
-            file_import::file_import_cancel
+            file_import::file_import_cancel,
+            file_import::file_import_look_at
         ])
         .run(context())
 }

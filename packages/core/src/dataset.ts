@@ -11,10 +11,27 @@ export const columnTypeSchema = z.enum([
 ]);
 export type ColumnType = z.infer<typeof columnTypeSchema>;
 
+/**
+ * How to read the stored cells of a column when the user changed its type. The
+ * cells stay as they were imported, so any other type can be chosen later.
+ */
+export const readAsSchema = z.enum([
+  "text",
+  "number-point",
+  "number-comma",
+  "percentage-point",
+  "percentage-comma",
+  "date-day-first",
+  "date-month-first",
+]);
+export type ReadAs = z.infer<typeof readAsSchema>;
+
 /** Column of a dataset. Charts refer to it by name, so they survive a re-import. */
 export const columnSchema = z.object({
   name: z.string().min(1),
   type: columnTypeSchema,
+  /** Only if the type is not the one that was detected. */
+  readAs: readAsSchema.optional(),
 });
 export type Column = z.infer<typeof columnSchema>;
 
@@ -26,6 +43,8 @@ export const dataSourceSchema = z.discriminatedUnion("kind", [
     format: z.enum(["csv", "excel", "json"]),
     /** Sheet that was read. Only Excel files have one. */
     sheet: z.string().min(1).nullable(),
+    /** Every sheet the file had. Empty if it is not Excel. */
+    sheets: z.array(z.string()),
     sizeInBytes: z.number().int().nonnegative(),
     modifiedAt: utcDateSchema,
   }),

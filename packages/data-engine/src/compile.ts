@@ -37,6 +37,8 @@ export interface Query {
   params: SqlValue[];
   /** Never leaves two rows tied, so reading twice gives the same pages. */
   orderBy: string;
+  /** Column of `from` that identifies each row, if they are not in the order of the file. */
+  key?: string;
 }
 
 /** A column of the table a step receives, with its name in SQL. */
@@ -191,7 +193,7 @@ const compileSort = (step: SortStep, find: Find): string[] =>
   });
 
 /** Table with the rows of a dataset. `crates/storage` creates it with this name. */
-const rowsTable = ({ rowsId }: Dataset) =>
+export const rowsTable = ({ rowsId }: Dataset) =>
   `rows_${idSchema.parse(rowsId).replaceAll("-", "").toLowerCase()}`;
 
 /**
@@ -210,12 +212,13 @@ export const compile = (
 ): Query => {
   let { columns } = dataset;
   const params: SqlValue[] = [];
-  const cells = columns.map(({ type }, index) => {
+  const cells = columns.map(({ type, readAs }, index) => {
     const name = `c${index}`;
-    if (type !== "date") return name;
+    const cell = readAs ? `read_as(${name}, '${readAs}')` : name;
+    if (type !== "date") return `${cell} AS ${name}`;
     params.push(timeZone);
     // Most dates have no time zone, and calling a function for each is slow.
-    return `CASE WHEN ${name} GLOB '*Z' THEN local_time(${name}, ?) ELSE ${name} END AS ${name}`;
+    return `CASE WHEN ${cell} GLOB '*Z' THEN local_time(${cell}, ?) ELSE ${cell} END AS ${name}`;
   });
   const tables = [
     `SELECT rowid AS position, ${cells.join(", ")} FROM ${rowsTable(dataset)}`,
@@ -256,5 +259,6 @@ export const compile = (
     from: `(WITH ${chain.join(", ")} SELECT * FROM s${tables.length - 1})`,
     params,
     orderBy: [...order, "position"].join(", "),
+    key: order.length > 0 ? "position" : undefined,
   };
 };

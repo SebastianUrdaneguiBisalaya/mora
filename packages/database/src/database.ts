@@ -23,6 +23,8 @@ import { createRepository, type Repository } from "./repository";
 /** Pieces, which are almost always read by project. */
 export interface PieceRepository extends Repository<Piece> {
   listByProject: (projectId: Id) => Promise<Piece[]>;
+  /** How many pieces of a project draw a dataset, alone or in a composition. */
+  countByDataset: (projectId: Id, datasetId: Id) => Promise<number>;
 }
 
 /** Everything Mora stores. */
@@ -89,12 +91,26 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
   const listByProject = (projectId: Id) =>
     listPieces("project_id = ?", [projectId]);
 
+  const countByDataset = async (projectId: Id, datasetId: Id) => {
+    const [rows] = await driver.run([
+      {
+        sql: `SELECT count(*) AS total FROM pieces WHERE project_id = ? AND deleted_at IS NULL
+          AND ? IN (
+            SELECT json_extract(data, '$.data.content.chart.datasetId')
+            UNION ALL SELECT json_extract(value, '$.chart.datasetId')
+              FROM json_each(data, '$.data.content.elements'))`,
+        params: [projectId, datasetId],
+      },
+    ]);
+    return Number(rows?.[0]?.total ?? 0);
+  };
+
   return {
     projects: createProjectRepository(driver, {
       listByProject,
       insert: insertPiece,
     }),
-    pieces: { ...pieces, listByProject },
+    pieces: { ...pieces, listByProject, countByDataset },
     datasets: createDatasetRepository(driver),
     brands: createRepository({ driver, table: "brands", format: stored.brand }),
     themes: createRepository({ driver, table: "themes", format: stored.theme }),

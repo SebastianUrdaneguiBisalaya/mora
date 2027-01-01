@@ -12,7 +12,8 @@ use calamine::{
 use chrono::NaiveDateTime;
 
 use super::OnRow;
-use crate::{Error, Result, value::Raw};
+use crate::{Error, Result};
+use mora_values::Raw;
 
 /// A spreadsheet, of which one sheet is read.
 pub struct Excel {

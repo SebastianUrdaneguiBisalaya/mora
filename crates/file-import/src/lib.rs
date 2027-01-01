@@ -11,7 +11,6 @@
 mod analysis;
 mod error;
 mod source;
-mod value;
 
 use std::{
     fs,
@@ -228,6 +227,26 @@ fn store(
         return Err(Error::Changed);
     }
     Ok(())
+}
+
+/// A file as it is now, to compare it with what was imported.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileState {
+    /// Size in bytes.
+    pub size_in_bytes: u64,
+    /// Last change, in milliseconds since 1970.
+    pub modified_at: u64,
+}
+
+/// Looks at a file without reading it. `None` if it is not there or cannot be opened.
+#[must_use]
+pub fn look_at(path: &Path) -> Option<FileState> {
+    let (size_in_bytes, modified_at) = file_state(path).ok()?;
+    Some(FileState {
+        size_in_bytes,
+        modified_at,
+    })
 }
 
 /// Size and last change in milliseconds.

@@ -26,6 +26,7 @@
   "dependencies": {
     "@hookform/resolvers": "catalog:",
     "@mora/core": "workspace:*",
+    "@mora/data-engine": "workspace:*",
     "@mora/database": "workspace:*",
     "@mora/file-import": "workspace:*",
     "@mora/i18n": "workspace:*",
@@ -33,6 +34,7 @@
     "@mora/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
+    "@tanstack/react-table": "catalog:",
     "@tanstack/react-virtual": "catalog:",
     "cn": "catalog:",
     "i18next": "catalog:",

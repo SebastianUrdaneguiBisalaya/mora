@@ -31,6 +31,7 @@ export const toDataset = (
           path,
           format: file.format,
           sheet: file.sheet,
+          sheets: file.sheets,
           sizeInBytes: file.sizeInBytes,
           modifiedAt: new Date(file.modifiedAt).toISOString(),
         }

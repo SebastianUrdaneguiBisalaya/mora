@@ -9,10 +9,24 @@ import { projectSchema } from "./project";
 import { defineStored } from "./stored";
 import { themeSchema } from "./theme";
 
+const datasetV1Schema = z.looseObject({
+  source: z.looseObject({ sheet: z.string().nullish() }),
+});
+
+/** Files remember every sheet they have, to choose another. */
+const addSheets = (data: unknown) => {
+  const { source, ...dataset } = datasetV1Schema.parse(data);
+  const sheets = source.sheet ? [source.sheet] : [];
+  return {
+    ...dataset,
+    source: source.kind === "file" ? { ...source, sheets } : source,
+  };
+};
+
 /** How each model is stored. Use these, and never `JSON.parse`, to read saved data. */
 export const stored = {
   brand: defineStored(brandSchema),
-  dataset: defineStored(datasetSchema),
+  dataset: defineStored(datasetSchema, [addSheets]),
   image: defineStored(imageSchema),
   piece: defineStored(pieceSchema),
   profile: defineStored(profileSchema),

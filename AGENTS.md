@@ -33,6 +33,7 @@ packages/
 crates/           # native work in Rust; no crate knows about Tauri
   storage/        # opens SQLite, applies migrations, runs statements and adds SQL functions
   file-import/    # reads CSV, Excel and JSON, detects types and stores the rows
+  values/         # reads numbers and dates written as text
 ```
 
 ## Workflow

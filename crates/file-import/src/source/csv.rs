@@ -3,7 +3,8 @@ use std::{borrow::Cow, io::Read};
 use csv::{ErrorKind, ReaderBuilder, StringRecord};
 
 use super::{OnRow, text::Input};
-use crate::{Error, Result, value::Raw};
+use crate::{Error, Result};
+use mora_values::Raw;
 
 /// Text enough to recognize the separator.
 const SAMPLE: u64 = 64 * 1024;

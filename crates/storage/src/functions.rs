@@ -2,11 +2,13 @@
 
 use std::borrow::Cow;
 
-use chrono::NaiveDateTime;
+use chrono::{NaiveDateTime, NaiveTime};
 use chrono_tz::Tz;
+use mora_values::{Decimal, Format, Parsed, Raw, write_date};
 use rusqlite::{
     Connection, Error, Result,
     functions::{Aggregate, Context, FunctionFlags},
+    types::{FromSql, FromSqlError, FromSqlResult, Value, ValueRef},
 };
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
@@ -17,6 +19,8 @@ use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 /// - `sort_key(text)`: the same, but with `ñ` between `n` and `o`.
 /// - `local_time(date, zone)`: an instant in UTC as the clock of a time zone
 ///   shows it, without `Z`. Other texts do not change.
+/// - `read_as(cell, format)`: a cell as another type, or empty if it does not
+///   fit. The formats are those of `ReadAs` in `packages/core`.
 pub fn register(connection: &Connection) -> Result<()> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
     connection.create_aggregate_function("median", 1, flags, Median)?;
@@ -35,7 +39,73 @@ pub fn register(connection: &Connection) -> Result<()> {
         })?;
         let text = context.get::<Option<String>>(0)?;
         Ok(text.map(|text| to_local(&text, *zone).unwrap_or(text)))
+    })?;
+    connection.create_scalar_function("read_as", 2, flags, |context| {
+        let reading = context.get_or_create_aux(1, |name| -> Result<Reading> {
+            Ok(Reading::column_result(name)?)
+        })?;
+        Ok(reading.read(context.get_raw(0)))
     })
+}
+
+/// Type a stored cell is read as.
+#[derive(Clone, Copy)]
+enum Reading {
+    Text,
+    Format(Format),
+}
+
+impl FromSql for Reading {
+    fn column_result(name: ValueRef<'_>) -> FromSqlResult<Self> {
+        Ok(Self::Format(match name.as_str()? {
+            "text" => return Ok(Self::Text),
+            "number-point" => Format::Number(Decimal::Point),
+            "number-comma" => Format::Number(Decimal::Comma),
+            "percentage-point" => Format::Percentage(Decimal::Point),
+            "percentage-comma" => Format::Percentage(Decimal::Comma),
+            "date-day-first" => Format::Date { day_first: true },
+            "date-month-first" => Format::Date { day_first: false },
+            _ => return Err(FromSqlError::InvalidType),
+        }))
+    }
+}
+
+impl Reading {
+    fn read(self, cell: ValueRef<'_>) -> Value {
+        let number = match cell {
+            ValueRef::Integer(number) => Some(number as f64),
+            ValueRef::Real(number) => Some(number),
+            _ => None,
+        };
+        let text = match cell {
+            ValueRef::Text(text) => String::from_utf8_lossy(text),
+            _ => Cow::Borrowed(""),
+        };
+        match (self, number) {
+            (Self::Text, Some(number)) => Value::Text(number.to_string()),
+            (Self::Text, None) if text.is_empty() => Value::Null,
+            (Self::Text, None) => Value::Text(text.into_owned()),
+            (Self::Format(Format::Date { .. }), Some(number)) => read_year(&number.to_string()),
+            (Self::Format(_), Some(number)) => Value::Real(number),
+            (Self::Format(format), None) => match format.read(&Raw::Text(Cow::Borrowed(&text))) {
+                Some(Parsed::Number(number)) => Value::Real(number),
+                Some(Parsed::Date { at, utc }) => {
+                    Value::Text(write_date(at, utc, utc || at.time() != NaiveTime::MIN))
+                }
+                None if matches!(format, Format::Date { .. }) => read_year(text.trim()),
+                None => Value::Null,
+            },
+        }
+    }
+}
+
+/// A year alone is its first day, as when dates are grouped by year.
+fn read_year(text: &str) -> Value {
+    if text.len() == 4 && text.bytes().all(|byte| byte.is_ascii_digit()) {
+        Value::Text(format!("{text}-01-01"))
+    } else {
+        Value::Null
+    }
 }
 
 fn to_local(text: &str, zone: Tz) -> Option<String> {
@@ -149,6 +219,33 @@ mod tests {
         assert_eq!(madrid("2026-01-01T12:00:00Z"), "2026-01-01T13:00:00");
         assert_eq!(madrid("2026-07-01T12:00:00Z"), "2026-07-01T14:00:00");
         assert!(local("2026-02-01T01:00:00Z", "Nowhere").is_err());
+    }
+
+    #[test]
+    fn cells_can_be_read_as_another_type() {
+        let read = |cell: &str, format: &str| -> Value {
+            let sql = format!("SELECT read_as({cell}, '{format}')");
+            connection().query_row(&sql, [], |row| row.get(0)).unwrap()
+        };
+        let text = |text: &str| Value::Text(text.to_owned());
+        assert_eq!(read("'1,234.5'", "number-point"), Value::Real(1234.5));
+        assert_eq!(read("'1.234,5'", "number-comma"), Value::Real(1234.5));
+        assert_eq!(read("'n/d'", "number-point"), Value::Null);
+        assert_eq!(read("'1,5'", "number-point"), Value::Null);
+        assert_eq!(read("'7 %'", "percentage-point"), Value::Real(0.07));
+        assert_eq!(read("'3/4/2025'", "date-day-first"), text("2025-04-03"));
+        assert_eq!(read("'3/4/2025'", "date-month-first"), text("2025-03-04"));
+        assert_eq!(read("2025.0", "date-day-first"), text("2025-01-01"));
+        assert_eq!(read("12.5", "date-day-first"), Value::Null);
+        assert_eq!(read("12.0", "text"), text("12"));
+        // What already has the type does not change.
+        for cell in ["2026-01-31", "2026-01-31T20:00:00", "2026-02-01T00:00:00Z"] {
+            assert_eq!(read(&format!("'{cell}'"), "date-day-first"), text(cell));
+        }
+        assert_eq!(read("0.5", "percentage-comma"), Value::Real(0.5));
+        for format in ["text", "number-point", "date-day-first"] {
+            assert_eq!(read("NULL", format), Value::Null);
+        }
     }
 
     #[test]

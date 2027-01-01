@@ -13,6 +13,9 @@ const base = {
 /** `Intl` uses special spaces that vary between versions. */
 const plain = (text: string) => text.replace(/\s/g, " ");
 
+const read = (numberFormat: "comma-dot" | "dot-comma" | "space-comma") =>
+  createFormatter({ ...base, numberFormat }).parseNumber;
+
 describe("createFormatter", () => {
   test("separators follow the profile and not the language", () => {
     for (const language of ["en", "es"] as const) {
@@ -93,5 +96,31 @@ describe("detectPreferences", () => {
       language: "en",
       numberFormat: "space-comma",
     });
+  });
+
+  test("dates of the data are shown as they are, without a time zone", () => {
+    const { localDate } = createFormatter(base);
+    expect(plain(localDate("2026-01-31"))).toBe("31 ene 2026");
+    expect(plain(localDate("2026-01-31T20:05:00"))).toBe("31 ene 2026, 20:05");
+    expect(plain(localDate("2025-12-01", "month"))).toBe("dic 2025");
+    expect(localDate("2025-01-01", "year")).toBe("2025");
+    expect(localDate("soon")).toBe("soon");
+  });
+
+  test("only today and yesterday have a name", () => {
+    const { nearDay, relativeInline } = createFormatter(base);
+    const now = new Date("2026-03-10T15:00:00Z");
+    expect(nearDay("2026-03-10T05:00:00Z", now)).toBe("hoy");
+    expect(nearDay("2026-03-10T04:59:00Z", now)).toBe("ayer");
+    expect(relativeInline("2026-03-10T04:59:00Z", now)).toBe("ayer");
+    expect(nearDay("2026-03-08T15:00:00Z", now)).toBeNull();
+  });
+
+  test("numbers are read with the separators of the profile", () => {
+    expect(read("comma-dot")("1,234.5")).toBe(1234.5);
+    expect(read("dot-comma")("-1.234,5")).toBe(-1234.5);
+    expect(read("space-comma")("1 234,5")).toBe(1234.5);
+    expect(read("comma-dot")("12 kg")).toBeNull();
+    expect(read("comma-dot")("")).toBeNull();
   });
 });

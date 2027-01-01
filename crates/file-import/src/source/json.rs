@@ -14,7 +14,8 @@ use super::{
     OnRow,
     text::{Input, Progress},
 };
-use crate::{Error, MAX_COLUMNS, Result, value::Raw};
+use crate::{Error, MAX_COLUMNS, Result};
+use mora_values::Raw;
 
 #[derive(Clone, Copy)]
 enum Layout {

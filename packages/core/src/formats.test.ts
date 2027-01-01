@@ -32,6 +32,7 @@ const dataset: Dataset = {
     path: "/data/sales.xlsx",
     format: "excel",
     sheet: "2025",
+    sheets: ["2025"],
     sizeInBytes: 2048,
     modifiedAt: now,
   },
@@ -139,6 +140,17 @@ describe("stored models", () => {
       ...project,
       steps: {},
     });
+  });
+
+  test("datasets stored before the sheets were listed have the one that was read", () => {
+    const { source, ...rest } = dataset;
+    if (source.kind !== "file") throw new Error("Not a file");
+    const { sheets: _, ...file } = source;
+    expect(stored.dataset.parse(json({ ...rest, source: file }))).toEqual(
+      dataset,
+    );
+    const pasted = { ...rest, source: { kind: "pasted" } };
+    expect(stored.dataset.parse(json(pasted)) as unknown).toEqual(pasted);
   });
 
   test("repeated column names are rejected", () => {

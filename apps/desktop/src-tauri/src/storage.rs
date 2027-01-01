@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use mora_storage::{Error, Result, Row, Statement, Storage};
+use mora_storage::{Changes, Error, Result, Row, Statement, Storage};
 use tauri::{State, async_runtime::spawn_blocking};
 
 /// Storage shared by every command.
@@ -26,6 +26,20 @@ pub async fn storage_run(
 ) -> Result<Vec<Vec<Row>>> {
     let storage = Arc::clone(&storage);
     blocking(move || storage.run(&statements)).await
+}
+
+/// Copies the rows added to a table and removed from it to two new ones, and counts them.
+#[tauri::command]
+pub async fn storage_compare_rows(
+    storage: State<'_, SharedStorage>,
+    before: String,
+    after: String,
+    columns: Vec<(usize, usize)>,
+    added: String,
+    removed: String,
+) -> Result<Changes> {
+    let storage = Arc::clone(&storage);
+    blocking(move || storage.compare_rows(&before, &after, &columns, &added, &removed)).await
 }
 
 /// Returns the bytes the database takes on disk.
@@ -100,9 +114,11 @@ mod tests {
             .invoke_handler(tauri::generate_handler![
                 storage_open,
                 storage_run,
+                storage_compare_rows,
                 storage_size,
                 crate::file_import::file_import_start,
-                crate::file_import::file_import_cancel
+                crate::file_import::file_import_cancel,
+                crate::file_import::file_import_look_at
             ])
             .build(crate::context())
             .unwrap();
@@ -146,6 +162,23 @@ mod tests {
         );
         let nothing = invoke(&window, "file_import_cancel", json!({ "rowsId": "other" }));
         assert_eq!(nothing, Ok(Value::Null));
+        let missing = json!({ "path": folder.path().join("none.csv") });
+        assert_eq!(
+            invoke(&window, "file_import_look_at", missing),
+            Ok(Value::Null)
+        );
+        let compared = invoke(
+            &window,
+            "storage_compare_rows",
+            json!({
+                "before": "6f1c1a52-6f0e-4d0e-9d3c-2f8f6a3b1c11",
+                "after": "6f1c1a52-6f0e-4d0e-9d3c-2f8f6a3b1c11",
+                "columns": [[0, 0]],
+                "added": "6f1c1a52-6f0e-4d0e-9d3c-2f8f6a3b1c12",
+                "removed": "6f1c1a52-6f0e-4d0e-9d3c-2f8f6a3b1c13"
+            }),
+        );
+        assert_eq!(compared, Ok(json!({ "added": 0, "removed": 0 })));
         let size = invoke(&window, "storage_size", json!({})).unwrap();
         assert!(size.as_u64().unwrap() > 0);
     }
