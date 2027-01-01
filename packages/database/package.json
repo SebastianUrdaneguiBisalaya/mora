@@ -1,0 +1,16 @@
+{
+  "name": "@mora/database",
+  "private": true,
+  "description": "SQLite schema, migrations and repositories.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Edges sit on a 32 px grid, so they stay sharp when the icon is scaled down. -->
+  <rect x="96" y="96" width="832" height="832" rx="188" fill="#5B2FB8"/>
+  <g fill="#FFFFFF">
+    <rect x="256" y="512" width="128" height="160" rx="40"/>
+    <rect x="416" y="416" width="128" height="256" rx="40"/>
+    <rect x="576" y="320" width="160" height="352" rx="40"/>
+  </g>
+</svg>

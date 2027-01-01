@@ -1,0 +1,50 @@
+[install]
+# One node_modules at the root, shared by every workspace.
+linker = "hoisted"
+# `bun add` writes exact versions.
+exact = true
+# Only versions published at least 7 days ago.
+minimumReleaseAge = 604800 # seconds
+
+[fmt]
+sortTailwindcss = { stylesheet = "./packages/ui/src/styles/globals.css", functions = ["cn", "cva"] }
+ignorePatterns = [
+  ".agents/",
+  ".claude/",
+  "skills-lock.json",
+  "CODE_OF_CONDUCT.md",
+  "apps/desktop/src-tauri/gen/",
+]
+
+[fmt.sortImports]
+internalPattern = ["@mora/", "#"]
+
+[lint]
+# shadcn writes its components; they stay as generated.
+ignorePatterns = [".agents/", ".claude/", "packages/ui/src/components/"]
+
+[lint.categories]
+correctness = "error"
+suspicious = "error"
+perf = "error"
+
+[lint.rules]
+"eqeqeq" = "error"
+"no-console" = ["error", { allow = ["warn", "error"] }]
+"no-var" = "error"
+"prefer-const" = "error"
+"@typescript-eslint/no-explicit-any" = "error"
+"@typescript-eslint/no-non-null-assertion" = "error"
+"@typescript-eslint/consistent-type-imports" = "error"
+"react/rules-of-hooks" = "error"
+"react/exhaustive-deps" = "error"
+"react/react-in-jsx-scope" = "off"
+"react-perf/*" = "off"
+"import/no-cycle" = "error"
+"import/no-unassigned-import" = "off"
+# A package without code yet holds only its description.
+"unicorn/no-empty-file" = "off"
+
+[[lint.overrides]]
+files = ["scripts/**"]
+rules = { "no-console" = "off" }

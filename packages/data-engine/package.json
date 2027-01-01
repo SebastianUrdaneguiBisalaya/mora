@@ -1,0 +1,16 @@
+{
+  "name": "@mora/data-engine",
+  "private": true,
+  "description": "Queries, aggregations and transformations over the imported data.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  }
+}

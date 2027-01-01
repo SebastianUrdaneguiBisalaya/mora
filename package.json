@@ -1,15 +1,57 @@
 {
   "name": "mora",
-  "module": "index.ts",
-  "type": "module",
   "private": true,
+  "description": "Local-first desktop app to visualize and communicate data.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "@base-ui/react": "1.10.0",
+      "@fontsource-variable/dm-sans": "5.3.1",
+      "@fontsource-variable/manrope": "5.3.2",
+      "@tailwindcss/turbopack": "4.3.5",
+      "@tailwindcss/vite": "4.3.5",
+      "@tauri-apps/cli": "2.13.1",
+      "@types/bun": "1.5.0",
+      "@types/node": "26.6.12",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "@vitejs/plugin-react": "6.4.0",
+      "class-variance-authority": "0.7.1",
+      "cn": "0.5.2",
+      "husky": "9.1.7",
+      "lucide-react": "1.96.0",
+      "next": "16.5.3",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "shadcn": "4.24.1",
+      "tailwindcss": "4.3.5",
+      "tw-animate-css": "1.5.0",
+      "typescript": "7.1.2",
+      "vite": "8.4.6"
+    }
+  },
+  "packageManager": "bun@1.5.0",
   "scripts": {
-    "typecheck": "bun check"
+    "dev": "bun run --cwd apps/desktop tauri dev --config src-tauri/tauri.dev.conf.json",
+    "build": "bun run --cwd apps/desktop tauri build",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "lint": "bun lint --max-warnings 0",
+    "typecheck": "bun check -p scripts && bun run --filter '*' typecheck",
+    "test": "bun test --pass-with-no-tests",
+    "prepare": "husky"
   },
   "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^7"
+    "@types/bun": "catalog:",
+    "husky": "catalog:",
+    "typescript": "catalog:"
   }
 }
