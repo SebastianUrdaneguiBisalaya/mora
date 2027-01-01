@@ -24,6 +24,7 @@ import {
 } from "./chart-specs";
 import { assigned, channelsFor, columnNameOf } from "./encodings";
 import { findDepartment, locate, MAP_REGIONS, type MapRegion } from "./places";
+import { arePositions, rank } from "./ranking";
 
 type FlintRow = Record<string, Cell>;
 type SemanticTypes = NonNullable<ChartAssemblyInput["semantic_types"]>;
@@ -31,6 +32,17 @@ type SemanticType = SemanticTypes[string];
 
 /** A chart of a type this package draws. */
 export type DrawableChart = Chart & { type: DrawableChartType };
+
+/** Texts in the language of the chart. */
+export interface ChartLabels {
+  language: string;
+  /** Goes before who drew the boundaries of a map. */
+  boundaries: string;
+  /** Name of what has no name. */
+  empty: string;
+  /** Title of the positions calculated from a column. */
+  rankedBy: (title: string) => string;
+}
 
 /** A chart with the data it draws, after `chartSteps`. */
 export interface ChartData {
@@ -94,6 +106,10 @@ const dateType = (cells: readonly Cell[]) => {
   return dates.every((date) => date.endsWith("-01")) ? "YearMonth" : "Date";
 };
 
+/** The bump chart draws positions, not values. */
+const isRanked = (type: DrawableChartType, channel: ChartChannel | undefined) =>
+  type === "bump" && channel === "y";
+
 const semanticType = (
   { name, type }: Column,
   cells: readonly Cell[],
@@ -102,7 +118,7 @@ const semanticType = (
 ): SemanticType => {
   if (channel === "longitude") return "Longitude";
   if (channel === "latitude") return "Latitude";
-  if (chartType === "bump" && channel === "y") return "Rank";
+  if (isRanked(chartType, channel)) return "Rank";
   switch (type) {
     case "percentage":
       return { semanticType: "Percentage", percentScale: "fraction" };
@@ -213,7 +229,7 @@ export const toFlintInput = async (
   chart: DrawableChart,
   { columns, rows, titles = {} }: ChartData,
   size: Size,
-  labels: { language: string; boundaries: string; empty: string },
+  labels: ChartLabels,
 ): Promise<{ input: ChartAssemblyInput; warnings: ChartWarning[] }> => {
   const encodings = assigned(chart).flatMap(([channel, encoding]) => {
     const index = columns.findIndex(
@@ -235,16 +251,27 @@ export const toFlintInput = async (
   const keys = new Map<number, string>();
   const warnings: ChartWarning[] = [];
   const taken = new Set<string>();
+  // Series compete inside each period and each panel.
+  const periodIndexes = encodings
+    .filter(({ channel }) => ["x", "column", "row"].includes(channel))
+    .map(({ index }) => index);
+  const periods = rows.map((row) =>
+    JSON.stringify(periodIndexes.map((index) => row[index] ?? null)),
+  );
   const fields = used.flatMap((index) => {
     const column = columns[index];
     if (!column) return [];
-    const title = titles[column.name] ?? column.name;
+    const channel = encodings.find((item) => item.index === index)?.channel;
+    const values = rows.map((row) => row[index] ?? null);
+    const mustRank =
+      isRanked(chart.type, channel) && !arePositions(column.name, values);
+    const cells = mustRank ? rank(values, periods) : values;
+    const ownTitle = titles[column.name] ?? column.name;
+    const title = mustRank ? labels.rankedBy(ownTitle) : ownTitle;
     let key = fieldName(title);
     while (taken.has(key)) key += REPEATED;
     taken.add(key);
     keys.set(index, key);
-    const cells = rows.map((row) => row[index] ?? null);
-    const channel = encodings.find((item) => item.index === index)?.channel;
     const semantic = semanticType(column, cells, channel, chart.type);
     let read = cellReader(semantic);
     // Without a name, a series without one would be called `null`.
@@ -321,6 +348,7 @@ export const toFlintInput = async (
       baseSize: size,
       canvasSize: size,
     },
+    theme_spec: { id: "mora", labels: { truncation: "never" } },
     options: { locale: labels.language },
   };
   return { input, warnings };

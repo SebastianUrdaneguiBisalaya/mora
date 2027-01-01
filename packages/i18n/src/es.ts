@@ -287,6 +287,7 @@ export const es: typeof en = {
     located: "Archivo encontrado",
   },
   chart: {
+    rankedBy: "Posición según {{column}}",
     empty: "Sin dato",
     omitted: "…{{values}} más",
     median: "Mediana",

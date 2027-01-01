@@ -1,14 +1,14 @@
-import type {
-  ChartAssemblyInput,
-  ChartWarning as FlintWarning,
-} from "flint-chart/core";
 import {
   assembleVegaLite,
   injectCanvasFurnitureSVG,
   readCanvasFurniture,
   readCanvasPatterns,
   withBundledBoundaries,
-} from "flint-chart/vegalite";
+} from "flint-chart";
+import type {
+  ChartAssemblyInput,
+  ChartWarning as FlintWarning,
+} from "flint-chart/core";
 import type { TFunction } from "i18next";
 import { type Loader, loader as createLoader, parse, View } from "vega";
 import { expressionInterpreter } from "vega-interpreter";
@@ -33,6 +33,7 @@ import {
 } from "./flint-input";
 import { chartLocale, type ChartPreferences, localizeFormats } from "./formats";
 import { simplifyMap } from "./simplify";
+import { shareTextWidths } from "./text-width";
 import { type ChartWarning, toWarnings } from "./warnings";
 import { translateSpec } from "./words";
 
@@ -58,6 +59,8 @@ export class ChartError extends Error {
     );
   }
 }
+
+shareTextWidths();
 
 /** Times a chart is laid out again because it came out larger than asked. */
 const MAX_ATTEMPTS = 3;
@@ -239,6 +242,7 @@ export const renderChart = async (
       language: preferences.language,
       boundaries: t("chart.boundaries"),
       empty: t("chart.empty"),
+      rankedBy: (column) => t("chart.rankedBy", { column }),
     },
   );
   let { input } = prepared;

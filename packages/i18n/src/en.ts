@@ -281,6 +281,7 @@ export const en = {
     located: "File found",
   },
   chart: {
+    rankedBy: "Position by {{column}}",
     empty: "No data",
     omitted: "…{{values}} more",
     median: "Median",
