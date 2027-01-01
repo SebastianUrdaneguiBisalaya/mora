@@ -152,6 +152,48 @@ describe("language and format", () => {
   });
 });
 
+describe("long names", () => {
+  const names: Record<string, string> = {
+    Lima: "Lima Metropolitana y Callao",
+    "La Libertad": "La Libertad y provincias del norte",
+    Mayoristas: "Distribuidores mayoristas autorizados",
+  };
+  test.each(fixtures.map((fixture) => [fixture.chart.type, fixture] as const))(
+    "%s never cuts them",
+    async (_, { chart, columns, rows }) => {
+      const long = rows.map((row) =>
+        row.map((cell) => names[String(cell)] ?? cell),
+      );
+      const { svg } = await renderChart(
+        chart,
+        { columns, rows: long },
+        size,
+        spanish,
+      );
+      expect(textsOf(svg).filter((text) => text.includes("…"))).toEqual([]);
+    },
+  );
+});
+
+test("the bump chart calculates the positions", async () => {
+  const { chart, data } = chartOf(
+    "bump",
+    { Mes: "date", Canal: "text", Ventas: "number" },
+    [
+      ["2025-01-01", "Tienda", 900],
+      ["2025-01-01", "Web", 400],
+      ["2025-02-01", "Tienda", 700],
+      ["2025-02-01", "Web", 1100],
+    ],
+    { x: use("Mes"), y: use("Ventas"), color: use("Canal") },
+  );
+  const { svg } = await renderChart(chart, data, size, spanish);
+  const texts = textsOf(svg);
+  expect(texts.join(" ")).toContain("Posición según Ventas");
+  expect(texts).toContain("2");
+  expect(texts).not.toContain("900");
+});
+
 describe("the user's data", () => {
   test("is never read as code or as a path", async () => {
     const name = `a.b[0] "c" 'd' <i>`;
@@ -241,6 +283,27 @@ describe("maps", () => {
           "Algunos lugares de «Lugar» no están en el mapa. Revisa cómo están escritos.",
       },
     ]);
+  });
+
+  test.each(["us", "peru", "world"])(
+    "a map of %s without known places has no legend",
+    async (region) => {
+      const { svg, warnings } = await drawMap(
+        mapOf(["Gotham", "Narnia"], { region }),
+      );
+      expect(svg).not.toContain("NaN");
+      expect(svg).not.toContain("role-legend");
+      expect(warnings.map(({ code }) => code)).toEqual(["unknownPlaces"]);
+    },
+  );
+
+  test("a place that is not drawn does not change the colors", async () => {
+    const known = ["Lima", "Cusco", "Piura"];
+    const [alone, accompanied] = await Promise.all([
+      drawMap(mapOf(known)),
+      drawMap(mapOf([...known, "Gotham"])),
+    ]);
+    expect(accompanied.svg).toBe(alone.svg);
   });
 
   test("detail that cannot be seen does not make them heavy", async () => {

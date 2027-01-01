@@ -1,14 +1,14 @@
-import type {
-  ChartAssemblyInput,
-  ChartWarning as FlintWarning,
-} from "flint-chart/core";
 import {
   assembleVegaLite,
   injectCanvasFurnitureSVG,
   readCanvasFurniture,
   readCanvasPatterns,
   withBundledBoundaries,
-} from "flint-chart/vegalite";
+} from "flint-chart";
+import type {
+  ChartAssemblyInput,
+  ChartWarning as FlintWarning,
+} from "flint-chart/core";
 import type { TFunction } from "i18next";
 import { type Loader, loader as createLoader, parse, View } from "vega";
 import { expressionInterpreter } from "vega-interpreter";
@@ -18,6 +18,7 @@ import type { Chart, Language, Size } from "@mora/core";
 import { createTranslator } from "@mora/i18n";
 
 import { isDrawable } from "./chart-specs";
+import { withoutEmptyLegend } from "./empty-map";
 import {
   assigned,
   type ChartProblem,
@@ -33,6 +34,7 @@ import {
 } from "./flint-input";
 import { chartLocale, type ChartPreferences, localizeFormats } from "./formats";
 import { simplifyMap } from "./simplify";
+import { shareTextWidths } from "./text-width";
 import { type ChartWarning, toWarnings } from "./warnings";
 import { translateSpec } from "./words";
 
@@ -58,6 +60,8 @@ export class ChartError extends Error {
     );
   }
 }
+
+shareTextWidths();
 
 /** Times a chart is laid out again because it came out larger than asked. */
 const MAX_ATTEMPTS = 3;
@@ -157,7 +161,9 @@ const draw = async (
 ): Promise<{ svg: string; warnings: FlintWarning[] }> => {
   const t = translatorOf(preferences.language);
   const { _warnings: warnings = [], ...assembled } = assembleVegaLite(input);
-  const spec = translateSpec(assembled, {
+  const drawable =
+    chart.type === "choropleth" ? withoutEmptyLegend(assembled) : assembled;
+  const spec = translateSpec(drawable, {
     type: chart.type,
     t,
     preferences,
@@ -239,6 +245,7 @@ export const renderChart = async (
       language: preferences.language,
       boundaries: t("chart.boundaries"),
       empty: t("chart.empty"),
+      rankedBy: (column) => t("chart.rankedBy", { column }),
     },
   );
   let { input } = prepared;

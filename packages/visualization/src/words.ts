@@ -8,6 +8,7 @@ import {
   localizeSuffixes,
   shortenedAs,
 } from "./formats";
+import { textWidth } from "./text-width";
 
 /** Words that Flint writes by itself in some charts, always in English. */
 const wordsOf = (
@@ -68,7 +69,14 @@ const PRINTS_NUMBERS = new Set<DrawableChartType>([
   "radar",
 ]);
 
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+/**
+ * Longest a text can be before it is cut with an ellipsis. Names are always
+ * whole, so none applies: if the chart grows, it is laid out again.
+ */
+const LIMITS = new Set(["labelLimit", "titleLimit", "limit"]);
+
+export type Json =
+  null | boolean | number | string | Json[] | { [key: string]: Json };
 
 /**
  * Translates what Flint writes in English inside a specification. It happens
@@ -153,6 +161,42 @@ export const translateSpec = (
       preferences,
     );
 
+  /**
+   * The name of an indicator gets two lines, and Flint cuts the rest. It is
+   * written whole in those lines, with a smaller letter.
+   */
+  const wholeCaption = (mark: { [key: string]: Json }) => {
+    const { text, limit, fontSize, fontWeight } = mark;
+    if (typeof text !== "string" || !text.endsWith("…")) return mark;
+    const start = text.slice(0, -1).replaceAll("\n", " ").trimEnd();
+    const whole = [...ownTexts].find((own) => own.startsWith(start));
+    if (
+      whole === undefined ||
+      whole === text ||
+      typeof limit !== "number" ||
+      typeof fontSize !== "number"
+    )
+      return mark;
+    const spaces = [...whole.matchAll(/ /g)].map(({ index }) => index);
+    const middle = spaces.toSorted(
+      (a, b) => Math.abs(a - whole.length / 2) - Math.abs(b - whole.length / 2),
+    )[0];
+    const lines =
+      middle === undefined
+        ? [whole]
+        : [whole.slice(0, middle), whole.slice(middle + 1)];
+    const widest = Math.max(
+      ...lines.map((line) =>
+        textWidth(line, { fontSize, fontWeight: Number(fontWeight) || 400 }),
+      ),
+    );
+    return {
+      ...mark,
+      text: lines.join("\n"),
+      fontSize: fontSize * Math.min(1, limit / widest),
+    };
+  };
+
   const visit = (node: Json, key: string): Json => {
     if (typeof node === "string") {
       const word = words.get(node);
@@ -163,10 +207,12 @@ export const translateSpec = (
     }
     if (Array.isArray(node)) return node.map((item) => visit(item, key));
     if (node === null || typeof node !== "object") return node;
-    const entries = Object.entries(node).map(
+    const mark = type === "indicator" ? wholeCaption(node) : node;
+    const entries = Object.entries(mark).map(
       ([name, value]): [string, Json] => {
         const isData =
           name === "datasets" || (name === "values" && key === "data");
+        if (LIMITS.has(name) && type !== "table") return [name, 0];
         if (!isData || typeof value !== "object")
           return [name, visit(value, name)];
         return [name, type === "table" ? tableCells(value) : dataRows(value)];
