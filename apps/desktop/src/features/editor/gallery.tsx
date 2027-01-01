@@ -261,12 +261,19 @@ function Tile({
         "aria-disabled:opacity-45 aria-pressed:border-brand aria-pressed:ring-1 aria-pressed:ring-brand",
       )}
     >
-      <img
-        src={thumbnailOf(type)}
-        alt=""
-        draggable={false}
-        className="h-16 w-full object-contain dark:invert"
-      />
+      {/* White (black in dark) is what the blend with the tile hides. */}
+      <span className="relative block h-16 w-full bg-white mix-blend-multiply dark:bg-black dark:mix-blend-screen">
+        <img
+          src={thumbnailOf(type)}
+          alt=""
+          draggable={false}
+          className="size-full object-contain dark:invert"
+        />
+        {isHighlighted && (
+          // Colors the greys of the picture, and leaves its background.
+          <span className="absolute inset-0 bg-brand mix-blend-screen dark:mix-blend-multiply" />
+        )}
+      </span>
       {t(`editor.types.${type}`)}
     </Button>
   );
