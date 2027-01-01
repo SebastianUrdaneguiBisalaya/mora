@@ -311,3 +311,25 @@ describe("maps", () => {
     expect(svg.length).toBeLessThan(600_000);
   });
 });
+
+describe("marks", () => {
+  /** Charts that do not draw their rows one by one. */
+  const summarized = new Set(["histogram", "table"]);
+
+  test.each(
+    fixtures
+      .filter(({ chart }) => !summarized.has(chart.type))
+      .map((fixture) => [fixture.chart.type, fixture] as const),
+  )("%s says where its data is", async (_, { chart, ...data }) => {
+    const { marks } = await renderChart(chart, data, size, spanish);
+    expect(marks.length).toBeGreaterThan(0);
+    for (const { values, frame } of marks) {
+      expect(frame.x).toBeWithin(-1, size.width + 1);
+      expect(frame.y).toBeWithin(-1, size.height + 1);
+      for (const [column, cell] of Object.entries(values)) {
+        const index = data.columns.findIndex(({ name }) => name === column);
+        expect(data.rows.map((row) => row[index])).toContain(cell);
+      }
+    }
+  });
+});
