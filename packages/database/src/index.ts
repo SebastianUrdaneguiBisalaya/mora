@@ -9,4 +9,9 @@ export type {
   ProjectRepository,
   ProjectSummary,
 } from "./projects";
-export { type Draft, NotFoundError, type Repository } from "./repository";
+export {
+  type Draft,
+  NotFoundError,
+  readPage,
+  type Repository,
+} from "./repository";

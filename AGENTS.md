@@ -31,7 +31,7 @@ packages/
   i18n/           # translations
   ui/             # shadcn components and theme
 crates/           # native work in Rust; no crate knows about Tauri
-  storage/        # opens SQLite, applies migrations and runs statements
+  storage/        # opens SQLite, applies migrations, runs statements and adds SQL functions
   file-import/    # reads CSV, Excel and JSON, detects types and stores the rows
 ```
 

@@ -125,6 +125,22 @@ describe("stored models", () => {
       ).toThrow();
   });
 
+  test("projects stored before the steps existed have none", () => {
+    const project = {
+      id: id(),
+      name: "Sales",
+      brandId: null,
+      theme: { origin: "mora", key: "editorial" },
+      datasetIds: [dataset.id],
+      createdAt: now,
+      updatedAt: now,
+    };
+    expect(stored.project.parse(json(project)) as unknown).toEqual({
+      ...project,
+      steps: {},
+    });
+  });
+
   test("repeated column names are rejected", () => {
     expect(stored.dataset.parse(json(dataset))).toEqual(dataset);
     const columns = [...dataset.columns, { name: "Sales", type: "text" }];

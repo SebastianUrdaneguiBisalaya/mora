@@ -74,6 +74,10 @@
     },
     "packages/data-engine": {
       "name": "@mora/data-engine",
+      "dependencies": {
+        "@mora/core": "workspace:*",
+        "@mora/database": "workspace:*",
+      },
     },
     "packages/database": {
       "name": "@mora/database",

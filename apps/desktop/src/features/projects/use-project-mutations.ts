@@ -26,6 +26,7 @@ export const useCreateProject = () => {
         brandId: brands.find((brand) => brand.useInNewProjects)?.id ?? null,
         theme: defaultTheme,
         datasetIds: [],
+        steps: {},
       });
       await navigate({
         to: "/projects/$projectId",
