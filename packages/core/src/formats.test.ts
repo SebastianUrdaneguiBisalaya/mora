@@ -1,0 +1,132 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  type Dataset,
+  type Piece,
+  type Profile,
+  stored,
+  utcNow,
+} from "./index";
+
+const id = () => crypto.randomUUID();
+const now = utcNow();
+
+const profile: Profile = {
+  firstName: "Ana",
+  lastName: "Quispe",
+  photoId: null,
+  language: "es",
+  appearance: "system",
+  numberFormat: "comma-dot",
+  timeZone: "America/Lima",
+  timeFormat: "24h",
+  createdAt: now,
+  updatedAt: now,
+};
+
+const dataset: Dataset = {
+  id: id(),
+  name: "sales.xlsx",
+  source: {
+    kind: "file",
+    path: "/data/sales.xlsx",
+    format: "excel",
+    sheet: "2025",
+    sizeInBytes: 2048,
+    modifiedAt: now,
+  },
+  columns: [
+    { name: "Month", type: "date" },
+    { name: "Sales", type: "number" },
+  ],
+  rowCount: 12,
+  importedAt: now,
+};
+
+const chartPiece: Piece = {
+  id: id(),
+  projectId: id(),
+  format: { kind: "x" },
+  frame: { x: -40, y: 0, width: 1600, height: 900 },
+  content: {
+    kind: "chart",
+    title: "Sales grew",
+    subtitle: "",
+    source: "",
+    showLogo: true,
+    chart: {
+      type: "line",
+      datasetId: dataset.id,
+      encodings: {
+        x: { column: "Month", aggregation: null },
+        y: { column: "Sales", aggregation: "sum" },
+      },
+      options: { includeZero: true },
+    },
+    notes: [
+      {
+        id: id(),
+        text: "Best month",
+        anchor: { Month: "2025-12" },
+        offset: { x: 24, y: -16 },
+        connector: "curved",
+      },
+    ],
+    style: { lineWidth: 3 },
+  },
+  createdAt: now,
+  updatedAt: now,
+};
+
+/** Writes the envelope by hand, as damaged or outdated data would come. */
+const json = (data: unknown) => JSON.stringify({ version: 1, data });
+
+describe("stored models", () => {
+  test("a chart piece and a composition survive being stored", () => {
+    const { kind: _, ...chart } = chartPiece.content;
+    const composition = {
+      ...chartPiece,
+      format: { kind: "custom", size: { width: 800, height: 600 } },
+      content: {
+        kind: "composition",
+        elements: [
+          { ...chart, kind: "chart", id: id(), frame: chartPiece.frame },
+          {
+            kind: "text",
+            id: id(),
+            frame: chartPiece.frame,
+            text: "Report",
+            role: "title",
+          },
+        ],
+      },
+    };
+    expect(stored.piece.parse(stored.piece.serialize(chartPiece))).toEqual(
+      chartPiece,
+    );
+    expect(stored.piece.parse(json(composition)) as unknown).toEqual(
+      composition,
+    );
+  });
+
+  test("dates with an offset are rejected", () => {
+    expect(stored.profile.parse(json(profile))).toEqual(profile);
+    for (const createdAt of ["2025-12-01T10:00:00-05:00", "2025-12-01"])
+      expect(() =>
+        stored.profile.parse(json({ ...profile, createdAt })),
+      ).toThrow();
+  });
+
+  test("unknown time zones and fixed offsets are rejected", () => {
+    for (const timeZone of ["America/Nowhere", "-05:00", ""])
+      expect(() =>
+        stored.profile.parse(json({ ...profile, timeZone })),
+      ).toThrow();
+  });
+
+  test("repeated column names are rejected", () => {
+    expect(stored.dataset.parse(json(dataset))).toEqual(dataset);
+    const columns = [...dataset.columns, { name: "Sales", type: "text" }];
+    expect(() => stored.dataset.parse(json({ ...dataset, columns }))).toThrow();
+  });
+});

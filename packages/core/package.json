@@ -12,5 +12,8 @@
   },
   "scripts": {
     "typecheck": "bun check"
+  },
+  "dependencies": {
+    "zod": "catalog:"
   }
 }
