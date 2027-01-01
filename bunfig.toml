@@ -48,5 +48,5 @@ perf = "error"
 "unicorn/no-empty-file" = "off"
 
 [[lint.overrides]]
-files = ["scripts/**"]
+files = ["scripts/**", "benchmarks/**"]
 rules = { "no-console" = "off" }

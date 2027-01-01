@@ -1,0 +1,14 @@
+[package]
+name = "mora-benchmarks"
+description = "Generates data and runs the native code that the benchmarks measure"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+mora-file-import.workspace = true
+mora-storage.workspace = true
+rust_xlsxwriter = { workspace = true, features = ["constant_memory"] }
+serde.workspace = true
+serde_json.workspace = true
