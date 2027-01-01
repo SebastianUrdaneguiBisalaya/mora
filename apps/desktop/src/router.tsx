@@ -7,11 +7,11 @@ import {
   redirect,
 } from "@tanstack/react-router";
 
-import { ErrorScreen } from "./components/error-screen";
-import { TopBar } from "./components/top-bar";
-import { queryClient } from "./lib/query-client";
-import { BrandsScreen } from "./screens/brands-screen";
-import { ProjectsScreen } from "./screens/projects-screen";
+import { BrandsScreen } from "#features/brands";
+import { ProjectsScreen } from "#features/projects";
+import { queryClient } from "#lib/query-client";
+import { ErrorScreen } from "#shared/components/error-screen";
+import { TopBar } from "#shared/components/top-bar";
 
 const rootRoute = createRootRoute({
   component: Outlet,

@@ -6,9 +6,8 @@ import {
   useMemo,
 } from "react";
 
+import { translator } from "#lib/translator";
 import { createFormatter, type Formatter, type Preferences } from "@mora/i18n";
-
-import { translator } from "../lib/translator";
 
 const FormatterContext = createContext<Formatter | null>(null);
 

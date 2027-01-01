@@ -6,7 +6,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { describeError } from "../lib/errors";
+import { describeError } from "#utils/describe-error";
 
 /** What the toast says when the change is done. */
 interface Result {

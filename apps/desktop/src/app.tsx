@@ -1,15 +1,15 @@
 import { RouterProvider } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import { useProfile } from "#features/profile";
+import { Appearance } from "#providers/appearance";
+import { PreferencesProvider } from "#providers/preferences-provider";
+import { ErrorScreen } from "#shared/components/error-screen";
 import { detectPreferences } from "@mora/i18n";
 import { Toaster } from "@mora/ui/components/sonner";
 import { Spinner } from "@mora/ui/components/spinner";
 import { TooltipProvider } from "@mora/ui/components/tooltip";
 
-import { Appearance } from "./components/appearance";
-import { ErrorScreen } from "./components/error-screen";
-import { PreferencesProvider } from "./components/preferences-provider";
-import { useProfile } from "./hooks/use-profile";
 import { router } from "./router";
 
 const detected = detectPreferences(navigator.language);

@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 
+import { describeError } from "#utils/describe-error";
 import { Button } from "@mora/ui/components/button";
-
-import { describeError } from "../lib/errors";
 
 /** Takes the place of what could not be shown, and offers to try again. */
 export function ErrorScreen({

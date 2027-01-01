@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 
-import { getDatabase } from "../lib/database";
+import { getDatabase } from "#lib/database";
 
 /** The user's profile, or `null` before the onboarding. */
 export const profileQuery = queryOptions({

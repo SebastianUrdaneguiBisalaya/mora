@@ -3,9 +3,10 @@ import { ThemeProvider } from "next-themes";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { queryClient } from "#lib/query-client";
+import { translator } from "#lib/translator";
+
 import { App } from "./app";
-import { queryClient } from "./lib/query-client";
-import { translator } from "./lib/translator";
 
 import "./globals.css";
 

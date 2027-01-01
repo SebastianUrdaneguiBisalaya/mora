@@ -81,6 +81,23 @@ Do not reinvent the wheel. Before creating a component or building something com
 - No business logic in the interface.
 - Screens read and write data only through the repositories of `packages/database`, never with SQL.
 
+### File structure
+
+Every frontend in `apps/` organizes `src/` the same way. Create a folder only when it has content.
+
+```
+features/<name>/  # screens, components, hooks and queries of one feature; index.ts is its public part
+providers/        # React providers that wrap the app
+store/            # state shared by several features that is not data from the database
+lib/              # configured instances and clients: database, query client, translator
+utils/            # pure functions, without React or state
+shared/           # components, hooks and assets used by several features
+```
+
+- A feature imports another only through its `index.ts`. `shared/`, `lib/` and `utils/` never import a feature.
+- Import across folders with the aliases of `package.json` (`#features/*`, `#shared/*`, `#lib/*`), never with `../..`.
+- Before writing a function, hook, component or service, check whether one already exists and whether another place uses it or will. If so, abstract it in `shared/`, `utils/` or `lib/`, or in a package when both apps or another package need it. Never duplicate code.
+
 ### Components
 
 - Use only shadcn components, from `packages/ui`. Never create, copy or imitate one by hand.

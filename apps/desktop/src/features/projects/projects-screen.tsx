@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { Screen } from "../components/screen";
+import { Screen } from "#shared/components/screen";
 
 /** Every project of the user. */
 export function ProjectsScreen() {

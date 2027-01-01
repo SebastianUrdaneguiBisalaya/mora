@@ -8,9 +8,13 @@
   },
   "type": "module",
   "imports": {
-    "#components/*": "./src/components/*.tsx",
-    "#hooks/*": "./src/hooks/*.ts",
-    "#lib/*": "./src/lib/*.ts"
+    "#features/*": "./src/features/*/index.ts",
+    "#lib/*": "./src/lib/*.ts",
+    "#providers/*": "./src/providers/*.tsx",
+    "#shared/components/*": "./src/shared/components/*.tsx",
+    "#shared/hooks/*": "./src/shared/hooks/*.ts",
+    "#store/*": "./src/store/*.ts",
+    "#utils/*": "./src/utils/*.ts"
   },
   "scripts": {
     "dev": "vite",
