@@ -1,7 +1,10 @@
 import { type Id, type Image, stored, utcNow } from "@mora/core";
 
-import type { Driver } from "./driver";
+import type { Driver, Statement } from "./driver";
 import { createRepository, type Repository } from "./repository";
+
+/** An image before being stored. */
+export type NewImage = Pick<ImageWithContent, "mediaType" | "content">;
 
 /** An image with its bytes, in Base64. */
 export interface ImageWithContent extends Image {
@@ -14,10 +17,24 @@ export interface ImageRepository extends Pick<
   "delete" | "restore"
 > {
   get: (id: Id) => Promise<ImageWithContent | null>;
-  create: (
-    image: Pick<ImageWithContent, "mediaType" | "content">,
-  ) => Promise<Image>;
+  create: (image: NewImage) => Promise<Image>;
 }
+
+/** Prepares an image, for whoever must store it along with something else. */
+export const insertImage = ({
+  mediaType,
+  content,
+}: NewImage): { image: Image; statement: Statement } => {
+  const now = utcNow();
+  const image: Image = { id: crypto.randomUUID(), mediaType, createdAt: now };
+  return {
+    image,
+    statement: {
+      sql: "INSERT INTO images (id, data, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+      params: [image.id, stored.image.serialize(image), content, now, now],
+    },
+  };
+};
 
 /** Builds the repository of images. Their bytes live in their own column, out of the JSON. */
 export const createImageRepository = (driver: Driver): ImageRepository => {
@@ -43,19 +60,9 @@ export const createImageRepository = (driver: Driver): ImageRepository => {
       return { ...stored.image.parse(row.data), content: row.content };
     },
 
-    create: async ({ mediaType, content }) => {
-      const now = utcNow();
-      const image: Image = {
-        id: crypto.randomUUID(),
-        mediaType,
-        createdAt: now,
-      };
-      await driver.run([
-        {
-          sql: "INSERT INTO images (id, data, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-          params: [image.id, stored.image.serialize(image), content, now, now],
-        },
-      ]);
+    create: async (draft) => {
+      const { image, statement } = insertImage(draft);
+      await driver.run([statement]);
       return image;
     },
   };

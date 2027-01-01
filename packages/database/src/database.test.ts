@@ -53,6 +53,11 @@ beforeEach(async () => {
   db = await openDatabase(createDriver(sqlite));
 });
 
+const photo = (content: string) => ({
+  mediaType: "image/png" as const,
+  content,
+});
+
 describe("repositories", () => {
   test("create, read, update and delete", async () => {
     const project = await db.projects.create(draftProject("Sales"));
@@ -146,6 +151,16 @@ describe("repositories", () => {
     const second = await db.profile.save({ ...draft, language: "en" });
     expect(second.createdAt).toBe(first.createdAt);
     expect(await db.profile.get()).toEqual(second);
+
+    const withPhoto = await db.profile.save(draft, photo("Zmlyc3Q="));
+    const firstPhoto = withPhoto.photoId ?? "";
+    expect(await db.images.get(firstPhoto)).toMatchObject(photo("Zmlyc3Q="));
+    const changed = await db.profile.save(draft, photo("c2Vjb25k"));
+    expect(await db.images.get(firstPhoto)).toBeNull();
+    expect(await db.images.get(changed.photoId ?? "")).toMatchObject(
+      photo("c2Vjb25k"),
+    );
+
     await db.profile.delete();
     expect(await db.profile.get()).toBeNull();
   });

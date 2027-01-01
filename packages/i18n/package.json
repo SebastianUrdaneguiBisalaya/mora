@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@mora/core": "workspace:*",
-    "i18next": "catalog:"
+    "i18next": "catalog:",
+    "countries-and-timezones": "catalog:"
   }
 }
