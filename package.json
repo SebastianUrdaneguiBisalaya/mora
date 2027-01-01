@@ -33,7 +33,10 @@
       "@types/papaparse": "5.5.3",
       "@types/react": "19.3.4",
       "@types/react-dom": "19.3.0",
+      "@usehotkeys/core": "0.1.1",
+      "@usehotkeys/react": "0.1.2",
       "@vitejs/plugin-react": "6.4.0",
+      "@xyflow/react": "13.1.0",
       "class-variance-authority": "0.7.1",
       "cn": "0.5.2",
       "colord": "2.14.1",
@@ -60,7 +63,8 @@
       "vega-interpreter": "2.3.4",
       "vega-lite": "6.5.0",
       "vite": "8.4.6",
-      "zod": "4.6.7"
+      "zod": "4.6.7",
+      "zustand": "5.0.15"
     }
   },
   "packageManager": "bun@1.5.0",

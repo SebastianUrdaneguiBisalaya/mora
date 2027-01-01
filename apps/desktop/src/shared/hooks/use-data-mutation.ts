@@ -20,7 +20,7 @@ interface Options<Data, Variables> {
   mutationFn: (variables: Variables) => Promise<Data>;
   /** Queries to read again, because the change affects them. */
   invalidates: readonly QueryKey[];
-  result: (data: Data, variables: Variables) => Result;
+  result: (data: Data, variables: Variables) => Result | null;
   /** Changes with the same scope wait for each other instead of overlapping. */
   scope?: string;
 }
@@ -48,7 +48,13 @@ export const useDataMutation = <Data, Variables = void>({
     mutationFn,
     scope: scope === undefined ? undefined : { id: scope },
     onSuccess: async (data, variables) => {
-      const { title, description, undo } = result(data, variables);
+      const message = result(data, variables);
+      // Continuous edits report success in the editor header.
+      if (!message) {
+        await refresh();
+        return;
+      }
+      const { title, description, undo } = message;
       toast.success(title, {
         description,
         action: undo && {

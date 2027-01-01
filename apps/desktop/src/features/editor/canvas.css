@@ -1,0 +1,22 @@
+@import "@xyflow/react/dist/base.css";
+
+.project-canvas .react-flow__resize-control.handle {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--brand);
+  background: var(--card);
+  border-radius: 2px;
+}
+.project-canvas .react-flow__resize-control.line {
+  border-color: transparent;
+}
+.project-canvas .react-flow__node.selected {
+  outline: calc(1.5px / var(--zoom)) solid var(--brand);
+}
+.project-canvas .react-flow__node:focus-visible {
+  outline: calc(2px / var(--zoom)) solid var(--ring);
+  outline-offset: calc(4px / var(--zoom));
+}
+.project-canvas.react-flow {
+  background: transparent;
+}

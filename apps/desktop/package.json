@@ -24,18 +24,27 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "catalog:",
+    "@fontsource-variable/manrope": "catalog:",
+    "@fontsource-variable/source-serif-4": "catalog:",
     "@hookform/resolvers": "catalog:",
+    "@mora/chart-themes": "workspace:*",
     "@mora/core": "workspace:*",
     "@mora/data-engine": "workspace:*",
     "@mora/database": "workspace:*",
+    "@mora/design-system": "workspace:*",
     "@mora/file-import": "workspace:*",
     "@mora/i18n": "workspace:*",
     "@mora/ipc": "workspace:*",
     "@mora/ui": "workspace:*",
+    "@mora/visualization": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-table": "catalog:",
     "@tanstack/react-virtual": "catalog:",
+    "@usehotkeys/core": "catalog:",
+    "@usehotkeys/react": "catalog:",
+    "@xyflow/react": "catalog:",
     "cn": "catalog:",
     "i18next": "catalog:",
     "lucide-react": "catalog:",
@@ -45,7 +54,8 @@
     "react-hook-form": "catalog:",
     "react-i18next": "catalog:",
     "sonner": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "zustand": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",

@@ -47,7 +47,7 @@ export interface ProjectRepository extends Omit<Repository<Project>, "list"> {
   /** Replaces what is done to one of its datasets. The others do not change. */
   setSteps: (id: Id, datasetId: Id, steps: readonly Step[]) => Promise<void>;
   /** Stores the picture for the list. It does not count as an edit. */
-  saveThumbnail: (id: Id, svg: string) => Promise<void>;
+  saveThumbnail: (id: Id, svg: string | null) => Promise<void>;
 }
 
 const PIECES =
