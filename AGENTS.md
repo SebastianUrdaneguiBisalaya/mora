@@ -15,7 +15,7 @@ Local-first desktop app to visualize and communicate data, for macOS and Windows
 
 ```
 apps/
-  desktop/        # React interface and src-tauri (Tauri shell)
+  desktop/        # React interface and src-tauri, which only wires crates to Tauri commands
   www/            # website
 packages/
   core/           # domain models; knows nothing about Flint, React or Tauri
@@ -30,6 +30,8 @@ packages/
   mcp/            # tools offered to the user's agents; local, only while the app is open
   i18n/           # translations
   ui/             # shadcn components and theme
+crates/           # native work in Rust; no crate knows about Tauri
+  storage/        # opens SQLite, applies migrations and runs statements
 ```
 
 ## Workflow
@@ -76,6 +78,7 @@ Do not reinvent the wheel. Before creating a component or building something com
 - Tables: TanStack Table. Large lists and tables: TanStack Virtual.
 - Style with theme tokens, never hardcoded colors. Support light and dark.
 - No business logic in the interface.
+- Screens read and write data only through the repositories of `packages/database`, never with SQL.
 
 ### Components
 
@@ -90,6 +93,8 @@ Do not reinvent the wheel. Before creating a component or building something com
 
 ## Rust
 
+- Native code lives in `crates/`, one crate per responsibility, and can be tested without Tauri. `src-tauri` only exposes it as commands.
+- Every new command goes in the list of `build.rs` and in a capability. Only `packages/ipc` calls it.
 - Keep it thin: validate, do the native work, map the error. Logic that can live in TypeScript does.
 - No `unwrap`, `expect` or `panic!` outside tests. Document every public item.
 - Never block the async runtime. Use channels for progress and large data.

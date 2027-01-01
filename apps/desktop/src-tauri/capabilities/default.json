@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissions of the main window. Add only what the interface calls.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": ["allow-storage-open", "allow-storage-run"]
 }

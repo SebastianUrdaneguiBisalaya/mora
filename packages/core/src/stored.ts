@@ -12,6 +12,8 @@ export type Migration = (data: unknown) => unknown;
 export interface StoredFormat<T> {
   /** Version written by this release. */
   version: number;
+  /** Checks a value that may not be valid yet. Throws if it is not. */
+  validate: (value: unknown) => T;
   /** Validates a value and returns its JSON. */
   serialize: (value: T) => string;
   /** Reads JSON of this version or an older one. Throws if it is not valid. */
@@ -44,6 +46,7 @@ export const defineStored = <Schema extends z.ZodType>(
   const version = migrations.length + 1;
   return {
     version,
+    validate: (value) => schema.parse(value),
     serialize: (value) =>
       JSON.stringify({ version, data: schema.parse(value) }),
     parse: (json) => {

@@ -1,6 +1,13 @@
-//! Tauri shell of Mora: a thin native layer. Logic lives in the TypeScript packages.
+//! Tauri shell of Mora. It only wires the crates in `crates/` to Tauri commands.
 
 #![warn(missing_docs)]
+
+mod storage;
+
+use std::sync::Arc;
+
+use mora_storage::Storage;
+use tauri::{Context, Manager, Runtime};
 
 /// Starts the desktop application and blocks until it exits.
 ///
@@ -10,5 +17,19 @@
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .run(tauri::generate_context!())
+        .setup(|app| {
+            let path = app.path().app_data_dir()?.join("mora.db");
+            app.manage(Arc::new(Storage::new(path)));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            storage::storage_open,
+            storage::storage_run
+        ])
+        .run(context())
+}
+
+/// Configuration and capabilities. The macro can appear only once per binary, and tests need it too.
+fn context<R: Runtime>() -> Context<R> {
+    tauri::generate_context!()
 }

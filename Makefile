@@ -41,6 +41,7 @@ typecheck: ## Type-check TypeScript
 
 test: ## Run the tests
 	bun run test
+	cargo test --workspace
 
 clippy: ## Lint Rust
 	cargo clippy --workspace --all-targets -- -D warnings

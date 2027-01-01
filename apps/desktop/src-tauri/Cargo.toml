@@ -14,7 +14,12 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build.workspace = true
 
 [dependencies]
+mora-storage.workspace = true
 # Used by `generate_context!` for the plugin settings.
 serde_json.workspace = true
 tauri.workspace = true
 tauri-plugin-updater.workspace = true
+
+[dev-dependencies]
+tauri = { workspace = true, features = ["test"] }
+tempfile.workspace = true
