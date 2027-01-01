@@ -2,6 +2,7 @@ import { Database as Sqlite } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
+  type Brand,
   type ChartContent,
   type Dataset,
   nextOffset,
@@ -431,5 +432,116 @@ describe("datasets", () => {
         .query("SELECT name FROM sqlite_schema WHERE name GLOB 'rows_*'")
         .all(),
     ).toEqual([{ name: kept }]);
+  });
+});
+
+const draftBrand = (
+  name: string,
+  overrides: Partial<Draft<Brand>> = {},
+): Draft<Brand> => ({
+  name,
+  logoId: null,
+  colors: [{ name: "Primary", value: "#5b2fb8" }],
+  titleFont: "DM Sans",
+  textFont: "Manrope",
+  sourceText: "",
+  showLogoOnExport: true,
+  useInNewProjects: false,
+  ...overrides,
+});
+
+describe("brands and image validation", () => {
+  test("images validate media type and non-empty content", async () => {
+    const svg = await db.images.create({
+      mediaType: "image/svg+xml",
+      content: btoa("<svg xmlns='http://www.w3.org/2000/svg'/>"),
+    });
+    expect(await db.images.get(svg.id)).toMatchObject({
+      mediaType: "image/svg+xml",
+    });
+    await expect(
+      db.images.create(
+        JSON.parse('{"mediaType":"image/gif","content":"R0lGODlh"}'),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      db.images.create({ mediaType: "image/png", content: "" }),
+    ).rejects.toThrow();
+  });
+
+  test("only one brand can be used in new projects", async () => {
+    const first = await db.brands.create(
+      draftBrand("Alpha", { useInNewProjects: true }),
+    );
+    const second = await db.brands.create(
+      draftBrand("Beta", { useInNewProjects: true }),
+    );
+    expect((await db.brands.get(first.id))?.useInNewProjects).toBe(false);
+    expect((await db.brands.get(second.id))?.useInNewProjects).toBe(true);
+
+    await db.brands.update(first.id, { useInNewProjects: true });
+    expect((await db.brands.get(first.id))?.useInNewProjects).toBe(true);
+    expect((await db.brands.get(second.id))?.useInNewProjects).toBe(false);
+  });
+
+  test("swaps, removes and restores logos atomically", async () => {
+    const brand = await db.brands.create(draftBrand("Alpha"));
+    const first = await db.brands.setLogo(brand.id, photo("Zmlyc3Q="));
+    expect(first.previousLogoId).toBeNull();
+    const firstLogoId = first.brand.logoId ?? "";
+    expect(await db.images.get(firstLogoId)).toMatchObject(photo("Zmlyc3Q="));
+
+    const second = await db.brands.setLogo(brand.id, photo("c2Vjb25k"));
+    expect(second.previousLogoId).toBe(firstLogoId);
+    const secondLogoId = second.brand.logoId ?? "";
+    expect(await db.images.get(firstLogoId)).toBeNull();
+    expect(await db.images.get(secondLogoId)).toMatchObject(photo("c2Vjb25k"));
+
+    await db.brands.restoreLogo(brand.id, firstLogoId, secondLogoId);
+    expect((await db.brands.get(brand.id))?.logoId).toBe(firstLogoId);
+    expect(await db.images.get(firstLogoId)).toMatchObject(photo("Zmlyc3Q="));
+    expect(await db.images.get(secondLogoId)).toBeNull();
+
+    const removed = await db.brands.removeLogo(brand.id);
+    expect(removed.brand.logoId).toBeNull();
+    expect(removed.previousLogoId).toBe(firstLogoId);
+    expect(await db.images.get(firstLogoId)).toBeNull();
+  });
+
+  test("counts projects, unlinks on delete and re-attaches on restore", async () => {
+    const alpha = await db.brands.create(
+      draftBrand("Alpha", { useInNewProjects: true }),
+    );
+    const beta = await db.brands.create(draftBrand("Beta"));
+    const p1 = await db.projects.create({
+      ...draftProject("One"),
+      brandId: alpha.id,
+    });
+    const p2 = await db.projects.create({
+      ...draftProject("Two"),
+      brandId: alpha.id,
+    });
+    const p3 = await db.projects.create({
+      ...draftProject("Three"),
+      brandId: beta.id,
+    });
+    await db.projects.delete(p3.id);
+
+    expect(await db.brands.countProjects()).toEqual({ [alpha.id]: 2 });
+
+    const affected = await db.brands.deleteWithProjects(alpha.id);
+    expect(affected.toSorted()).toEqual([p1.id, p2.id].toSorted());
+    expect(await db.brands.get(alpha.id)).toBeNull();
+    expect((await db.projects.get(p1.id))?.brandId).toBeNull();
+    expect((await db.projects.get(p2.id))?.brandId).toBeNull();
+    expect(await db.brands.countProjects()).toEqual({});
+
+    await db.brands.update(beta.id, { useInNewProjects: true });
+    await db.brands.restoreWithProjects(alpha.id, affected);
+    expect((await db.brands.get(alpha.id))?.useInNewProjects).toBe(true);
+    expect((await db.brands.get(beta.id))?.useInNewProjects).toBe(false);
+    expect((await db.projects.get(p1.id))?.brandId).toBe(alpha.id);
+    expect((await db.projects.get(p2.id))?.brandId).toBe(alpha.id);
+    expect(await db.brands.countProjects()).toEqual({ [alpha.id]: 2 });
   });
 });

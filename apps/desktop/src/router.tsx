@@ -8,7 +8,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 
-import { BrandsScreen } from "#features/brands";
+import { BrandsScreen, brandsSearchSchema } from "#features/brands";
 import { EditorScreen, editorSearchSchema } from "#features/editor";
 import { ProfileAvatar } from "#features/profile";
 import { ProjectsScreen, projectsSearchSchema } from "#features/projects";
@@ -59,6 +59,7 @@ const projectsRoute = createRoute({
 const brandsRoute = createRoute({
   getParentRoute: () => mainRoute,
   path: "/brands",
+  validateSearch: brandsSearchSchema,
   component: BrandsScreen,
 });
 

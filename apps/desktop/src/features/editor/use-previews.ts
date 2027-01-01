@@ -3,7 +3,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useDeferredValue, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useDataEngine } from "#features/data";
@@ -19,13 +19,15 @@ type Preview = Awaited<ReturnType<typeof preview>>;
 
 /** Cache drawings independently of positions, selection and viewport changes. */
 export function usePreviews(
-  project: Project,
+  current: Project,
   pieces: Piece[],
   datasets?: Dataset[],
 ) {
   const { t } = useTranslation();
   const { number } = useFormatter();
   const engine = useDataEngine();
+  // Changing the brand or the theme keeps the canvas while the new one is read.
+  const project = useDeferredValue(current);
   const queries = useQueryClient();
   const preferences = usePreferences();
   const { data: style, dataUpdatedAt } = useSuspenseQuery({

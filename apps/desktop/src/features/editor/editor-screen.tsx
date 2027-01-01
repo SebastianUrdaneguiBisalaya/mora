@@ -9,6 +9,7 @@ import {
 import { Redo2Icon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { BrandSelector } from "#features/brands";
 import {
   DataDock,
   DataPanel,
@@ -84,6 +85,7 @@ function ProjectEditor({ project }: { project: Project }) {
             <Redo2Icon />
           </Button>
         </Hint>
+        <BrandSelector project={project} />
       </header>
       <Workspace project={project} editor={editor} />
     </>

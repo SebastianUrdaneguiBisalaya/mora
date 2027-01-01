@@ -16,6 +16,11 @@
   "dependencies": {
     "@mora/chart-themes": "workspace:*",
     "@mora/core": "workspace:*",
-    "@mora/visualization": "workspace:*"
+    "@mora/visualization": "workspace:*",
+    "dompurify": "catalog:"
+  },
+  "devDependencies": {
+    "@types/jsdom": "catalog:",
+    "jsdom": "catalog:"
   }
 }

@@ -1,7 +1,11 @@
-import { type Id, type Image, stored, utcNow } from "@mora/core";
+import { z } from "zod";
+
+import { type Id, type Image, imageSchema, stored, utcNow } from "@mora/core";
 
 import type { Driver, Statement } from "./driver";
 import { createRepository, type Repository } from "./repository";
+
+const contentSchema = z.string().min(1);
 
 /** An image before being stored. */
 export type NewImage = Pick<ImageWithContent, "mediaType" | "content">;
@@ -26,12 +30,24 @@ export const insertImage = ({
   content,
 }: NewImage): { image: Image; statement: Statement } => {
   const now = utcNow();
-  const image: Image = { id: crypto.randomUUID(), mediaType, createdAt: now };
+  const validatedType = imageSchema.shape.mediaType.parse(mediaType);
+  const validatedContent = contentSchema.parse(content);
+  const image: Image = {
+    id: crypto.randomUUID(),
+    mediaType: validatedType,
+    createdAt: now,
+  };
   return {
     image,
     statement: {
       sql: "INSERT INTO images (id, data, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-      params: [image.id, stored.image.serialize(image), content, now, now],
+      params: [
+        image.id,
+        stored.image.serialize(image),
+        validatedContent,
+        now,
+        now,
+      ],
     },
   };
 };

@@ -6,6 +6,7 @@ import lab from "colord/plugins/lab";
 import { defaultTheme, type Theme, themeTokensSchema } from "@mora/core";
 
 import {
+  applyBrand,
   contrast,
   MIN_CONTRAST,
   mix,
@@ -101,5 +102,47 @@ describe("resolveTheme", () => {
       ...theme.tokens,
       lineWidth: 1,
     });
+  });
+
+  test("a brand overrides colors and typefaces except on custom themes", () => {
+    const brand = {
+      colors: [
+        { name: "Main", value: "#112233" },
+        { name: "Accent", value: "#445566" },
+      ],
+      titleFont: "Manrope",
+      textFont: "DM Sans",
+    };
+
+    const mora = resolveTheme(defaultTheme, available);
+    expect(applyBrand(mora, defaultTheme, brand)).toEqual({
+      library: null,
+      tokens: {
+        ...mora.tokens,
+        seriesColors: ["#112233", "#445566"],
+        titleFont: "Manrope",
+        textFont: "DM Sans",
+      },
+    });
+
+    const libraryRef = { origin: "library" as const, key: "economist" };
+    const library = resolveTheme(libraryRef, available);
+    expect(applyBrand(library, libraryRef, brand)).toEqual({
+      library: "economist",
+      tokens: {
+        ...library.tokens,
+        seriesColors: ["#112233", "#445566"],
+        titleFont: "Manrope",
+        textFont: "DM Sans",
+      },
+    });
+
+    const customRef = { origin: "custom" as const, id: custom.id };
+    const resolvedCustom = resolveTheme(customRef, available);
+    expect(applyBrand(resolvedCustom, customRef, brand)).toEqual(
+      resolvedCustom,
+    );
+
+    expect(applyBrand(mora, defaultTheme, null)).toEqual(mora);
   });
 });
