@@ -1,6 +1,11 @@
 {
   "name": "@mora/i18n",
   "private": true,
+  "description": "Translations of the app, in English and Spanish.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

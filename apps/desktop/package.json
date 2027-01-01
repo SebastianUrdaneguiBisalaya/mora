@@ -1,6 +1,11 @@
 {
   "name": "@mora/desktop",
   "private": true,
+  "description": "Desktop app of Mora: React interface and Tauri shell.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "imports": {
     "#components/*": "./src/components/*.tsx",

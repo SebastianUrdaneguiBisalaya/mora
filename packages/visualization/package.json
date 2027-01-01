@@ -1,6 +1,11 @@
 {
   "name": "@mora/visualization",
   "private": true,
+  "description": "Chart generation. The only package that imports Flint Chart.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

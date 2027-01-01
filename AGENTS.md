@@ -49,6 +49,7 @@ packages/
 - Versions are exact: no `^` or `~`, and `=x.y.z` in `Cargo.toml`.
 - npm versions must be at least 7 days old (`minimumReleaseAge` in `bunfig.toml`). Never bypass it. After changing a crate, run `make lock-rust`: it applies the same rule to `Cargo.lock`.
 - One `node_modules` and one `bun.lock`, both at the root.
+- Every `package.json` has a `description` and the same `author` (`name` and `url`) as the root one.
 - Every `tsconfig.json` extends `tsconfig.base.json`.
 - Never install or use Playwright or Puppeteer.
 

@@ -1,6 +1,11 @@
 {
   "name": "@mora/mcp",
   "private": true,
+  "description": "Tools that Mora offers to the user's agents through a local MCP server.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

@@ -1,6 +1,11 @@
 {
   "name": "@mora/chart-export",
   "private": true,
+  "description": "Export of compositions to static and interactive files.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

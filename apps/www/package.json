@@ -1,6 +1,11 @@
 {
   "name": "@mora/www",
   "private": true,
+  "description": "Website of Mora.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "imports": {
     "#components/*": "./src/components/*.tsx",

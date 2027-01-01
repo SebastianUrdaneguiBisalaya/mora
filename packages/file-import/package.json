@@ -1,6 +1,11 @@
 {
   "name": "@mora/file-import",
   "private": true,
+  "description": "Import of CSV, Excel and JSON files: options, type detection and errors.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

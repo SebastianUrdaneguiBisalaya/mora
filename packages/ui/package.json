@@ -1,6 +1,11 @@
 {
   "name": "@mora/ui",
   "private": true,
+  "description": "shadcn components and theme shared by Mora's apps.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "imports": {
     "#components/*": "./src/components/*.tsx",

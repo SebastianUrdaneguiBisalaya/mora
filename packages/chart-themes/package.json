@@ -1,6 +1,11 @@
 {
   "name": "@mora/chart-themes",
   "private": true,
+  "description": "Mora's visual tokens, presets and custom themes. Independent of Flint.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

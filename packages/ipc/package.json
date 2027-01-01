@@ -1,6 +1,11 @@
 {
   "name": "@mora/ipc",
   "private": true,
+  "description": "The only package that calls Tauri commands.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

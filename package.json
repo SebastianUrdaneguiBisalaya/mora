@@ -1,6 +1,11 @@
 {
   "name": "mora",
   "private": true,
+  "description": "Local-first desktop app to visualize and communicate data.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "workspaces": {
     "packages": [

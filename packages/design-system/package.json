@@ -1,6 +1,11 @@
 {
   "name": "@mora/design-system",
   "private": true,
+  "description": "Editorial composition: formats, text blocks, annotations and branding.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
