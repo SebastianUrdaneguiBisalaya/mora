@@ -19,7 +19,7 @@ apps/
   www/            # website
 packages/
   core/           # domain models; knows nothing about Flint, React or Tauri
-  file-import/    # CSV, Excel and JSON import
+  file-import/    # turns imported tables into datasets and recognizes places
   data-engine/    # queries, aggregations and transformations
   visualization/  # the only package that imports flint-chart
   chart-themes/   # Mora's visual tokens, presets and custom themes
@@ -32,6 +32,7 @@ packages/
   ui/             # shadcn components and theme
 crates/           # native work in Rust; no crate knows about Tauri
   storage/        # opens SQLite, applies migrations and runs statements
+  file-import/    # reads CSV, Excel and JSON, detects types and stores the rows
 ```
 
 ## Workflow

@@ -105,7 +105,46 @@ export const en = {
     clear: "Clear filters",
     back: "Back to projects",
   },
+  data: {
+    title: "Data",
+    add: "Add data",
+    chooseFile: "Choose file",
+    pasteTable: "Paste table",
+    fileTypes: "Tables",
+    empty: "Add a CSV, Excel or JSON file, or paste a table",
+    reading: "Reading the file",
+    rows_one: "{{rows}} row",
+    rows_other: "{{rows}} rows",
+    pasteTitle: "Paste table",
+    pasteDescription:
+      "Copy the cells in Excel or Google Sheets and paste them here",
+    pasteLabel: "Table",
+    pastedName: "Pasted table",
+    addTable: "Add table",
+    importing: "Importing {{name}}",
+    progress: "{{rows}} of {{total}} rows read",
+    added: "Data added",
+    addedDescription: "{{name}}, {{rows}}",
+    cancelled: "Import cancelled",
+    failed: "{{name}} was not imported",
+  },
   errors: {
+    import: {
+      tooLarge:
+        "The file is over 200 MB. Split it or remove what you do not need.",
+      tooManyRows:
+        "The table has over 1 million rows. Split it into smaller ones.",
+      tooManyColumns:
+        "The table has over 2,000 columns. Remove the ones you do not need.",
+      empty: "It has no data. Check that it has a table with at least one row.",
+      damaged:
+        "The file is damaged or its content does not match its type. Open it in its app and save it again.",
+      protected: "The file has a password. Save a copy without it.",
+      unsupported: "Mora reads CSV, Excel and JSON files.",
+      changed: "The file changed while it was read. Import it again.",
+      notRead:
+        "Mora could not read the file. Check that it is still there and that you can open it.",
+    },
     title: "Something went wrong",
     unknown: "Try again. If it keeps happening, restart Mora.",
     newerVersion:

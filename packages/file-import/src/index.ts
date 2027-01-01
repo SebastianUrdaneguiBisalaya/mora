@@ -1,1 +1,2 @@
-/** Import of CSV, Excel and JSON files: options, type detection and errors. */
+/** Turns imported tables into datasets. The files are read by the crate `file-import`. */
+export { type ImportSource, toDataset } from "./to-dataset";

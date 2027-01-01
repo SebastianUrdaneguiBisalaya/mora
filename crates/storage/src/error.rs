@@ -20,6 +20,9 @@ pub enum Error {
     /// A parameter or a result has a type JSON cannot carry.
     #[error("unsupported value: {0}")]
     UnsupportedValue(&'static str),
+    /// The name of a table of rows is not a UUID.
+    #[error("invalid identifier")]
+    InvalidId,
     /// The folder or the files of the database could not be used.
     #[error(transparent)]
     Io(#[from] std::io::Error),
@@ -37,6 +40,7 @@ impl Error {
             Self::NewerVersion { .. } => "newer-version",
             Self::BrokenReferences => "broken-references",
             Self::UnsupportedValue(_) => "unsupported-value",
+            Self::InvalidId => "invalid-id",
             Self::Io(_) => "io",
             Self::Sqlite(_) => "sqlite",
         }

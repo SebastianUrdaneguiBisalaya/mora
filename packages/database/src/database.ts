@@ -1,12 +1,18 @@
 import {
   type Brand,
-  type Dataset,
   type Id,
   type Piece,
   stored,
   type Theme,
+  utcNow,
 } from "@mora/core";
 
+import {
+  createDatasetRepository,
+  type DatasetRepository,
+  deleteUnused,
+  dropUnusedRows,
+} from "./datasets";
 import type { Driver, Statement } from "./driver";
 import { createImageRepository, type ImageRepository } from "./images";
 import { migrations } from "./migrations";
@@ -23,7 +29,7 @@ export interface PieceRepository extends Repository<Piece> {
 export interface Database {
   projects: ProjectRepository;
   pieces: PieceRepository;
-  datasets: Repository<Dataset>;
+  datasets: DatasetRepository;
   brands: Repository<Brand>;
   themes: Repository<Theme>;
   images: ImageRepository;
@@ -65,7 +71,8 @@ const touchProject = (pieceId: Id, now: string): Statement[] => [
 /** Opens the database, brings its schema up to date and returns its repositories. */
 export const openDatabase = async (driver: Driver): Promise<Database> => {
   await driver.open(migrations);
-  await driver.run(eraseDeleted);
+  await driver.run([deleteUnused(utcNow()), ...eraseDeleted]);
+  await dropUnusedRows(driver);
 
   const {
     listWhere: listPieces,
@@ -88,11 +95,7 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
       insert: insertPiece,
     }),
     pieces: { ...pieces, listByProject },
-    datasets: createRepository({
-      driver,
-      table: "datasets",
-      format: stored.dataset,
-    }),
+    datasets: createDatasetRepository(driver),
     brands: createRepository({ driver, table: "brands", format: stored.brand }),
     themes: createRepository({ driver, table: "themes", format: stored.theme }),
     images: createImageRepository(driver),

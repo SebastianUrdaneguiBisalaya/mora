@@ -1,7 +1,7 @@
 {
   "name": "@mora/file-import",
   "private": true,
-  "description": "Import of CSV, Excel and JSON files: options, type detection and errors.",
+  "description": "Turns imported tables into datasets and recognizes places.",
   "author": {
     "name": "Sebastian Marat Urdanegui Bisalaya",
     "url": "https://sebastianurdanegui.com"
@@ -12,5 +12,9 @@
   },
   "scripts": {
     "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@mora/core": "workspace:*",
+    "@mora/ipc": "workspace:*"
   }
 }

@@ -91,15 +91,18 @@ mod tests {
 
     /// Uses the real capabilities, so it fails if the window loses its permissions.
     #[test]
-    fn the_main_window_can_use_the_database() {
+    fn the_main_window_can_use_the_database_and_import() {
         let folder = TempDir::new().unwrap();
         let storage: SharedStorage = Arc::new(Storage::new(folder.path().join("mora.db")));
         let app = mock_builder()
             .manage(storage)
+            .manage(crate::file_import::Imports::default())
             .invoke_handler(tauri::generate_handler![
                 storage_open,
                 storage_run,
-                storage_size
+                storage_size,
+                crate::file_import::file_import_start,
+                crate::file_import::file_import_cancel
             ])
             .build(crate::context())
             .unwrap();
@@ -122,6 +125,27 @@ mod tests {
             invoke(&window, "storage_run", select),
             Ok(json!([[{ "a": 1 }]]))
         );
+        let request = json!({
+            "rowsId": "6f1c1a52-6f0e-4d0e-9d3c-2f8f6a3b1c11",
+            "origin": { "text": "n\n1\n" },
+            "sheet": null,
+            "dayFirst": true
+        });
+        let imported = invoke(
+            &window,
+            "file_import_start",
+            json!({ "request": request, "onProgress": "__CHANNEL__:0" }),
+        );
+        assert_eq!(
+            imported,
+            Ok(json!({
+                "columns": [{ "name": "n", "type": "number", "samples": [] }],
+                "rowCount": 1,
+                "file": null
+            }))
+        );
+        let nothing = invoke(&window, "file_import_cancel", json!({ "rowsId": "other" }));
+        assert_eq!(nothing, Ok(Value::Null));
         let size = invoke(&window, "storage_size", json!({})).unwrap();
         assert!(size.as_u64().unwrap() > 0);
     }

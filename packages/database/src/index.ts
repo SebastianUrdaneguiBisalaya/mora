@@ -1,5 +1,6 @@
 /** SQLite schema, migrations and repositories. */
 export * from "./database";
+export type { DatasetRepository } from "./datasets";
 export type { Driver, SqlRow, SqlValue, Statement } from "./driver";
 export type { ImageRepository, ImageWithContent, NewImage } from "./images";
 export type { ProfileRepository } from "./profile";

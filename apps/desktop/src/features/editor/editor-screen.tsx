@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, Navigate, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import { DataPanel } from "#features/data";
 import { projectQuery } from "#features/projects";
 import logo from "#shared/assets/logo.svg";
 
@@ -25,7 +26,10 @@ export function EditorScreen() {
         </Link>
         <h1 className="truncate text-sm font-medium">{project.name}</h1>
       </header>
-      <main className="flex-1 bg-workspace" />
+      <main className="flex min-h-0 flex-1">
+        <DataPanel projectId={project.id} />
+        <div className="flex-1 bg-workspace" />
+      </main>
     </>
   );
 }

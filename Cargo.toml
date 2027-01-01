@@ -8,13 +8,22 @@ edition = "2024"
 repository = "https://github.com/SebastianUrdaneguiBisalaya/mora"
 
 [workspace.dependencies]
+calamine = { version = "=0.41.0", features = ["chrono"] }
+chardetng = "=1.0.0"
+chrono = { version = "=0.4.46", default-features = false, features = ["std"] }
+csv = "=1.4.0"
+encoding_rs = "=0.8.44"
+encoding_rs_io = "=0.1.8"
+mora-file-import = { path = "crates/file-import" }
 mora-storage = { path = "crates/storage" }
 open = "=5.4.5"
 rusqlite = { version = "=0.44.0", features = ["bundled", "limits"] }
+rust_xlsxwriter = "=0.107.0"
 serde = { version = "=1.0.230", features = ["derive"] }
-serde_json = "=1.0.157"
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
 tauri = "=2.13.1"
 tauri-build = "=2.8.1"
+tauri-plugin-dialog = "=2.9.0"
 tauri-plugin-updater = "=2.14.1"
 tempfile = "=3.27.0"
 thiserror = "=2.0.24"

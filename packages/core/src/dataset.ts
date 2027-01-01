@@ -46,6 +46,8 @@ export const datasetSchema = z.object({
         new Set(columns.map(({ name }) => name)).size === columns.length,
       "Column names must be unique",
     ),
+  /** Names the table with its rows. Importing again creates another one. */
+  rowsId: idSchema,
   rowCount: z.number().int().nonnegative(),
   importedAt: utcDateSchema,
 });

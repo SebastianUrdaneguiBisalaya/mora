@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "catalog:",
+    "@tauri-apps/plugin-dialog": "catalog:",
     "zod": "catalog:"
   }
 }

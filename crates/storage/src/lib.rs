@@ -8,6 +8,7 @@
 #![warn(missing_docs)]
 
 mod error;
+mod rows;
 
 use std::{
     fs,
@@ -27,6 +28,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 pub use error::Error;
+pub use rusqlite::types::Value as Cell;
 
 /// Result of a storage operation.
 pub type Result<T> = std::result::Result<T, Error>;
