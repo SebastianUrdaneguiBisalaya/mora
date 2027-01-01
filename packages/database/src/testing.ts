@@ -16,6 +16,17 @@ const median = (values: readonly number[]): number | null => {
 const fold = (toKey: (text: string) => string) => (text: unknown) =>
   typeof text === "string" ? toKey(text) : null;
 
+const toLocalTime = (text: unknown, timeZone: unknown) => {
+  const instant =
+    typeof text === "string" && /^(.+T\d\d:\d\d:\d\d)(\.\d+)?Z$/.exec(text);
+  if (!instant) return typeof text === "string" ? text : null;
+  // Swedish writes dates as ISO 8601, but with a space.
+  const local = new Date(`${instant[1]}Z`).toLocaleString("sv-SE", {
+    timeZone: String(timeZone),
+  });
+  return local.replace(" ", "T") + (instant[2] ?? "");
+};
+
 /**
  * Driver for tests, on `bun:sqlite`. It has the same contract and SQL functions
  * as the Rust crate `storage`, which has its own tests.
@@ -31,6 +42,7 @@ export const createTestDriver = (sqlite: Sqlite): Driver => {
       ),
     ),
   );
+  sqlite.function("local_time", toLocalTime);
   sqlite.aggregate("median", {
     start: (): number[] => [],
     step: (values: number[], value: unknown) => {

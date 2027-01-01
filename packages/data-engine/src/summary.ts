@@ -52,9 +52,9 @@ const numberScale = (minimum: number, maximum: number): Scale => ({
   write: (measure) => measure,
 });
 
-/** Without a time zone a date is read as UTC and written back the same way. */
+/** Local time is read as if it were UTC and written back the same way. */
 const toMs = (date: string) =>
-  Date.parse(date.includes("T") && !date.endsWith("Z") ? `${date}Z` : date);
+  Date.parse(date.includes("T") ? `${date}Z` : date);
 
 const dateScale = (minimum: string, maximum: string): Scale => {
   const start = toMs(minimum);
@@ -70,10 +70,9 @@ const dateScale = (minimum: string, maximum: string): Scale => {
       write: (measure) => new Date(measure).toISOString().slice(0, 10),
     };
   }
-  const end = minimum.endsWith("Z") ? undefined : -1;
   return {
     ...numberScale(start, start + length),
-    write: (measure) => new Date(measure).toISOString().slice(0, end),
+    write: (measure) => new Date(measure).toISOString().slice(0, -1),
   };
 };
 

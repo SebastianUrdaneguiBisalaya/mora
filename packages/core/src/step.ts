@@ -4,7 +4,7 @@ import { aggregationSchema } from "./chart";
 
 const columnNameSchema = z.string().min(1);
 
-/** Value to compare with. Dates are ISO 8601 text, as they are in the rows. */
+/** Value to compare with. Dates are ISO 8601 text, in the time zone of the user and without `Z`. */
 const operandSchema = z.union([z.string().min(1), z.number()]);
 
 const filterBase = { kind: z.literal("filter"), column: columnNameSchema };

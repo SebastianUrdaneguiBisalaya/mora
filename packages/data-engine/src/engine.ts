@@ -38,12 +38,19 @@ export interface DataEngine {
   ) => Promise<ColumnSummary | null>;
 }
 
-/** Builds the engine on an open database. */
-export const createDataEngine = (driver: Driver): DataEngine => ({
-  columnsOf: (dataset, steps) => compile(dataset, steps).columns,
+/**
+ * Builds the engine on an open database. `timeZone` is the one of the profile:
+ * exact instants are filtered, grouped and returned as its local time, without
+ * `Z`. Show them as they are, without converting them again.
+ */
+export const createDataEngine = (
+  driver: Driver,
+  timeZone: string,
+): DataEngine => ({
+  columnsOf: (dataset, steps) => compile(dataset, steps, timeZone).columns,
 
   readRows: async (dataset, steps, request) => {
-    const { columns, ...query } = compile(dataset, steps);
+    const { columns, ...query } = compile(dataset, steps, timeZone);
     const names = columns.map((_, index) => `c${index}`);
     const { items, ...page } = await readPage(
       driver,
@@ -57,7 +64,7 @@ export const createDataEngine = (driver: Driver): DataEngine => ({
   },
 
   summarizeColumn: async (dataset, steps, name) => {
-    const query = compile(dataset, steps);
+    const query = compile(dataset, steps, timeZone);
     const position = query.columns.findIndex((column) => column.name === name);
     return position < 0 ? null : summarize(driver, query, position);
   },

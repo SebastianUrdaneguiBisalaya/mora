@@ -2,8 +2,10 @@
 
 use std::borrow::Cow;
 
+use chrono::NaiveDateTime;
+use chrono_tz::Tz;
 use rusqlite::{
-    Connection, Result,
+    Connection, Error, Result,
     functions::{Aggregate, Context, FunctionFlags},
 };
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
@@ -13,6 +15,8 @@ use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 /// - `median(number)`: aggregate that ignores empty values.
 /// - `comparable(text)`: without case or accents, to search.
 /// - `sort_key(text)`: the same, but with `ñ` between `n` and `o`.
+/// - `local_time(date, zone)`: an instant in UTC as the clock of a time zone
+///   shows it, without `Z`. Other texts do not change.
 pub fn register(connection: &Connection) -> Result<()> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
     connection.create_aggregate_function("median", 1, flags, Median)?;
@@ -22,7 +26,23 @@ pub fn register(connection: &Connection) -> Result<()> {
             Ok(text.map(|text| fold(&text, keeps_enye)))
         })?;
     }
-    Ok(())
+    connection.create_scalar_function("local_time", 2, flags, |context| {
+        // Rows share the zone, so its name is read only once per query.
+        let zone = context.get_or_create_aux(1, |zone| -> Result<Tz> {
+            zone.as_str()?
+                .parse()
+                .map_err(|error| Error::UserFunctionError(Box::new(error)))
+        })?;
+        let text = context.get::<Option<String>>(0)?;
+        Ok(text.map(|text| to_local(&text, *zone).unwrap_or(text)))
+    })
+}
+
+fn to_local(text: &str, zone: Tz) -> Option<String> {
+    let instant = text.strip_suffix('Z')?;
+    let instant = NaiveDateTime::parse_from_str(instant, "%Y-%m-%dT%H:%M:%S%.f").ok()?;
+    let local = instant.and_utc().with_timezone(&zone).naive_local();
+    Some(local.format("%Y-%m-%dT%H:%M:%S%.f").to_string())
 }
 
 fn fold(text: &str, keeps_enye: bool) -> String {
@@ -111,6 +131,24 @@ mod tests {
         assert_eq!(empty, None);
         // The same letter in its other Unicode form.
         assert_eq!(fold("n\u{303}", true), fold("ñ", true));
+    }
+
+    #[test]
+    fn instants_become_local_time() {
+        let local = |text: &str, zone: &str| -> Result<Option<String>> {
+            connection().query_row("SELECT local_time(?, ?)", [text, zone], |row| row.get(0))
+        };
+        let lima = |text| local(text, "America/Lima").unwrap().unwrap();
+        assert_eq!(lima("2026-02-01T01:00:00Z"), "2026-01-31T20:00:00");
+        assert_eq!(lima("2026-02-01T01:00:00.500Z"), "2026-01-31T20:00:00.500");
+        for unchanged in ["2026-02-01", "2026-02-01T01:00:00", "Z"] {
+            assert_eq!(lima(unchanged), unchanged);
+        }
+        // Daylight saving changes the difference with UTC.
+        let madrid = |text| local(text, "Europe/Madrid").unwrap().unwrap();
+        assert_eq!(madrid("2026-01-01T12:00:00Z"), "2026-01-01T13:00:00");
+        assert_eq!(madrid("2026-07-01T12:00:00Z"), "2026-07-01T14:00:00");
+        assert!(local("2026-02-01T01:00:00Z", "Nowhere").is_err());
     }
 
     #[test]

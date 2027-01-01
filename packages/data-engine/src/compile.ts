@@ -136,8 +136,8 @@ const compileAggregate = (
 };
 
 /**
- * A month or a year is its first day, so it is still a date. The text is cut and
- * not converted: an instant belongs to the month it has in UTC, as it is stored.
+ * A month or a year is its first day, so it is still a date. Instants are
+ * already in the time zone of the user, so cutting the text is enough.
  */
 const compileKey = (
   { column, unit }: GroupKey,
@@ -198,15 +198,28 @@ const rowsTable = ({ rowsId }: Dataset) =>
  * Translates steps to a single query, where each one reads the previous one.
  * Values are always parameters, and columns go by position, never by name.
  *
+ * Exact instants are stored in UTC. Here they become the time in `timeZone`, so a
+ * sale at 20:00 in Lima belongs to that day and not to the next one.
+ *
  * Throws a `StepError` if a step does not fit the columns it receives.
  */
-export const compile = (dataset: Dataset, steps: readonly Step[]): Query => {
+export const compile = (
+  dataset: Dataset,
+  steps: readonly Step[],
+  timeZone: string,
+): Query => {
   let { columns } = dataset;
-  const names = columns.map((_, index) => `c${index}`);
-  const tables = [
-    `SELECT rowid AS position, ${names.join(", ")} FROM ${rowsTable(dataset)}`,
-  ];
   const params: SqlValue[] = [];
+  const cells = columns.map(({ type }, index) => {
+    const name = `c${index}`;
+    if (type !== "date") return name;
+    params.push(timeZone);
+    // Most dates have no time zone, and calling a function for each is slow.
+    return `CASE WHEN ${name} GLOB '*Z' THEN local_time(${name}, ?) ELSE ${name} END AS ${name}`;
+  });
+  const tables = [
+    `SELECT rowid AS position, ${cells.join(", ")} FROM ${rowsTable(dataset)}`,
+  ];
   let order: string[] = [];
 
   for (const [index, step] of steps.entries()) {

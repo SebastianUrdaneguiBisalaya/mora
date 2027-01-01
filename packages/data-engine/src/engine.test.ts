@@ -17,7 +17,7 @@ let engine: DataEngine;
 
 beforeEach(() => {
   sqlite = new Sqlite(":memory:", { strict: true });
-  engine = createDataEngine(createTestDriver(sqlite));
+  engine = createDataEngine(createTestDriver(sqlite), "America/Lima");
 });
 
 /** Stores a table as the Rust crate does when it imports a file. */
@@ -260,7 +260,7 @@ describe("group", () => {
       [
         ["2025-12-31", 1],
         ["2026-01-01T00:00:00", 2],
-        ["2026-01-31T23:59:59.500Z", 4],
+        ["2026-02-01T01:00:00.500Z", 4],
         [null, 8],
         ["2026-02-01", 16],
       ],
@@ -387,6 +387,30 @@ describe("steps together", () => {
         aggregates: [{ name: "Sum", column: "City", aggregation: "sum" }],
       }),
     ).toEqual(["wrong-type", "City", 1]);
+  });
+});
+
+test("instants are analyzed in the time zone of the user", async () => {
+  const dataset = createDataset(
+    [{ name: "At", type: "date" }],
+    // In Lima: January 31 at 20:00, and February 1 at 00:00.
+    [["2026-02-01T01:00:00Z"], ["2026-02-01T05:00:00Z"]],
+  );
+  expect(await run(dataset, [])).toEqual([
+    ["2026-01-31T20:00:00"],
+    ["2026-02-01T00:00:00"],
+  ]);
+  const day: Step = {
+    kind: "filter",
+    column: "At",
+    operator: "is",
+    values: ["2026-01-31"],
+  };
+  expect(await run(dataset, [day])).toEqual([["2026-01-31T20:00:00"]]);
+  expect(await engine.summarizeColumn(dataset, [day], "At")).toMatchObject({
+    rowCount: 1,
+    minimum: "2026-01-31T20:00:00",
+    median: "2026-01-31T20:00:00",
   });
 });
 
