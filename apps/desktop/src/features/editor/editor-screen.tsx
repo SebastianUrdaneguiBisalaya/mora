@@ -6,6 +6,7 @@ import {
   useParams,
   useSearch,
 } from "@tanstack/react-router";
+import { Redo2Icon, Undo2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -19,26 +20,33 @@ import {
 import { projectQuery } from "#features/projects";
 import logo from "#shared/assets/logo.svg";
 import type { Project } from "@mora/core";
+import { Button } from "@mora/ui/components/button";
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@mora/ui/components/resizable";
 
+import { Canvas } from "./canvas";
 import type { EditorSearch } from "./editor-search";
 import { EmptyCanvas } from "./empty-canvas";
-import { Toolbar } from "./toolbar";
+import { Hint } from "./hint";
+import { useEditor } from "./use-editor";
 
 /** An open project. */
 export function EditorScreen() {
-  const { t } = useTranslation();
   const { projectId } = useParams({ from: "/projects/$projectId" });
   const { data: project } = useSuspenseQuery(projectQuery(projectId));
   // It was deleted, or the address is from another computer.
   if (!project) return <Navigate to="/projects" replace />;
+  return <ProjectEditor key={project.id} project={project} />;
+}
+function ProjectEditor({ project }: { project: Project }) {
+  const { t } = useTranslation();
+  const editor = useEditor(project.id);
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center gap-4 border-b px-4">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
         <Link
           to="/projects"
           aria-label={t("projects.back")}
@@ -48,14 +56,45 @@ export function EditorScreen() {
           <img src={logo} alt="" className="size-6" draggable={false} />
         </Link>
         <h1 className="truncate text-sm font-medium">{project.name}</h1>
+        <output className="mr-auto text-[13px] text-muted-foreground">
+          {t(`editor.${editor.state}`)}
+        </output>
+        <Hint label={t("common.undo")} hotkey="mod+z">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("common.undo")}
+            disabled={!editor.history.canUndo}
+            onClick={editor.undo}
+          >
+            <Undo2Icon />
+          </Button>
+        </Hint>
+        <Hint label={t("editor.redo")} hotkey="mod+shift+z">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("editor.redo")}
+            disabled={!editor.history.canRedo}
+            onClick={editor.redo}
+          >
+            <Redo2Icon />
+          </Button>
+        </Hint>
       </header>
-      <Workspace key={project.id} project={project} />
+      <Workspace project={project} editor={editor} />
     </>
   );
 }
 
 /** The canvas, with the panel on its left or the table under it. */
-function Workspace({ project }: { project: Project }) {
+function Workspace({
+  project,
+  editor,
+}: {
+  project: Project;
+  editor: ReturnType<typeof useEditor>;
+}) {
   const search = useSearch({ from: "/projects/$projectId" });
   const navigate = useNavigate({ from: "/projects/$projectId" });
   const show = (next: EditorSearch) =>
@@ -101,13 +140,19 @@ function Workspace({ project }: { project: Project }) {
       <ResizablePanelGroup orientation="vertical" className="min-w-0 flex-1">
         <ResizablePanel id="canvas" minSize={120}>
           <div className="relative h-full overflow-hidden bg-workspace">
-            {isEmpty && <EmptyCanvas />}
-            <Toolbar
+            {isEmpty && !editor.pieces.length && <EmptyCanvas />}
+            <Canvas
+              editor={editor}
+              project={project}
+              datasets={datasets}
+              dataset={selected}
+              onOpenData={(dataset) => show({ data: "table", dataset })}
               isDataOpen={isPanelOpen || docked !== undefined}
               onDataToggle={() => {
                 const canOpenTable = selected && docked === undefined;
-                if (canOpenTable) show({ data: "table" });
-                else if (isPanelOpen || docked) show({ data: "hidden" });
+                if (canOpenTable) show({ data: "table", dataset: selected.id });
+                else if (isPanelOpen || docked)
+                  show({ data: "hidden", dataset: selected?.id });
                 else show({});
               }}
             />

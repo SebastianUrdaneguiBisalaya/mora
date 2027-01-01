@@ -1,0 +1,206 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { createStore, useStore } from "zustand";
+
+import { projectsKey } from "#features/projects";
+import { getDatabase } from "#lib/database";
+import { useDataMutation } from "#shared/hooks/use-data-mutation";
+import type { Piece } from "@mora/core";
+import type { Database, Draft } from "@mora/database";
+import {
+  type Command,
+  createHistory,
+  insertElement,
+  nextFrame,
+} from "@mora/design-system";
+
+import { readCanvasImage } from "./image-import";
+
+type View = {
+  selection: string | null;
+  tool: "select" | "text" | "format" | "image" | "shape" | "chart";
+  zoom: number;
+};
+type Edit = (
+  db: Database,
+) => Promise<{ command: Command; selection: string | null }>;
+type Action =
+  | {
+      write: Edit;
+      message: "created" | "deleted" | "updated" | "duplicated" | null;
+    }
+  | "undo"
+  | "redo";
+
+const remove = (db: Database, id: string) => async () => {
+  await db.pieces.delete(id);
+  return null;
+};
+const restore = (db: Database, id: string) => async () => {
+  await db.pieces.restore(id);
+  return id;
+};
+const add =
+  (draft: Draft<Piece>): Edit =>
+  async (db) => {
+    const { id } = await db.pieces.create(draft);
+    return {
+      selection: id,
+      command: { undo: remove(db, id), redo: restore(db, id) },
+    };
+  };
+const update =
+  (id: string, change: (piece: Piece) => Piece): Edit =>
+  async (db) => {
+    const previous = await db.pieces.get(id);
+    if (!previous) throw new Error("Missing piece");
+    const save =
+      ({ frame, format, content }: Piece) =>
+      async () => {
+        await db.pieces.update(id, { frame, format, content });
+        return id;
+      };
+    const command = { undo: save(previous), redo: save(change(previous)) };
+    return { selection: await command.redo(), command };
+  };
+
+/** Each mounted project owns a view and a serialized journal of successful writes. */
+export function useEditor(projectId: string) {
+  const { t } = useTranslation();
+  const [store] = useState(() =>
+    createStore<View>(() => ({ selection: null, tool: "select", zoom: 1 })),
+  );
+  const view = useStore(store);
+  const [history] = useState(createHistory);
+  const key = ["pieces", projectId];
+  const { data: pieces } = useSuspenseQuery({
+    queryKey: key,
+    queryFn: async () => (await getDatabase()).pieces.listByProject(projectId),
+  });
+  const single = pieces.length === 1 && pieces[0]?.content.kind === "chart";
+  const selected = single
+    ? pieces[0]
+    : pieces.find((p) => p.id === view.selection);
+  const mutation = useDataMutation({
+    scope: "pieces-" + projectId,
+    invalidates: [key, projectsKey],
+    mutationFn: async (action: Action) => {
+      if (typeof action === "string") return history[action]();
+      const { selection, command } = await action.write(await getDatabase());
+      history.record(command);
+      return selection;
+    },
+    result: (selection, action) => {
+      if (selection !== undefined)
+        store.setState({ selection, tool: "select" });
+      return typeof action === "string" || !action.message
+        ? null
+        : { title: t(`editor.${action.message}`) };
+    },
+  });
+  const run = (
+    write: Edit,
+    message: Exclude<Action, string>["message"] = "updated",
+  ) => mutation.mutate({ write, message });
+  function append(
+    item: Parameters<typeof insertElement>[1],
+    piece = selected,
+  ): Edit {
+    if (piece?.content.kind === "composition")
+      return update(piece.id, (current) => ({
+        ...current,
+        content: insertElement(current, item),
+      }));
+    return add({
+      projectId,
+      format: { kind: "x" },
+      frame: nextFrame(pieces),
+      content: insertElement(undefined, item),
+    });
+  }
+  return {
+    pieces,
+    single,
+    selected,
+    view,
+    setView: store.setState,
+    history,
+    state: mutation.isPending
+      ? ("saving" as const)
+      : mutation.isError
+        ? ("unsaved" as const)
+        : ("saved" as const),
+    undo: () => mutation.mutate("undo"),
+    redo: () => mutation.mutate("redo"),
+    change: (piece: Piece, change: (current: Piece) => Piece, quiet = false) =>
+      run(update(piece.id, change), quiet ? null : "updated"),
+    duplicate: () => {
+      if (selected)
+        run(
+          add({
+            projectId,
+            format: selected.format,
+            content: selected.content,
+            frame: nextFrame(pieces, selected),
+          }),
+          "duplicated",
+        );
+    },
+    deletePiece: () => {
+      if (selected)
+        run(async (db) => {
+          const command = {
+            undo: restore(db, selected.id),
+            redo: remove(db, selected.id),
+          };
+          return { selection: await command.redo(), command };
+        }, "deleted");
+    },
+    create: (content: Piece["content"]) =>
+      run(
+        add({
+          projectId,
+          format: { kind: "x" },
+          frame: nextFrame(pieces),
+          content,
+        }),
+        "created",
+      ),
+    append: (item: Parameters<typeof insertElement>[1]) =>
+      run(append(item), "created"),
+    image: (file: File) =>
+      run(async (db) => {
+        const image = await db.images.create(
+          await readCanvasImage(file, t("data.importing", { name: file.name })),
+        );
+        try {
+          const edit = await append({
+            kind: "image",
+            imageId: image.id,
+            alternativeText: file.name,
+          })(db);
+          return {
+            ...edit,
+            command: {
+              undo: async () => {
+                const id = await edit.command.undo();
+                await db.images.delete(image.id);
+                return id;
+              },
+              redo: async () => {
+                await db.images.restore(image.id);
+                return edit.command.redo();
+              },
+            },
+          };
+        } catch (error) {
+          await db.images.delete(image.id);
+          throw error;
+        }
+      }, "created"),
+  };
+}
+
+/** Shared actions for the header, tools and canvas. */
+export type Editor = ReturnType<typeof useEditor>;

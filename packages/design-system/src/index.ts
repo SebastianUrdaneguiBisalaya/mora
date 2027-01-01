@@ -9,3 +9,13 @@ export {
 export { type Layout, layoutOf } from "./formats";
 export { findMark, type PlacedNote } from "./notes";
 export { arrangeReport, type ReportContent } from "./report";
+export { createHistory, type Command } from "./history";
+export {
+  alternatives,
+  firstChart,
+  reformat,
+  resized,
+  insertElement,
+  nextFrame,
+  pieceBounds,
+} from "./pieces";

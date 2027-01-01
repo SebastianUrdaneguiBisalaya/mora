@@ -171,6 +171,17 @@ describe("repositories", () => {
     ).toHaveLength(3);
   });
 
+  test("clearing the last preview does not edit the project", async () => {
+    const project = await db.projects.create(draftProject("Preview"));
+    await db.projects.saveThumbnail(project.id, "<svg/>");
+    await tick();
+    await db.projects.saveThumbnail(project.id, null);
+    expect((await db.projects.list()).items[0]).toMatchObject({
+      thumbnail: null,
+      project,
+    });
+  });
+
   test("duplicating copies the pieces and the thumbnail", async () => {
     const original = await db.projects.create(draftProject("Sales"));
     await db.pieces.create(draftPiece(original.id));
