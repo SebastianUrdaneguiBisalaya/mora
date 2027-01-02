@@ -221,6 +221,8 @@ export const es: typeof en = {
       "Guarda tu logo, colores, tipografías y fuente para cada proyecto",
   },
   editor: {
+    name: "Nombre de la pieza",
+    rename: "Cambia su nombre",
     select: "Seleccionar",
     chart: "Gráfico",
     text: "Texto",

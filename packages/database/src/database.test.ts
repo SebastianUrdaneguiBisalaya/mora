@@ -33,6 +33,7 @@ const listProjects = async () =>
 
 const draftPiece = (projectId: string): Draft<Piece> => ({
   projectId,
+  name: "Report 1",
   format: { kind: "a4" },
   frame: { x: 0, y: 0, width: 794, height: 1123 },
   content: { kind: "composition", elements: [] },

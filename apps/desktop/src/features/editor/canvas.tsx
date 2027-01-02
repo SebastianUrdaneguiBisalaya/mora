@@ -11,6 +11,7 @@ import {
   useReactFlow,
   useViewportStore,
 } from "@xyflow/react";
+import { cn } from "cn";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import {
   type CSSProperties,
@@ -30,6 +31,8 @@ import { ButtonGroup } from "@mora/ui/components/button-group";
 import { Input } from "@mora/ui/components/input";
 
 import { Hint } from "./hint";
+import { PieceName } from "./piece-name";
+import { nameOf } from "./piece-names";
 import { PieceTools, TextEditor, useFormatLabel } from "./piece-tools";
 import { shortcut, Toolbar } from "./toolbar";
 import type { Editor } from "./use-editor";
@@ -52,23 +55,27 @@ type Sheet = Node<
   {
     url?: string;
     message?: string;
-    label: string;
+    name: string;
+    /** Its format and size. */
+    format: string;
     custom: boolean;
     single: boolean;
     tools?: ReactNode;
     add: () => void;
+    select: () => void;
+    rename: (name: string) => void;
   },
   "sheet"
 >;
 
-function SheetNode({ data, selected }: NodeProps<Sheet>) {
+function SheetNode({ data, selected, width }: NodeProps<Sheet>) {
   const { t } = useTranslation();
   return (
     <>
       {data.url && (
         <img
           src={data.url}
-          alt={data.label}
+          alt={data.name}
           draggable={false}
           className="pointer-events-none size-full object-fill"
         />
@@ -86,6 +93,26 @@ function SheetNode({ data, selected }: NodeProps<Sheet>) {
         minHeight={36}
         keepAspectRatio={!data.custom}
       />
+      <NodeToolbar
+        isVisible
+        align="start"
+        offset={6}
+        className={cn(
+          "flex items-center gap-2 text-xs",
+          selected ? "text-brand" : "text-muted-foreground",
+        )}
+        // Long names must not cover the piece next to this one.
+        style={{ maxWidth: `max(12rem, calc(${width}px * var(--zoom)))` }}
+        onClick={data.select}
+      >
+        <PieceName
+          name={data.name}
+          isDoubleClick
+          onRename={data.rename}
+          className="text-xs font-medium hover:text-inherit"
+        />
+        <span className="shrink-0">{data.format}</span>
+      </NodeToolbar>
       {data.single ? (
         <NodeToolbar isVisible position={Position.Bottom} offset={24}>
           <Button
@@ -98,25 +125,11 @@ function SheetNode({ data, selected }: NodeProps<Sheet>) {
           </Button>
         </NodeToolbar>
       ) : (
-        <>
-          <NodeToolbar
-            isVisible
-            align="start"
-            offset={6}
-            className={
-              selected
-                ? "text-xs font-medium text-brand"
-                : "text-xs font-medium text-muted-foreground"
-            }
-          >
-            {data.label}
+        selected && (
+          <NodeToolbar isVisible offset={30}>
+            {data.tools}
           </NodeToolbar>
-          {selected && (
-            <NodeToolbar isVisible offset={30}>
-              {data.tools}
-            </NodeToolbar>
-          )}
-        </>
+        )
       )}
     </>
   );
@@ -279,7 +292,8 @@ export function Canvas({
   );
   const nodes: Sheet[] = pieces.map((piece, index) => {
     const frame = frameFor(piece);
-    const label = describe(piece.format).label;
+    const name = nameOf(piece, t);
+    const format = describe(piece.format).label;
     const active = piece === selected;
     return {
       id: piece.id,
@@ -288,16 +302,19 @@ export function Canvas({
       width: frame.width,
       height: frame.height,
       selected: active,
-      ariaLabel: label,
+      ariaLabel: `${name}, ${format}`,
       className: "bg-paper",
       data: {
         url: drawings[index]?.url,
         message: drawings[index]?.message,
         single,
-        label,
+        name,
+        format,
         custom: piece.format.kind === "custom",
         tools: active ? tools : null,
         add: editor.duplicate,
+        select: () => setView({ selection: piece.id, tool: "select" }),
+        rename: (next) => editor.rename(piece, next),
       },
     };
   });

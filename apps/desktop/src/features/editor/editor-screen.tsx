@@ -280,6 +280,7 @@ function Workspace({
           projectId={project.id}
           pieces={editor.pieces}
           previews={previews}
+          onRename={editor.rename}
           onClose={() => open({ export: undefined })}
         />
       )}

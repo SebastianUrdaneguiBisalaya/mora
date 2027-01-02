@@ -218,6 +218,8 @@ export const en = {
       "Keep your logo, colors, typefaces and source text ready for every project",
   },
   editor: {
+    name: "Name of the piece",
+    rename: "Changes its name",
     select: "Select",
     chart: "Chart",
     text: "Text",

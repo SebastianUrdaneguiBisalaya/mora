@@ -6,6 +6,7 @@ import {
   colorSchema,
   frameSchema,
   idSchema,
+  nameSchema,
   sizeSchema,
   utcDateSchema,
 } from "./primitives";
@@ -73,6 +74,8 @@ export type CompositionContent = z.infer<typeof compositionContentSchema>;
 export const pieceSchema = z.object({
   id: idSchema,
   projectId: idSchema,
+  /** `null` in those that had none when names were added: their title is used. */
+  name: nameSchema.nullable(),
   format: formatSchema,
   frame: frameSchema,
   content: z.discriminatedUnion("kind", [
