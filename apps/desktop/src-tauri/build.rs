@@ -6,6 +6,7 @@ fn main() {
     // Commands listed here are denied unless a capability allows them.
     let manifest = AppManifest::new().commands(&[
         "agent_server_start",
+        "agent_server_check_port",
         "agent_server_stop",
         "agent_server_answer",
         "agent_server_renew_token",

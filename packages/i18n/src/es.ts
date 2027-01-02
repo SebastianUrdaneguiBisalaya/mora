@@ -156,8 +156,19 @@ Después comprueba la conexión listando mis proyectos. Si necesitas reiniciarte
     renewDescription:
       "Los agentes que conectaste dejarán de funcionar hasta que les des la nueva.",
     renewed: "Clave de acceso regenerada",
+    port: "Puerto",
+    changePort: "Cambiar puerto",
+    changePortDescription:
+      "Los agentes recuerdan la dirección, así que tendrás que conectarlos otra vez con la nueva.",
+    connectTitle: "Permitir que se conecten agentes",
+    connectDescription:
+      "Mora abrirá este puerto en este equipo, y solo mientras la app esté abierta. Otros equipos no pueden acceder a él.",
+    connect: "Permitir",
+    portInvalid: "Escribe un número del 1024 al 65535",
+    portTaken: "Otro programa usa el puerto {{port}}",
+    usePort: "Usar {{port}}",
     portInUse:
-      "Otro programa usa la dirección de Mora, así que los agentes no pueden conectarse. Ciérralo e inténtalo otra vez.",
+      "Otro programa usa el puerto de Mora, así que los agentes no pueden conectarse. Ciérralo e inténtalo otra vez, o cambia el puerto.",
     notStarted:
       "Los agentes no pueden conectarse. Inténtalo otra vez o reinicia Mora.",
     permissions: "Permisos",

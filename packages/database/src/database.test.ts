@@ -612,18 +612,19 @@ const ago = (hours: number) =>
   new Date(Date.now() - hours * 3_600_000).toISOString();
 
 describe("agents", () => {
-  test("permissions start with the default ones, without deleting", async () => {
-    expect(await db.agents.getPermissions()).toEqual({
-      connect: true,
+  test("starts closed, and without letting them delete", async () => {
+    expect(await db.agents.getSettings()).toEqual({
+      connect: false,
+      port: 4317,
       readFiles: true,
       edit: true,
       export: true,
       delete: false,
     });
-    await db.agents.updatePermissions({ delete: true });
-    await db.agents.updatePermissions({ export: false });
-    expect(await db.agents.getPermissions()).toMatchObject({
-      connect: true,
+    await db.agents.updateSettings({ delete: true });
+    await db.agents.updateSettings({ export: false, port: 5000 });
+    expect(await db.agents.getSettings()).toMatchObject({
+      port: 5000,
       export: false,
       delete: true,
     });

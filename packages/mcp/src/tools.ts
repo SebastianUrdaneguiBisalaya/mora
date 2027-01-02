@@ -1,7 +1,7 @@
 import type { z } from "zod";
 
 import {
-  type AgentPermissions,
+  type AgentPermission,
   type Column,
   type Dataset,
   type Id,
@@ -22,7 +22,7 @@ import type { AgentHost } from "./host";
 import { inputs } from "./inputs";
 
 /** A permission that a tool needs, besides the one to connect. */
-type Permission = Exclude<keyof AgentPermissions, "connect">;
+type Permission = Exclude<AgentPermission, "connect">;
 
 /** An operation that agents can ask for. */
 export interface Tool {

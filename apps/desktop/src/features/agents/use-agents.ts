@@ -4,31 +4,31 @@ import { useTranslation } from "react-i18next";
 import { getDatabase } from "#lib/database";
 import { usePreferences } from "#providers/preferences-provider";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
-import { type AgentPermissions, nextOffset } from "@mora/core";
+import { type AgentSettings, nextOffset } from "@mora/core";
 
 import { renewKey } from "./server-store";
 
-const permissionsKey = ["agents", "permissions"] as const;
+const settingsKey = ["agents", "settings"] as const;
 /** Every query about what agents did starts with it. */
 export const activityKey = ["agents", "activity"] as const;
 
-/** What the user lets their agents do. */
-export const useAgentPermissions = () =>
+/** What the user lets their agents do, and where they connect. */
+export const useAgentSettings = () =>
   useQuery({
-    queryKey: permissionsKey,
-    queryFn: async () => (await getDatabase()).agents.getPermissions(),
+    queryKey: settingsKey,
+    queryFn: async () => (await getDatabase()).agents.getSettings(),
   });
 
-/** Turns permissions on or off. */
-export const useUpdatePermissions = () => {
+/** Changes the permissions or the port. */
+export const useUpdateAgentSettings = () => {
   const { t } = useTranslation();
   return useDataMutation({
-    mutationFn: async (changes: Partial<AgentPermissions>) =>
-      (await getDatabase()).agents.updatePermissions(changes),
-    invalidates: [permissionsKey],
+    mutationFn: async (changes: Partial<AgentSettings>) =>
+      (await getDatabase()).agents.updateSettings(changes),
+    invalidates: [settingsKey],
     result: () => ({ title: t("settings.saved") }),
     // Each change starts from the stored ones, so they must not overlap.
-    scope: "agent-permissions",
+    scope: "agent-settings",
   });
 };
 

@@ -20,11 +20,11 @@ struct Setup {
 /// A server whose interface answers every message with its own body.
 async fn start() -> Setup {
     let folder = TempDir::new().unwrap();
-    let server = Arc::new(AgentServer::new(folder.path().join("agent-key"), 0));
+    let server = Arc::new(AgentServer::new(folder.path().join("agent-key")));
     let seen = Arc::new(Mutex::new(Vec::new()));
     let (sender, mut receiver) = mpsc::unbounded_channel::<Message>();
     let connection = server
-        .start(Box::new(move |message| sender.send(message).is_ok()))
+        .start(0, Box::new(move |message| sender.send(message).is_ok()))
         .await
         .unwrap();
     tokio::spawn({
@@ -177,12 +177,12 @@ async fn keeps_the_key_between_starts_in_a_private_file() {
         assert_eq!(mode & 0o777, 0o600);
     }
     setup.server.stop().await;
-    let again = setup.server.start(Box::new(|_| false)).await.unwrap();
+    let again = setup.server.start(0, Box::new(|_| false)).await.unwrap();
     assert_eq!(again.token, setup.connection.token);
 
     setup.server.stop().await;
     std::fs::write(&path, "damaged").unwrap();
-    let repaired = setup.server.start(Box::new(|_| false)).await.unwrap();
+    let repaired = setup.server.start(0, Box::new(|_| false)).await.unwrap();
     assert_ne!(repaired.token, "damaged");
 }
 
@@ -204,8 +204,8 @@ async fn stops_listening() {
 async fn says_when_the_port_is_taken() {
     let setup = start().await;
     let (_, port) = setup.host().split_once(':').map(own).unwrap();
-    let other = AgentServer::new(setup.folder.path().join("other"), port);
-    let result = other.start(Box::new(|_| false)).await;
+    let other = AgentServer::new(setup.folder.path().join("other"));
+    let result = other.start(port, Box::new(|_| false)).await;
     assert!(matches!(result, Err(Error::PortInUse)));
 }
 
@@ -216,9 +216,43 @@ fn own((host, port): (&str, &str)) -> (String, u16) {
 #[tokio::test]
 async fn answers_even_if_the_interface_is_not_there() {
     let setup = start().await;
-    setup.server.start(Box::new(|_| false)).await.unwrap();
+    setup.server.start(0, Box::new(|_| false)).await.unwrap();
     let host = setup.host();
     let key = format!("Bearer {}", setup.connection.token);
     let headers = [("Host", host.as_str()), ("Authorization", key.as_str())];
     assert_eq!(setup.status(&headers).await, 503);
+}
+
+#[tokio::test]
+async fn sees_a_program_that_has_the_port_for_every_address() {
+    let taken = tokio::net::TcpListener::bind("0.0.0.0:0").await.unwrap();
+    let port = taken.local_addr().unwrap().port();
+    let folder = TempDir::new().unwrap();
+    let server = AgentServer::new(folder.path().join("agent-key"));
+    let check = server.check_port(port).await;
+    assert!(!check.is_free);
+    assert!(check.suggestion.is_none_or(|next| next > port));
+    let result = server.start(port, Box::new(|_| false)).await;
+    assert!(matches!(result, Err(Error::PortInUse)));
+    drop(taken);
+    assert!(server.check_port(port).await.is_free);
+}
+
+#[tokio::test]
+async fn moves_to_another_port_and_keeps_the_key() {
+    let setup = start().await;
+    let old = setup.host();
+    let own_port = old.split_once(':').map(own).unwrap().1;
+    assert!(setup.server.check_port(own_port).await.is_free);
+
+    let taken = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = taken.local_addr().unwrap().port();
+    let failed = setup.server.start(port, Box::new(|_| false)).await;
+    assert!(matches!(failed, Err(Error::PortInUse)));
+    assert!(TcpStream::connect(&old).await.is_ok());
+
+    drop(taken);
+    let moved = setup.server.start(port, Box::new(|_| false)).await.unwrap();
+    assert_eq!(moved.url, format!("http://127.0.0.1:{port}/mcp"));
+    assert_eq!(moved.token, setup.connection.token);
 }

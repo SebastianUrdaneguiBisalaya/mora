@@ -2,7 +2,7 @@ import { createStore } from "zustand";
 
 import { type AgentConnection, agentServer, IpcError } from "@mora/ipc";
 
-type AnswerAgent = Parameters<typeof agentServer.start>[0];
+type AnswerAgent = Parameters<typeof agentServer.start>[1];
 
 /** Whether agents can connect now. It is not in the database: it ends with the app. */
 type ServerState =
@@ -33,10 +33,10 @@ const inOrder = (work: () => Promise<ServerState>) => {
     .then(setServer);
 };
 
-export const startServer = (answer: AnswerAgent) =>
+export const startServer = (port: number, answer: AnswerAgent) =>
   inOrder(async () => ({
     status: "on",
-    connection: await agentServer.start(answer),
+    connection: await agentServer.start(port, answer),
   }));
 
 export const stopServer = () =>

@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "allow-agent-server-start",
+    "allow-agent-server-check-port",
     "allow-agent-server-stop",
     "allow-agent-server-answer",
     "allow-agent-server-renew-token",

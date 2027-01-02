@@ -3,8 +3,8 @@ import {
   type AgentActivityRecord,
   agentActivityRecordSchema,
   agentActivitySchema,
-  type AgentPermissions,
-  defaultAgentPermissions,
+  type AgentSettings,
+  defaultAgentSettings,
   type Page,
   type PageRequest,
   stored,
@@ -21,10 +21,8 @@ const DAY = 86_400_000;
 /** What agents may do, and what they did. */
 export interface AgentRepository {
   /** The ones by default until the user changes one. */
-  getPermissions: () => Promise<AgentPermissions>;
-  updatePermissions: (
-    changes: Partial<AgentPermissions>,
-  ) => Promise<AgentPermissions>;
+  getSettings: () => Promise<AgentSettings>;
+  updateSettings: (changes: Partial<AgentSettings>) => Promise<AgentSettings>;
   /** Notes something an agent did, and forgets what is too old to be shown. */
   record: (activity: AgentActivity) => Promise<void>;
   /** What they did today in a time zone, the last first. */
@@ -36,28 +34,28 @@ export interface AgentRepository {
 
 /** Builds the repository of the agents. */
 export const createAgentRepository = (driver: Driver): AgentRepository => {
-  const getPermissions = async () => {
+  const getSettings = async () => {
     const [rows] = await driver.run([
       { sql: "SELECT data FROM agent_permissions" },
     ]);
     const [data] = dataOf(rows);
     return data === undefined
-      ? defaultAgentPermissions
-      : stored.agentPermissions.parse(data);
+      ? defaultAgentSettings
+      : stored.agentSettings.parse(data);
   };
 
   return {
-    getPermissions,
+    getSettings,
 
-    updatePermissions: async (changes) => {
-      const permissions = { ...(await getPermissions()), ...changes };
+    updateSettings: async (changes) => {
+      const settings = { ...(await getSettings()), ...changes };
       await driver.run([
         {
           sql: "INSERT INTO agent_permissions (id, data) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data",
-          params: [stored.agentPermissions.serialize(permissions)],
+          params: [stored.agentSettings.serialize(settings)],
         },
       ]);
-      return permissions;
+      return settings;
     },
 
     record: async (activity) => {

@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import type {
   AgentActivity,
-  AgentPermissions,
+  AgentSettings,
   Dataset,
   Project,
 } from "@mora/core";
@@ -115,8 +115,8 @@ const ask = async <Schema extends z.ZodType>(
   return schema.parse(JSON.parse(text));
 };
 
-const allow = (changes: Partial<AgentPermissions>) =>
-  db.agents.updatePermissions(changes);
+const allow = (changes: Partial<AgentSettings>) =>
+  db.agents.updateSettings(changes);
 
 const pieceSchema = z.looseObject({
   pieceId: z.string(),
@@ -162,6 +162,7 @@ beforeEach(async () => {
     importedAt: "2026-01-02T00:00:00.000Z",
   });
   handle = createAgentHandler(createHost());
+  await allow({ connect: true });
 });
 
 describe("protocol", () => {

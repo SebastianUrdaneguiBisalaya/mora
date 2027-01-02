@@ -7,18 +7,19 @@ import { useStore } from "zustand";
 import { useFormatter } from "#providers/preferences-provider";
 import { ConfirmDialog } from "#shared/components/confirm-dialog";
 import { SettingRow } from "#shared/components/setting-row";
-import type { AgentPermissions } from "@mora/core";
+import type { AgentPermission, AgentSettings } from "@mora/core";
 import type { AgentConnection } from "@mora/ipc";
 import { Button } from "@mora/ui/components/button";
 import { Field, FieldLabel, FieldSet } from "@mora/ui/components/field";
 import { Switch } from "@mora/ui/components/switch";
 
+import { PortDialog } from "./port-dialog";
 import { retryServer, serverStore } from "./server-store";
 import {
-  useAgentPermissions,
+  useAgentSettings,
   useRenewKey,
   useTodayActivity,
-  useUpdatePermissions,
+  useUpdateAgentSettings,
 } from "./use-agents";
 
 /** In the order they are shown. */
@@ -28,7 +29,7 @@ const permissionNames = [
   "edit",
   "export",
   "delete",
-] as const satisfies readonly (keyof AgentPermissions)[];
+] as const satisfies readonly AgentPermission[];
 
 /** The format that most agents read. */
 const configurationOf = ({ url, token }: AgentConnection) =>
@@ -57,23 +58,46 @@ const useCopy = () => {
 
 /** How agents connect, what they may do and what they did today. */
 export function AgentsSection() {
-  const { data: permissions } = useAgentPermissions();
+  const { data: settings } = useAgentSettings();
   const server = useStore(serverStore, (state) => state.server);
-  if (!permissions) return null;
+  const [isChoosingPort, setIsChoosingPort] = useState(false);
+  if (!settings) return null;
+  const choosePort = () => setIsChoosingPort(true);
   return (
     <>
-      {server.status === "on" && <Connection connection={server.connection} />}
-      {server.status === "failed" && (
-        <Failure isPortInUse={server.isPortInUse} />
+      {server.status === "on" && (
+        <Connection
+          connection={server.connection}
+          port={settings.port}
+          onChangePort={choosePort}
+        />
       )}
-      <Permissions permissions={permissions} />
+      {server.status === "failed" && (
+        <Failure isPortInUse={server.isPortInUse} onChangePort={choosePort} />
+      )}
+      <Permissions settings={settings} onConnect={choosePort} />
       <Activity />
+      {isChoosingPort && (
+        <PortDialog
+          settings={settings}
+          onClose={() => setIsChoosingPort(false)}
+        />
+      )}
     </>
   );
 }
 
-function Connection({ connection }: { connection: AgentConnection }) {
+function Connection({
+  connection,
+  port,
+  onChangePort,
+}: {
+  connection: AgentConnection;
+  port: number;
+  onChangePort: () => void;
+}) {
   const { t } = useTranslation();
+  const { number } = useFormatter();
   const copy = useCopy();
   const { mutate: renew } = useRenewKey();
   const [isRenewing, setIsRenewing] = useState(false);
@@ -109,6 +133,14 @@ function Connection({ connection }: { connection: AgentConnection }) {
             {t("agents.copyConfiguration")}
           </Button>
         </SettingRow>
+        <SettingRow
+          label={t("agents.port")}
+          hint={number(port, { useGrouping: false })}
+        >
+          <Button variant="outline" onClick={onChangePort}>
+            {t("settings.change")}
+          </Button>
+        </SettingRow>
         <SettingRow label={t("agents.key")} hint={t("agents.keyHint")}>
           <Button variant="outline" onClick={() => setIsRenewing(true)}>
             {t("agents.renew")}
@@ -127,7 +159,13 @@ function Connection({ connection }: { connection: AgentConnection }) {
   );
 }
 
-function Failure({ isPortInUse }: { isPortInUse: boolean }) {
+function Failure({
+  isPortInUse,
+  onChangePort,
+}: {
+  isPortInUse: boolean;
+  onChangePort: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <div
@@ -140,13 +178,25 @@ function Failure({ isPortInUse }: { isPortInUse: boolean }) {
       <Button variant="outline" size="sm" onClick={retryServer}>
         {t("common.retry")}
       </Button>
+      {isPortInUse && (
+        <Button variant="outline" size="sm" onClick={onChangePort}>
+          {t("agents.changePort")}
+        </Button>
+      )}
     </div>
   );
 }
 
-function Permissions({ permissions }: { permissions: AgentPermissions }) {
+function Permissions({
+  settings,
+  onConnect,
+}: {
+  settings: AgentSettings;
+  /** Connecting opens a port, so it is asked first. */
+  onConnect: () => void;
+}) {
   const { t } = useTranslation();
-  const { mutate } = useUpdatePermissions();
+  const { mutate } = useUpdateAgentSettings();
   const id = useId();
   return (
     <FieldSet aria-label={t("agents.permissions")} className="gap-0">
@@ -161,10 +211,13 @@ function Permissions({ permissions }: { permissions: AgentPermissions }) {
           </FieldLabel>
           <Switch
             id={`${id}-${name}`}
-            checked={permissions[name]}
+            checked={settings[name]}
             // Without connecting, the others mean nothing.
-            disabled={name !== "connect" && !permissions.connect}
-            onCheckedChange={(isAllowed) => mutate({ [name]: isAllowed })}
+            disabled={name !== "connect" && !settings.connect}
+            onCheckedChange={(isAllowed) => {
+              if (name === "connect" && isAllowed) onConnect();
+              else mutate({ [name]: isAllowed });
+            }}
           />
         </Field>
       ))}

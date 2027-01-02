@@ -21,18 +21,25 @@ use std::{
         Arc, Mutex, MutexGuard, PoisonError, RwLock,
         atomic::{AtomicU64, Ordering},
     },
+    time::Duration,
 };
 
 use serde::{Deserialize, Serialize};
-use tokio::{net::TcpListener, sync::oneshot, task::AbortHandle};
+use tokio::{
+    net::{TcpListener, TcpStream},
+    sync::oneshot,
+    task::AbortHandle,
+};
 
 pub use error::Error;
 
 /// Result of an operation of the server.
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// Where agents find Mora. It is always the same one, because they remember it.
-pub const PORT: u16 = 4317;
+/// Ports after a taken one that are tried to suggest another.
+const SUGGESTIONS: u16 = 50;
+/// A program of this computer accepts a connection at once.
+const PROBE_TIMEOUT: Duration = Duration::from_millis(300);
 
 /// A message of an agent that already showed the key.
 #[derive(Debug, Clone, Serialize)]
@@ -67,6 +74,16 @@ pub struct Connection {
     pub token: String,
     /// File with the key.
     pub token_path: PathBuf,
+}
+
+/// Whether agents could connect to a port.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PortCheck {
+    /// No other program uses it.
+    pub is_free: bool,
+    /// The next free one, if it is taken and there is one.
+    pub suggestion: Option<u16>,
 }
 
 /// Receives the messages. Returns whether someone will answer.
@@ -124,6 +141,8 @@ impl Drop for Forget<'_> {
 
 struct Running {
     shared: Arc<Shared>,
+    /// The one that was asked for. In the tests, 0.
+    asked: u16,
     port: u16,
     task: AbortHandle,
 }
@@ -137,29 +156,31 @@ impl Drop for Running {
 /// The server, listening or not.
 pub struct AgentServer {
     token_path: PathBuf,
-    port: u16,
     running: tokio::sync::Mutex<Option<Running>>,
 }
 
 impl AgentServer {
-    /// Prepares the server, without listening yet. Tests use port 0, which is any free one.
+    /// Prepares the server, without listening yet.
     #[must_use]
-    pub fn new(token_path: PathBuf, port: u16) -> Self {
+    pub fn new(token_path: PathBuf) -> Self {
         Self {
             token_path,
-            port,
             running: tokio::sync::Mutex::default(),
         }
     }
 
-    /// Starts to listen. If it already does, only who receives the messages changes.
+    /// Starts to listen. If it already does on that port, only who receives the
+    /// messages changes. On another one, it moves, and hangs up on everyone.
+    /// Tests use port 0, which is any free one.
     ///
     /// # Errors
     ///
     /// Fails if the port is taken, or if the key cannot be read or created.
-    pub async fn start(&self, on_message: OnMessage) -> Result<Connection> {
+    pub async fn start(&self, asked: u16, on_message: OnMessage) -> Result<Connection> {
         let mut running = self.running.lock().await;
-        if let Some(Running { shared, port, .. }) = running.as_ref() {
+        if let Some(Running { shared, port, .. }) =
+            running.as_ref().filter(|running| running.asked == asked)
+        {
             *shared
                 .on_message
                 .write()
@@ -174,13 +195,8 @@ impl AgentServer {
             return Ok(self.connection(*port, token));
         }
         let token = self.with_file(token::load).await?;
-        // Not `0.0.0.0`: other computers must not even see it.
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, self.port))
-            .await
-            .map_err(|error| match error.kind() {
-                std::io::ErrorKind::AddrInUse => Error::PortInUse,
-                _ => error.into(),
-            })?;
+        // If this fails, the port it had stays open.
+        let listener = listen(asked).await?;
         let port = listener.local_addr()?.port();
         let shared = Arc::new(Shared {
             token: RwLock::new(token.clone()),
@@ -189,8 +205,40 @@ impl AgentServer {
             next: AtomicU64::new(1),
         });
         let task = tokio::spawn(http::serve(listener, port, Arc::clone(&shared))).abort_handle();
-        *running = Some(Running { shared, port, task });
+        *running = Some(Running {
+            shared,
+            asked,
+            port,
+            task,
+        });
         Ok(self.connection(port, token))
+    }
+
+    /// Looks whether a port can be used, before choosing it.
+    pub async fn check_port(&self, port: u16) -> PortCheck {
+        let own = self
+            .running
+            .lock()
+            .await
+            .as_ref()
+            .map(|running| running.port);
+        if own == Some(port) || listen(port).await.is_ok() {
+            return PortCheck {
+                is_free: true,
+                suggestion: None,
+            };
+        }
+        let mut suggestion = None;
+        for next in (port..=u16::MAX).skip(1).take(SUGGESTIONS.into()) {
+            if listen(next).await.is_ok() {
+                suggestion = Some(next);
+                break;
+            }
+        }
+        PortCheck {
+            is_free: false,
+            suggestion,
+        }
     }
 
     /// Stops listening and hangs up on everyone.
@@ -240,4 +288,21 @@ impl AgentServer {
             .await
             .unwrap_or_else(|error| Err(std::io::Error::other(error).into()))
     }
+}
+
+/// Opens a port for this computer only. Not `0.0.0.0`: others must not even see it.
+async fn listen(port: u16) -> Result<TcpListener> {
+    let address = (Ipv4Addr::LOCALHOST, port);
+    // On macOS, opening a port that another program has for every address works,
+    // and takes its local connections away. Asking first avoids it.
+    let probe = tokio::time::timeout(PROBE_TIMEOUT, TcpStream::connect(address));
+    if matches!(probe.await, Ok(Ok(_))) {
+        return Err(Error::PortInUse);
+    }
+    TcpListener::bind(address)
+        .await
+        .map_err(|error| match error.kind() {
+            std::io::ErrorKind::AddrInUse => Error::PortInUse,
+            _ => error.into(),
+        })
 }

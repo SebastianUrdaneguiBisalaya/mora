@@ -18,6 +18,12 @@ const connectionSchema = z.object({
 /** What an agent needs to connect: an address, a key and the file that has it. */
 export type AgentConnection = z.infer<typeof connectionSchema>;
 
+const portCheckSchema = z.object({
+  isFree: z.boolean(),
+  /** The next free one, if it is taken and there is one. */
+  suggestion: z.number().int().nullable(),
+});
+
 /** Answers a message of an agent, as a web server would. */
 export type AnswerAgent = (request: Request) => Promise<Response>;
 
@@ -44,14 +50,17 @@ const answerWith = async (
 
 /** The address where agents connect, which Rust listens to. */
 export const agentServer = {
-  /** Starts to listen. If it already does, only who answers changes. */
-  start: (answer: AnswerAgent): Promise<AgentConnection> => {
+  /** Starts to listen, or moves to another port. If it fails, nothing changes. */
+  start: (port: number, answer: AnswerAgent): Promise<AgentConnection> => {
     const onMessage = new Channel<unknown>((message) => {
       // The address only has to be valid: there is a single one.
       answerWith(answer, "http://127.0.0.1/mcp", message).catch(console.error);
     });
-    return call("agent_server_start", { onMessage }, connectionSchema);
+    return call("agent_server_start", { port, onMessage }, connectionSchema);
   },
+  /** Looks whether a port can be used. The one Mora already uses can. */
+  checkPort: (port: number) =>
+    call("agent_server_check_port", { port }, portCheckSchema),
   /** Stops listening. */
   stop: async () => {
     await call("agent_server_stop", {}, z.null());

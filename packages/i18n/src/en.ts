@@ -153,8 +153,19 @@ Then check the connection by listing my projects. If you need to restart to see 
     renewDescription:
       "The agents you connected stop working until you give them the new one.",
     renewed: "Access key regenerated",
+    port: "Port",
+    changePort: "Change port",
+    changePortDescription:
+      "Agents remember the address, so you have to connect them again with the new one.",
+    connectTitle: "Let agents connect",
+    connectDescription:
+      "Mora will open this port on this computer, and only while the app is open. Other computers cannot reach it.",
+    connect: "Allow",
+    portInvalid: "Write a number from 1024 to 65535",
+    portTaken: "Another program uses port {{port}}",
+    usePort: "Use {{port}}",
     portInUse:
-      "Another program uses the address of Mora, so agents cannot connect. Close it and try again.",
+      "Another program uses the port of Mora, so agents cannot connect. Close it and try again, or change the port.",
     notStarted: "Agents cannot connect. Try again or restart Mora.",
     permissions: "Permissions",
     allow: {

@@ -114,7 +114,6 @@ mod tests {
             .manage(crate::file_import::Imports::default())
             .manage(mora_agent_server::AgentServer::new(
                 folder.path().join("agent-key"),
-                0,
             ))
             .invoke_handler(tauri::generate_handler![
                 storage_open,
@@ -122,6 +121,7 @@ mod tests {
                 storage_compare_rows,
                 storage_size,
                 crate::agent_server::agent_server_start,
+                crate::agent_server::agent_server_check_port,
                 crate::agent_server::agent_server_stop,
                 crate::agent_server::agent_server_answer,
                 crate::agent_server::agent_server_renew_token,
@@ -198,9 +198,11 @@ mod tests {
         let started = invoke(
             &window,
             "agent_server_start",
-            json!({ "onMessage": "__CHANNEL__:1" }),
+            json!({ "port": 0, "onMessage": "__CHANNEL__:1" }),
         )
         .unwrap();
+        let checked = invoke(&window, "agent_server_check_port", json!({ "port": 0 }));
+        assert_eq!(checked, Ok(json!({ "isFree": true, "suggestion": null })));
         let token = invoke(&window, "agent_server_renew_token", json!({})).unwrap();
         assert_ne!(started["token"], token);
         let answer = json!({ "status": 200, "contentType": null, "body": "" });
