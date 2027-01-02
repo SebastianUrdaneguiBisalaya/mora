@@ -6,6 +6,7 @@
   "permissions": [
     "allow-chart-export-write",
     "allow-chart-export-cancel",
+    "allow-chart-export-show-folder",
     "allow-storage-open",
     "allow-storage-run",
     "allow-storage-compare-rows",

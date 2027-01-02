@@ -3,7 +3,7 @@ import { PaletteIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DeleteDialog } from "#shared/components/delete-dialog";
+import { ConfirmDialog } from "#shared/components/confirm-dialog";
 import { NameDialog } from "#shared/components/name-dialog";
 import type { Brand, Id } from "@mora/core";
 import { Button } from "@mora/ui/components/button";
@@ -158,7 +158,7 @@ export function BrandsScreen() {
       )}
 
       {deleting && (
-        <DeleteDialog
+        <ConfirmDialog
           title={t("brands.deleteTitle", { name: deleting.name })}
           description={
             counts[deleting.id]

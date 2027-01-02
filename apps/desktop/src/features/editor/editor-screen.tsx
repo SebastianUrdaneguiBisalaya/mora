@@ -31,6 +31,7 @@ import {
 import { Canvas } from "./canvas";
 import type { EditorSearch } from "./editor-search";
 import { EmptyCanvas } from "./empty-canvas";
+import { ExportDialog } from "./export-dialog";
 import { Gallery } from "./gallery";
 import { Hint } from "./hint";
 import { Properties } from "./properties";
@@ -51,6 +52,7 @@ export function EditorScreen() {
 }
 function ProjectEditor({ project }: { project: Project }) {
   const { t } = useTranslation();
+  const navigate = useNavigate({ from: "/projects/$projectId" });
   const editor = useEditor(project);
   return (
     <>
@@ -93,6 +95,17 @@ function ProjectEditor({ project }: { project: Project }) {
           </Button>
         </Hint>
         <BrandSelector project={project} />
+        <Button
+          disabled={!editor.pieces.length}
+          onClick={() =>
+            void navigate({
+              search: (previous) => ({ ...previous, export: true }),
+              replace: true,
+            })
+          }
+        >
+          {t("export.title")}
+        </Button>
       </header>
       <Workspace project={project} editor={editor} />
     </>
@@ -260,6 +273,14 @@ function Workspace({
           previews={previews}
           tab={search.tab ?? "chart"}
           onTabChange={(tab) => open({ tab })}
+        />
+      )}
+      {search.export && datasets && editor.pieces.length > 0 && (
+        <ExportDialog
+          projectId={project.id}
+          pieces={editor.pieces}
+          previews={previews}
+          onClose={() => open({ export: undefined })}
         />
       )}
       {search.gallery && selected && datasets && (

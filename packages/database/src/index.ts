@@ -2,6 +2,7 @@
 export type { BrandLogoChange, BrandRepository } from "./brands";
 export * from "./database";
 export type { DatasetRepository } from "./datasets";
+export type { ExportChoices, ExportRepository } from "./exports";
 export type { Driver, SqlRow, SqlValue, Statement } from "./driver";
 export type { ImageRepository, ImageWithContent, NewImage } from "./images";
 export type { ProfileRepository } from "./profile";

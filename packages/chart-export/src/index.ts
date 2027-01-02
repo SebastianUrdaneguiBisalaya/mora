@@ -7,6 +7,8 @@ import { embedFonts, type Faces } from "./fonts";
 import { interactive } from "./html";
 import { portableSvg } from "./svg";
 
+export { exportNames } from "./names";
+
 const options = z.object({
   name: z
     .string()
@@ -21,7 +23,8 @@ const options = z.object({
 /** Names include the extension, so retries identify exactly the same file. */
 export type ExportJob = z.input<typeof options> & {
   piece: Piece;
-  context: PieceContext;
+  /** A function is called at its turn, and if it fails only this piece does. */
+  context: PieceContext | (() => Promise<PieceContext>);
 };
 
 /** Only a successful atomic publication counts toward progress. */
@@ -59,7 +62,7 @@ async function exportOne(
 ): Promise<ExportStatus> {
   const { name, format, scale, transparent, replace } = options.parse(job);
   if (!name.endsWith("." + format)) return "io";
-  const { piece, context } = job;
+  const { piece } = job;
   const { size } = layoutOf(piece.format);
   const multiplier = format === "png" ? scale : 1;
   if (
@@ -67,6 +70,8 @@ async function exportOne(
     size.width * size.height * multiplier ** 2 > 24_000_000
   )
     return "tooLarge";
+  const context =
+    typeof job.context === "function" ? await job.context() : job.context;
   const composed = await composePiece(piece, context);
   if (composed.charts.some((c) => c.problems.length)) return "render";
   if (signal?.aborted) return "cancelled";

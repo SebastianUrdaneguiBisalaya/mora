@@ -10,7 +10,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePreferences } from "#providers/preferences-provider";
-import { DeleteDialog } from "#shared/components/delete-dialog";
+import { ConfirmDialog } from "#shared/components/confirm-dialog";
 import { NameDialog } from "#shared/components/name-dialog";
 import { copyName } from "#utils/copy-name";
 import type { ChartTheme } from "@mora/chart-themes";
@@ -178,7 +178,7 @@ export function ThemesPanel({
         />
       )}
       {dialog?.kind === "delete" && (
-        <DeleteDialog
+        <ConfirmDialog
           title={t("editor.themePanel.deleteTitle", { name: dialog.name })}
           description={
             counts[dialog.id]

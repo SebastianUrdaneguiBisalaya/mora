@@ -110,12 +110,14 @@ mod tests {
         let storage: SharedStorage = Arc::new(Storage::new(folder.path().join("mora.db")));
         let app = mock_builder()
             .manage(storage)
+            .manage(crate::chart_export::Exports::default())
             .manage(crate::file_import::Imports::default())
             .invoke_handler(tauri::generate_handler![
                 storage_open,
                 storage_run,
                 storage_compare_rows,
                 storage_size,
+                crate::chart_export::chart_export_show_folder,
                 crate::file_import::file_import_start,
                 crate::file_import::file_import_cancel,
                 crate::file_import::file_import_look_at
@@ -179,6 +181,12 @@ mod tests {
             }),
         );
         assert_eq!(compared, Ok(json!({ "added": 0, "removed": 0 })));
+        // Allowed, but nothing was exported there.
+        let shown = json!({ "folder": folder.path() });
+        assert_eq!(
+            invoke(&window, "chart_export_show_folder", shown),
+            Err(json!("io"))
+        );
         let size = invoke(&window, "storage_size", json!({})).unwrap();
         assert!(size.as_u64().unwrap() > 0);
     }

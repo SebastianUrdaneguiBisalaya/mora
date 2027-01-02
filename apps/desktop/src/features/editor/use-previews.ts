@@ -13,7 +13,14 @@ import { useFormatter, usePreferences } from "#providers/preferences-provider";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
 import type { Dataset, Piece, Project, ThemeDraft } from "@mora/core";
 
-import { identity, maxRows, preview, thumbnail, TooManyRows } from "./preview";
+import {
+  contextOf,
+  identity,
+  maxRows,
+  preview,
+  thumbnail,
+  TooManyRows,
+} from "./preview";
 import { tokensOfDraft } from "./themes";
 
 type Preview = Awaited<ReturnType<typeof preview>>;
@@ -42,6 +49,8 @@ export function usePreviews(
   const style = draft
     ? { ...saved, theme: { ...saved.theme, tokens: draft } }
     : saved;
+  const contextFor = (piece: Piece) =>
+    contextOf(piece, project, datasets ?? [], engine, preferences, style);
   const results = useQueries({
     queries: pieces.map((piece) => ({
       queryKey: [
@@ -58,8 +67,7 @@ export function usePreviews(
         dataUpdatedAt,
       ],
       enabled: datasets !== undefined,
-      queryFn: () =>
-        preview(piece, project, datasets ?? [], engine, preferences, style),
+      queryFn: () => preview(piece, contextFor(piece)),
       gcTime: 15000,
       // The last drawing stays until the new one is ready, so it does not blink.
       placeholderData: () =>
@@ -116,6 +124,8 @@ export function usePreviews(
   }, [mutate, pieces, results.ready, results.urls]);
   return {
     engine,
+    /** What a piece is drawn with now, to write it to a file. */
+    contextFor,
     theme: style.theme,
     /** The theme as it is saved, without the changes of the user. */
     savedTheme: saved.theme,

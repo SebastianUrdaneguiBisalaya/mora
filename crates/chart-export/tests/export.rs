@@ -159,3 +159,17 @@ fn embedded_images_reach_both_encoders() {
         assert!(pdf(&tree, true, 96.).unwrap().starts_with(b"%PDF"));
     }
 }
+
+#[test]
+fn only_existing_folders_are_shown() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("run.sh");
+    std::fs::write(&file, "").unwrap();
+    for path in [
+        file.as_path(),
+        &folder.path().join("missing"),
+        std::path::Path::new("."),
+    ] {
+        assert_eq!(mora_chart_export::show_folder(path), Err(Error::Io));
+    }
+}

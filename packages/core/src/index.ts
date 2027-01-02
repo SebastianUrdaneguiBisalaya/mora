@@ -3,6 +3,7 @@ export * from "./brand";
 export * from "./chart";
 export * from "./countries";
 export * from "./dataset";
+export * from "./export";
 export * from "./formats";
 export * from "./image";
 export * from "./note";

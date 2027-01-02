@@ -1,9 +1,8 @@
 import { FileSpreadsheetIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 
 import { useFormatter, usePreferences } from "#providers/preferences-provider";
-import { ProgressSquares } from "#shared/components/progress-squares";
+import { useProgressToast } from "#shared/components/progress-toast";
 import { describeError } from "#utils/describe-error";
 import type { Dataset } from "@mora/core";
 import { type ImportSource, toDataset } from "@mora/file-import";
@@ -21,14 +20,6 @@ export interface ImportJob extends ImportSource {
   sheet: string | null;
 }
 
-/** Takes the place of the progress, so what it had must be removed. */
-const end = {
-  icon: undefined,
-  action: undefined,
-  dismissible: true,
-  duration: undefined,
-};
-
 const isCancelled = (error: unknown) =>
   error instanceof IpcError && error.code === "cancelled";
 
@@ -40,35 +31,22 @@ export const useImporter = () => {
   const { t } = useTranslation();
   const { number } = useFormatter();
   const { language } = usePreferences();
+  const progressToast = useProgressToast();
 
   const showProgress = (
     rowsId: string,
     title: string,
     { done, rows, total }: ImportProgress,
   ) =>
-    toast(title, {
-      id: rowsId,
-      duration: Number.POSITIVE_INFINITY,
-      dismissible: false,
-      icon: <FileSpreadsheetIcon className="size-4" />,
-      description: (
-        <>
-          {total === null
-            ? t("data.reading")
-            : t("data.progress", { rows: number(rows), total: number(total) })}
-          <div className="pt-3 text-foreground">
-            <ProgressSquares done={done} label={title} />
-          </div>
-        </>
-      ),
-      action: {
-        label: t("common.cancel"),
-        onClick: (event) => {
-          // The toast stays until the import really stops.
-          event.preventDefault();
-          void fileImport.cancel(rowsId);
-        },
-      },
+    progressToast.show(rowsId, {
+      title,
+      done,
+      icon: FileSpreadsheetIcon,
+      description:
+        total === null
+          ? t("data.reading")
+          : t("data.progress", { rows: number(rows), total: number(total) }),
+      onCancel: () => void fileImport.cancel(rowsId),
     });
 
   return {
@@ -99,26 +77,20 @@ export const useImporter = () => {
       description: string,
       undo?: () => void,
     ) =>
-      toast.success(title, {
-        ...end,
-        id: rowsId,
+      progressToast.finish(rowsId, "success", title, {
         description,
         action: undo && { label: t("common.undo"), onClick: undo },
       }),
 
     fail: (rowsId: string, name: string, error: unknown) =>
       isCancelled(error)
-        ? toast.info(t("data.cancelled"), {
-            ...end,
-            id: rowsId,
+        ? progressToast.finish(rowsId, "info", t("data.cancelled"), {
             description: name,
           })
-        : toast.error(t("data.failed", { name }), {
-            ...end,
-            id: rowsId,
+        : progressToast.finish(rowsId, "error", t("data.failed", { name }), {
             description: describeError(error, t),
           }),
 
-    dismiss: (rowsId: string) => toast.dismiss(rowsId),
+    dismiss: progressToast.dismiss,
   };
 };

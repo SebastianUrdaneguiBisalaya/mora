@@ -161,6 +161,15 @@ fn fits(w: u32, h: u32) -> bool {
     w.min(h) > 0 && w.max(h) <= 16384 && w.saturating_mul(h) <= 24_000_000
 }
 
+/// Show a folder in the file manager. Anything that is not a folder is refused,
+/// because the system would run it or open it with its program.
+pub fn show_folder(folder: &Path) -> Result<(), Error> {
+    if !folder.is_absolute() || !folder.is_dir() {
+        return Err(Error::Io);
+    }
+    open::that_detached(folder).map_err(|_| Error::Io)
+}
+
 /// Restrict the destination suffix to the requested document type.
 #[derive(serde::Deserialize, Clone, Copy)]
 #[serde(rename_all = "lowercase")]

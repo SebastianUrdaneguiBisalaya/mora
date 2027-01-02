@@ -30,6 +30,7 @@ pub fn run() -> tauri::Result<()> {
         .invoke_handler(tauri::generate_handler![
             chart_export::chart_export_write,
             chart_export::chart_export_cancel,
+            chart_export::chart_export_show_folder,
             storage::storage_open,
             storage::storage_run,
             storage::storage_compare_rows,

@@ -66,15 +66,15 @@ export async function identity({ brandId, theme }: Project) {
   };
 }
 
-/** Render only when the piece's content or its dependencies change. */
-export async function preview(
+/** What a piece is drawn with, on the canvas and in a file. */
+export async function contextOf(
   piece: Piece,
   project: Project,
   datasets: Dataset[],
   engine: DataEngine,
   preferences: PieceContext["preferences"],
   style: Awaited<ReturnType<typeof identity>>,
-) {
+): Promise<PieceContext> {
   const images: Record<string, PieceImage> = {};
   if (piece.content.kind === "composition")
     await Promise.all(
@@ -95,12 +95,12 @@ export async function preview(
     });
     return { columns, rows };
   }
-  const { svg, charts, size, scale } = await composePiece(piece, {
-    ...style,
-    images,
-    preferences,
-    dataOf,
-  });
+  return { ...style, images, preferences, dataOf };
+}
+
+/** Render only when the piece's content or its dependencies change. */
+export async function preview(piece: Piece, context: Promise<PieceContext>) {
+  const { svg, charts, size, scale } = await composePiece(piece, await context);
   return {
     url: displaySvg(svg),
     charts,
