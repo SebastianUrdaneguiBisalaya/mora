@@ -1,4 +1,5 @@
 /** SQLite schema, migrations and repositories. */
+export type { AgentRepository } from "./agents";
 export type { BrandLogoChange, BrandRepository } from "./brands";
 export * from "./database";
 export type { DatasetRepository } from "./datasets";

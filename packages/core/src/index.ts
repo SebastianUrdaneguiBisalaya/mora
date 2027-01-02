@@ -1,4 +1,5 @@
 /** Domain models shared by every package. Knows nothing about Flint, React or Tauri. */
+export * from "./agents";
 export * from "./brand";
 export * from "./chart";
 export * from "./countries";

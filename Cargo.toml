@@ -17,6 +17,11 @@ chrono-tz = { version = "=0.10.4", default-features = false, features = [
 csv = "=1.4.0"
 encoding_rs = "=0.8.44"
 encoding_rs_io = "=0.1.8"
+getrandom = "=0.4.4"
+http-body-util = "=0.1.5"
+hyper = { version = "=1.13.1", features = ["http1", "server"] }
+hyper-util = { version = "=0.1.22", features = ["tokio"] }
+mora-agent-server = { path = "crates/agent-server" }
 mora-file-import = { path = "crates/file-import" }
 mora-values = { path = "crates/values" }
 mora-storage = { path = "crates/storage" }
@@ -31,6 +36,7 @@ resvg = { version = "=0.45.1", default-features = false, features = [
   "memmap-fonts",
   "raster-images",
 ] }
+subtle = "=2.6.1"
 svg2pdf = { version = "=0.13.0", default-features = false, features = [
   "text",
   "image",
@@ -50,6 +56,14 @@ tauri-plugin-dialog = "=2.9.0"
 tauri-plugin-updater = "=2.14.1"
 tempfile = "=3.27.0"
 thiserror = "=2.0.24"
+tokio = { version = "=1.55.0", features = [
+  "io-util",
+  "macros",
+  "net",
+  "rt",
+  "sync",
+  "time",
+] }
 unicode-normalization = "=0.1.25"
 
 [profile.release]

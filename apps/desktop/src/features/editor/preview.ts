@@ -2,7 +2,7 @@ import { getDatabase } from "#lib/database";
 import { displaySvg } from "#utils/display-svg";
 import { imageUrl } from "#utils/read-photo";
 import { applyBrand, resolveTheme } from "@mora/chart-themes";
-import type { Chart, Dataset, Piece, Project } from "@mora/core";
+import type { Chart, Dataset, Piece, Project, ThemeTokens } from "@mora/core";
 import { readAllPages } from "@mora/core";
 import type { DataEngine } from "@mora/data-engine";
 import { keepValidSteps } from "@mora/data-engine";
@@ -66,6 +66,12 @@ export async function identity({ brandId, theme }: Project) {
   };
 }
 
+type Style = Awaited<ReturnType<typeof identity>>;
+
+/** The same with the changes to the theme that are not saved yet, if there are. */
+export const withDraft = (style: Style, tokens?: ThemeTokens): Style =>
+  tokens ? { ...style, theme: { ...style.theme, tokens } } : style;
+
 /** What a piece is drawn with, on the canvas and in a file. */
 export async function contextOf(
   piece: Piece,
@@ -73,7 +79,7 @@ export async function contextOf(
   datasets: Dataset[],
   engine: DataEngine,
   preferences: PieceContext["preferences"],
-  style: Awaited<ReturnType<typeof identity>>,
+  style: Style,
 ): Promise<PieceContext> {
   const images: Record<string, PieceImage> = {};
   if (piece.content.kind === "composition")

@@ -20,6 +20,7 @@ import {
   preview,
   thumbnail,
   TooManyRows,
+  withDraft,
 } from "./preview";
 import { tokensOfDraft } from "./themes";
 
@@ -46,9 +47,7 @@ export function usePreviews(
     // Brands and themes are edited in other screens.
     staleTime: 0,
   });
-  const style = draft
-    ? { ...saved, theme: { ...saved.theme, tokens: draft } }
-    : saved;
+  const style = withDraft(saved, draft);
   const contextFor = (piece: Piece) =>
     contextOf(piece, project, datasets ?? [], engine, preferences, style);
   const results = useQueries({

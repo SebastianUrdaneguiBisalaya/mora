@@ -10,23 +10,30 @@ import { defaultTheme, type Project } from "@mora/core";
 
 import { projectsKey } from "./use-projects";
 
-/** Creates an empty project, with the default brand, and opens it. */
+/** Creates an empty project, with the default brand, and shows it in the list. */
+export const createProject = async (name: string): Promise<Project> => {
+  const brands = await queryClient.ensureQueryData(brandsQuery);
+  const project = await (
+    await getDatabase()
+  ).projects.create({
+    name,
+    brandId: brands.find((brand) => brand.useInNewProjects)?.id ?? null,
+    theme: defaultTheme,
+    themeDraft: null,
+    datasetIds: [],
+    steps: {},
+  });
+  await queryClient.invalidateQueries({ queryKey: projectsKey });
+  return project;
+};
+
+/** Creates a project and opens it. */
 export const useCreateProject = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   return useDataMutation({
     mutationFn: async () => {
-      const brands = await queryClient.ensureQueryData(brandsQuery);
-      const project = await (
-        await getDatabase()
-      ).projects.create({
-        name: t("projects.untitled"),
-        brandId: brands.find((brand) => brand.useInNewProjects)?.id ?? null,
-        theme: defaultTheme,
-        themeDraft: null,
-        datasetIds: [],
-        steps: {},
-      });
+      const project = await createProject(t("projects.untitled"));
       await navigate({
         to: "/projects/$projectId",
         params: { projectId: project.id },

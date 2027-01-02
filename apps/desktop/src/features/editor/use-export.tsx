@@ -29,7 +29,9 @@ export const useExportChoices = (projectId: Id): ExportChoices | undefined => {
 interface ExportRequest {
   /** Of its toast. */
   id: string;
-  choices: ExportChoices & { folder: string };
+  folder: string;
+  /** Remembered with the folder for the next time. `null` if the user did not choose them. */
+  formats: ExportChoices["formats"] | null;
   jobs: ExportJob[];
 }
 
@@ -47,7 +49,7 @@ export const useExport = () => {
   const progressToast = useProgressToast();
 
   return useMutation({
-    mutationFn: async ({ id, choices, jobs }: ExportRequest) => {
+    mutationFn: async ({ id, folder, formats, jobs }: ExportRequest) => {
       const controller = new AbortController();
       const total = jobs.length;
       const showProgress = (written: number) =>
@@ -62,18 +64,19 @@ export const useExport = () => {
           onCancel: () => controller.abort(),
         });
       showProgress(0);
-      await (await getDatabase()).exports.save(choices);
-      await client.invalidateQueries({ queryKey: exportsKey });
+      if (formats) {
+        await (await getDatabase()).exports.save({ folder, formats });
+        await client.invalidateQueries({ queryKey: exportsKey });
+      }
       return exportPieces(jobs, {
-        folder: choices.folder,
+        folder,
         faces,
         write: writeExport,
         signal: controller.signal,
         onProgress: showProgress,
       });
     },
-    onSuccess: ({ files, written, cancelled }, { id, choices, jobs }) => {
-      const { folder } = choices;
+    onSuccess: ({ files, written, cancelled }, { id, folder, jobs }) => {
       const total = jobs.length;
       const failed = files.flatMap(({ name, status }) =>
         status === "written" || status === "cancelled"

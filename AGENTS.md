@@ -31,6 +31,7 @@ packages/
   i18n/           # translations
   ui/             # shadcn components and theme
 crates/           # native work in Rust; no crate knows about Tauri
+  agent-server/   # local HTTP listener for the agents: checks the key and passes each message on
   storage/        # opens SQLite, applies migrations, runs statements and adds SQL functions
   file-import/    # reads CSV, Excel and JSON, detects types and stores the rows
   values/         # reads numbers and dates written as text

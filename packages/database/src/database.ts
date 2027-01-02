@@ -1,5 +1,6 @@
 import { type Id, type Piece, stored, utcNow } from "@mora/core";
 
+import { type AgentRepository, createAgentRepository } from "./agents";
 import { type BrandRepository, createBrandRepository } from "./brands";
 import {
   createDatasetRepository,
@@ -33,6 +34,7 @@ export interface Database {
   images: ImageRepository;
   profile: ProfileRepository;
   exports: ExportRepository;
+  agents: AgentRepository;
 }
 
 /**
@@ -114,5 +116,6 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
     images: createImageRepository(driver),
     profile: createProfileRepository(driver),
     exports: createExportRepository(driver),
+    agents: createAgentRepository(driver),
   };
 };

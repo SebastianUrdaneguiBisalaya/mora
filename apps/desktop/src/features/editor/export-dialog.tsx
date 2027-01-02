@@ -139,12 +139,10 @@ function ExportForm({
   const start = (destination: string, replaced: readonly string[]) => {
     mutate({
       id: crypto.randomUUID(),
-      choices: {
-        folder: destination,
-        formats: Object.fromEntries(
-          rows.map(({ piece, format }) => [piece.id, format]),
-        ),
-      },
+      folder: destination,
+      formats: Object.fromEntries(
+        rows.map(({ piece, format }) => [piece.id, format]),
+      ),
       jobs: included.map(({ piece, file, options }) => ({
         ...options,
         piece,

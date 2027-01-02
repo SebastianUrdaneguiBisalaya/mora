@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { agentSettingsSchema, DEFAULT_AGENT_PORT } from "./agents";
 import { brandSchema } from "./brand";
 import { datasetSchema } from "./dataset";
 import { imageSchema } from "./image";
@@ -25,6 +26,9 @@ const addSheets = (data: unknown) => {
 
 /** How each model is stored. Use these, and never `JSON.parse`, to read saved data. */
 export const stored = {
+  agentSettings: defineStored(agentSettingsSchema, [
+    (data) => ({ ...z.looseObject({}).parse(data), port: DEFAULT_AGENT_PORT }),
+  ]),
   brand: defineStored(brandSchema),
   dataset: defineStored(datasetSchema, [addSheets]),
   image: defineStored(imageSchema),

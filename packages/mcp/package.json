@@ -12,5 +12,14 @@
   },
   "scripts": {
     "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "catalog:",
+    "@mora/core": "workspace:*",
+    "@mora/data-engine": "workspace:*",
+    "@mora/database": "workspace:*",
+    "@mora/design-system": "workspace:*",
+    "@mora/visualization": "workspace:*",
+    "zod": "catalog:"
   }
 }

@@ -8,6 +8,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 
+import { AgentServer } from "#features/agents";
 import { BrandsScreen, brandsSearchSchema } from "#features/brands";
 import { EditorScreen, editorSearchSchema } from "#features/editor";
 import { ProfileAvatar } from "#features/profile";
@@ -23,6 +24,7 @@ const rootRoute = createRootRoute({
     <>
       <Outlet />
       <SettingsDialog />
+      <AgentServer />
     </>
   ),
   // An address that does not exist can only come from an older version.

@@ -118,11 +118,87 @@ export const es: typeof en = {
     timeZoneHint: "Las fechas se guardan en UTC",
     appearance: "Apariencia",
     appearanceHint: "Afecta la interfaz. Los gráficos siguen su propio tema.",
+    agents: "Agentes",
+    agentsHint:
+      "Tu agente crea gráficos con un archivo o con los datos del mensaje. Funciona en este equipo mientras Mora está abierta.",
     data: "Datos locales",
     dataSize: "Proyectos, marcas y temas",
     folder: "Carpeta",
     folderHint: "Todo está en este equipo",
     openFolder: "Abrir",
+  },
+  agents: {
+    address: "Dirección",
+    copy: "Copiar",
+    copied: "Copiado",
+    copyFailed: "No se pudo copiar",
+    instructions: "Instrucciones para tu agente",
+    instructionsHint: "Pégalas en el chat de tu agente y se conectará solo",
+    copyInstructions: "Copiar instrucciones",
+    prompt: `Conéctate a Mora, una app de este equipo que crea gráficos. Agrega este servidor MCP a tu configuración de usuario, no a la de un proyecto, en el formato que uses:
+
+- Nombre: mora
+- Transporte: HTTP (streamable)
+- URL: {{url}}
+- Cabecera: Authorization: Bearer <clave>
+
+La clave es el contenido de este archivo: {{path}}
+Ponla en tu configuración sin mostrarla en el chat ni guardarla en un repositorio.
+
+Después comprueba la conexión listando mis proyectos. Si necesitas reiniciarte para ver las herramientas, avísame. Mora debe estar abierta.`,
+    manual: "Configuración manual",
+    manualHint: "Incluye tu clave de acceso. No la compartas",
+    copyConfiguration: "Copiar configuración",
+    key: "Clave de acceso",
+    keyHint: "Si la cambias, tendrás que conectar tus agentes otra vez",
+    renew: "Regenerar",
+    renewTitle: "¿Regenerar la clave de acceso?",
+    renewDescription:
+      "Los agentes que conectaste dejarán de funcionar hasta que les des la nueva.",
+    renewed: "Clave de acceso regenerada",
+    port: "Puerto",
+    changePort: "Cambiar puerto",
+    changePortDescription:
+      "Los agentes recuerdan la dirección, así que tendrás que conectarlos otra vez con la nueva.",
+    connectTitle: "Permitir que se conecten agentes",
+    connectDescription:
+      "Mora abrirá este puerto en este equipo, y solo mientras la app esté abierta. Otros equipos no pueden acceder a él.",
+    connect: "Permitir",
+    portInvalid: "Escribe un número del 1024 al 65535",
+    portTaken: "Otro programa usa el puerto {{port}}",
+    usePort: "Usar {{port}}",
+    portInUse:
+      "Otro programa usa el puerto de Mora, así que los agentes no pueden conectarse. Ciérralo e inténtalo otra vez, o cambia el puerto.",
+    notStarted:
+      "Los agentes no pueden conectarse. Inténtalo otra vez o reinicia Mora.",
+    permissions: "Permisos",
+    allow: {
+      connect: "Permitir que se conecten agentes",
+      readFiles: "Leer archivos que le indiques",
+      edit: "Crear y editar piezas",
+      export: "Exportar a este equipo",
+      delete: "Eliminar piezas",
+    },
+    today: "Actividad de hoy",
+    noActivity: "Nada todavía",
+    more: "Ver más",
+    activity: {
+      "project-created": "Creó el proyecto {{name}}",
+      "file-read": "Leyó {{name}}",
+      "table-added": "Agregó {{name}} a {{project}}",
+      "piece-created": "Creó {{name}} en {{project}}",
+      "piece-edited": "Editó {{name}} en {{project}}",
+      "piece-deleted": "Eliminó {{name}} de {{project}}",
+      "piece-exported": "Exportó {{name}} de {{project}}",
+    },
+    toast: {
+      project: "Tu agente creó un proyecto",
+      created: "Tu agente creó una pieza",
+      edited: "Tu agente editó una pieza",
+      deleted: "Tu agente eliminó una pieza",
+      place: "{{name}} en {{project}}",
+      open: "Abrir",
+    },
   },
   projects: {
     search: "Buscar",

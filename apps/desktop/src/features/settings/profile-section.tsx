@@ -9,10 +9,9 @@ import {
   ProfileAvatar,
   useUpdateProfile,
 } from "#features/profile";
+import { SettingRow } from "#shared/components/setting-row";
 import { type Profile, profileSchema } from "@mora/core";
 import { Input } from "@mora/ui/components/input";
-
-import { SettingRow } from "./setting-row";
 
 const nameFormSchema = z.object({ name: profileSchema.shape.firstName });
 

@@ -71,6 +71,20 @@ const isValid = (spec: OptionSpec, value: string | number | boolean) => {
   return typeof value === "number" && value >= spec.min && value <= spec.max;
 };
 
+/** The settings that a chart type does not have, or with a value it does not take. */
+export const invalidOptions = (
+  type: DrawableChartType,
+  values: Chart["options"],
+): string[] => {
+  const options = new Map<string, OptionSpec>(
+    Object.entries(chartSpec(type).options),
+  );
+  return Object.entries(values).flatMap(([name, value]) => {
+    const spec = options.get(name);
+    return spec && isValid(spec, value) ? [] : [name];
+  });
+};
+
 /**
  * A chart of a type with the columns that fit it better. From another chart it
  * keeps what the new one can use. What is missing is left empty, and
@@ -82,7 +96,8 @@ export const fillChart = (
   columns: readonly Column[],
   previous?: Chart,
 ): Chart => {
-  const { channels, options } = chartSpec(type);
+  const { channels } = chartSpec(type);
+  const invalid = new Set(invalidOptions(type, previous?.options ?? {}));
   const sums = !WITH_EVERY_ROW.has(type);
   const before =
     previous?.datasetId === datasetId
@@ -167,10 +182,9 @@ export const fillChart = (
     datasetId,
     encodings,
     options: Object.fromEntries(
-      Object.entries(previous?.options ?? {}).filter(([name, value]) => {
-        const spec = Object.entries(options).find(([key]) => key === name)?.[1];
-        return spec !== undefined && isValid(spec, value);
-      }),
+      Object.entries(previous?.options ?? {}).filter(
+        ([name]) => !invalid.has(name),
+      ),
     ),
   };
 };
