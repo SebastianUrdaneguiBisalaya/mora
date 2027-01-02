@@ -128,7 +128,9 @@ function SheetNode({ data, selected, width }: NodeProps<Sheet>) {
         </NodeToolbar>
       ) : (
         selected && (
-          <NodeToolbar isVisible offset={30}>
+          // Without `nopan` the canvas takes the press of the mouse, and the
+          // menus of the tools, which open with it, never do.
+          <NodeToolbar isVisible offset={30} className="nopan">
             {data.tools}
           </NodeToolbar>
         )
