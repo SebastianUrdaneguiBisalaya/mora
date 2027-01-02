@@ -108,7 +108,7 @@ function Sample({ family }: { family: string }) {
   return (
     <span
       aria-hidden="true"
-      className="max-w-72 truncate text-xl leading-7"
+      className="max-w-72 truncate text-[15px] leading-6"
       style={{ fontFamily: fontFamily(family) }}
     >
       <span className="font-semibold">{t("typefaces.sampleTitle")}</span>
