@@ -28,6 +28,8 @@ const describeProblem = (problem: ChartProblem): string => {
       return "it needs at least two more columns with numbers";
     case "no-data":
       return "no row has a value in every column it needs";
+    case "missing-map":
+      return "the user deleted its map: set the option region to another one";
     case "circular-flow":
       return "the flow goes back to where it came from";
     default:
@@ -55,7 +57,10 @@ export const buildChart = (
       "No chart fits this table. Say a type of list_chart_types.",
     );
 
-  const unknown = invalidOptions(type, options ?? {});
+  const unknown = invalidOptions(type, options ?? {}).filter(
+    // The map of the user that the chart already has, sent back as it was read.
+    (name) => name !== "region" || options?.region !== previous?.options.region,
+  );
   if (unknown.length > 0)
     throw new AgentError(
       `These options are not valid for "${type}": ${unknown.join(", ")}. It takes: ${JSON.stringify(chartSpec(type).options)}`,

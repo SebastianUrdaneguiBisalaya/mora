@@ -4,6 +4,7 @@ import { agentSettingsSchema, DEFAULT_AGENT_PORT } from "./agents";
 import { brandSchema } from "./brand";
 import { datasetSchema } from "./dataset";
 import { imageSchema } from "./image";
+import { mapSchema } from "./map";
 import { pieceSchema } from "./piece";
 import { profileSchema } from "./profile";
 import { projectSchema } from "./project";
@@ -33,6 +34,7 @@ export const stored = {
   brand: defineStored(brandSchema),
   dataset: defineStored(datasetSchema, [addSheets]),
   image: defineStored(imageSchema),
+  map: defineStored(mapSchema),
   piece: defineStored(pieceSchema, [
     (data) => ({ ...z.looseObject({}).parse(data), name: null }),
   ]),

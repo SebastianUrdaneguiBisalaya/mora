@@ -115,6 +115,8 @@ export const en = {
     timeZoneHint: "Dates are stored in UTC",
     appearance: "Appearance",
     appearanceHint: "It affects the interface. Charts follow their own theme.",
+    maps: "Maps",
+    mapsHint: "To use them in your map charts. Once added, they work offline.",
     agents: "Agents",
     agentsHint:
       "Your agent creates charts from a file or from the data in your message. It works on this computer while Mora is open.",
@@ -156,6 +158,57 @@ export const en = {
     readyToast: "Restart to finish",
     later: "Later",
     restart: "Restart",
+  },
+  maps: {
+    download: "Download map",
+    import: "Import map",
+    files: "Maps",
+    own: "Your maps",
+    included: "Included",
+    includedNames: {
+      world: "World",
+      us: "United States, by state and county",
+      peru: "Peru, by department",
+    },
+    places_one: "{{count}} place",
+    places_other: "{{count}} places",
+    delete: "Delete",
+    deleteNamed: "Delete {{name}}",
+    deleteTitle: "Delete {{name}}?",
+    deleteDescription_one:
+      "{{count}} piece uses this map and will stop showing it until you choose another one.",
+    deleteDescription_other:
+      "{{count}} pieces use this map and will stop showing it until you choose another one.",
+    deleted: "Map deleted",
+    added: "Map added",
+    cancelled: "Cancelled",
+    failed: "{{name}} was not added",
+    received: "{{received}} of {{total}}",
+    downloading: "Downloading {{name}}",
+    reading: "Reading {{name}}",
+    downloadDescription:
+      "The maps come from geoBoundaries. Mora only connects when you open this window or download one. Then they work offline.",
+    close: "Close",
+    country: "Country",
+    findCountry: "Find a country",
+    noCountries: "No country matches",
+    wholeCountry: "Whole country",
+    level: "Level {{level}}",
+    status: {
+      download: "Download",
+      downloading: "Downloading",
+      downloaded: "Downloaded",
+    },
+    name: "Name",
+    property: "What names the places",
+    samples: "For example: {{samples}}.",
+    repeated_one: "{{count}} name is repeated, and it will not be recognized.",
+    repeated_other:
+      "{{count}} names are repeated, and they will not be recognized.",
+    credit: "Source",
+    creditHint:
+      "Optional. It is shown at the foot of the charts with this map.",
+    add: "Add",
   },
   agents: {
     address: "Address",
@@ -359,6 +412,9 @@ Then check the connection by listing my projects. If you need to restart to see 
     width: "Width",
     height: "Height",
     edit: "Edit text",
+    missingMap:
+      "The map of this chart was deleted. Choose another one in its settings.",
+    deletedMap: "Deleted map",
     problem: "Cannot draw this piece. Check its images, data and columns.",
     large: "Group or filter the data to at most {{limit}} rows.",
     warning: "Some values or notes may be missing. Check the data.",
@@ -867,6 +923,15 @@ Then check the connection by listing my projects. If you need to restart to see 
     },
   },
   errors: {
+    map: {
+      tooLarge: "The map is over 60 MB. Simplify it or split it.",
+      notAMap: "It is not a valid GeoJSON or TopoJSON map.",
+      noAreas: "It has no areas to color, only points or lines.",
+      projected:
+        "Its coordinates are not longitudes and latitudes. Save it again in WGS 84 (EPSG:4326).",
+      tooManyPlaces: "It has over 10,000 places. Split it into smaller maps.",
+      noNames: "No property has the names of its places.",
+    },
     import: {
       tooLarge:
         "The file is over 200 MB. Split it or remove what you do not need.",

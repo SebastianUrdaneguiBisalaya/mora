@@ -14,6 +14,7 @@ import {
   type OptionSpec,
 } from "./chart-specs";
 import { assigned, checkChart } from "./encodings";
+import { ownMapId } from "./places";
 
 /** They draw their rows one by one. The others add up those that share a place. */
 const WITH_EVERY_ROW: ReadonlySet<DrawableChartType> = new Set([
@@ -98,6 +99,8 @@ export const fillChart = (
 ): Chart => {
   const { channels } = chartSpec(type);
   const invalid = new Set(invalidOptions(type, previous?.options ?? {}));
+  if (previous && ownMapId({ type, options: previous.options }) !== null)
+    invalid.delete("region");
   const sums = !WITH_EVERY_ROW.has(type);
   const before =
     previous?.datasetId === datasetId

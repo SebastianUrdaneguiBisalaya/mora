@@ -11,6 +11,7 @@ import {
   type ChartChannel,
   type Column,
   type Encoding,
+  type MapShapes,
   type Size,
   toComparable,
 } from "@mora/core";
@@ -26,7 +27,13 @@ import {
 } from "./chart-specs";
 import { assigned, channelsFor, columnNameOf, isMeasure } from "./encodings";
 import { type FieldReader, fieldReader } from "./marks";
-import { findDepartment, locate, MAP_REGIONS, type MapRegion } from "./places";
+import {
+  findDepartment,
+  locate,
+  MAP_REGIONS,
+  type MapRegion,
+  placeFinder,
+} from "./places";
 import { arePositions, rank } from "./ranking";
 import { toFlintTheme } from "./themes";
 
@@ -57,6 +64,15 @@ export interface ChartData {
   rows: readonly (readonly Cell[])[];
   /** What the chart calls a column. By default, its own name. */
   titles?: Readonly<Record<string, string>>;
+  /** The map of the user that the chart draws, if it uses one. */
+  map?: OwnMap | null;
+}
+
+/** A map the user downloaded or imported. */
+export interface OwnMap {
+  shapes: MapShapes;
+  /** Who drew it. Empty if unknown. */
+  credit: string;
 }
 
 /** Measures that can be missing: they leave a gap, and not a missing row. */
@@ -189,6 +205,26 @@ const peruBoundaries = async (label: string): Promise<Boundaries> => ({
   attribution: { text: `${label}: Natural Earth` },
 });
 
+/** A longer credit would not fit at the foot. The whole one is in the settings. */
+const MAX_CREDIT = 110;
+
+const ownBoundaries = (
+  { shapes, credit }: OwnMap,
+  label: string,
+): Boundaries => ({
+  values: shapes,
+  ids: "as-is",
+  ...(credit !== "" && {
+    attribution: { text: `${label}: ${shorten(credit)}` },
+  }),
+});
+
+/** Takes the middle out, because the source is at the start and the license at the end. */
+const shorten = (credit: string) =>
+  credit.length <= MAX_CREDIT
+    ? credit
+    : `${credit.slice(0, MAX_CREDIT - 41).trimEnd()}… ${credit.slice(-40).trimStart()}`;
+
 /** The axes that measure something. The others order or separate. */
 const measuredAxes = (
   channels: readonly ChannelSpec[],
@@ -239,7 +275,7 @@ const wantedRegion = ({ options }: DrawableChart): MapRegion =>
  */
 export const toFlintInput = async (
   chart: DrawableChart,
-  { columns, rows: unsorted, titles = {} }: ChartData,
+  { columns, rows: unsorted, titles = {}, map: ownMap }: ChartData,
   size: Size,
   labels: ChartLabels,
   theme: ChartTheme,
@@ -289,6 +325,8 @@ export const toFlintInput = async (
   let map: Record<string, unknown> =
     region === "auto" || region === "peru" ? { region: undefined } : { region };
   let isPeru = region === "peru";
+  // Flint does not know the places of these maps.
+  let findPlace = ownMap ? placeFinder(ownMap.shapes) : undefined;
 
   const keys = new Map<number, string>();
   const warnings: ChartWarning[] = [];
@@ -325,16 +363,21 @@ export const toFlintInput = async (
       chart.type !== "table" &&
       (isText(channel) || column.type === "text" || column.type === "place");
     if (chart.type === "choropleth" && channel === "place") {
-      const located = locate(cells, region);
-      isPeru = located.region === "peru";
-      if (located.region === "world") map = { region: "world" };
-      read = located.keyOf;
+      if (!findPlace) {
+        const located = locate(cells, region);
+        isPeru = located.region === "peru";
+        if (isPeru) findPlace = findDepartment;
+        if (located.region === "world") map = { region: "world" };
+        read = located.keyOf;
+      }
+      const find = findPlace;
+      if (find) read = (cell) => find(String(cell)) ?? cell;
       // Flint only checks the places of its own maps.
-      if (isPeru && cells.some((cell) => !findDepartment(String(cell))))
+      if (find && cells.some((cell) => !find(String(cell))))
         warnings.push({
           severity: "warning",
           code: "map-unmatched-keys",
-          message: "Not a department of Peru",
+          message: "Not in the map",
           field: key,
         });
     }
@@ -354,7 +397,9 @@ export const toFlintInput = async (
       },
     ];
   });
-  if (isPeru) map = { boundaries: await peruBoundaries(labels.boundaries) };
+  if (ownMap) map = { boundaries: ownBoundaries(ownMap, labels.boundaries) };
+  else if (isPeru)
+    map = { boundaries: await peruBoundaries(labels.boundaries) };
 
   const typeAt = (channel: ChartChannel) => {
     const found = encodings.find((item) => item.channel === channel);
@@ -371,15 +416,15 @@ export const toFlintInput = async (
   const isMap = chart.type === "choropleth" || chart.type === "point-map";
 
   // With its own maps Flint leaves out the places it does not know. With
-  // Peru's it does not, and their values would change the colors of the rest.
+  // others it does not, and their values would change the colors of the rest.
   const placeIndex = encodings.find(
     ({ channel }) => channel === "place",
   )?.index;
   const isDrawn = (row: readonly Cell[]) =>
     chart.type !== "choropleth" ||
-    !isPeru ||
+    !findPlace ||
     placeIndex === undefined ||
-    findDepartment(String(row[placeIndex])) !== undefined;
+    findPlace(String(row[placeIndex])) !== undefined;
   const values = rows.flatMap((cells, row): FlintRow[] =>
     isDrawn(cells)
       ? [

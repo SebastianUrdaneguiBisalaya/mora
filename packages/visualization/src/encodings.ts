@@ -64,6 +64,8 @@ export type ChartProblem =
   | { reason: "no-data" }
   /** Parallel coordinates compare several columns with numbers, at least two. */
   | { reason: "few-measures" }
+  /** The map it draws was deleted. */
+  | { reason: "missing-map" }
   /** In a Sankey diagram nothing can flow back to where it came from. */
   | { reason: "circular-flow" }
   | {

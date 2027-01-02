@@ -8,4 +8,6 @@
 
 `peru.json` is written by `make peru-boundaries`. Its changes to Natural Earth: only Peru, points rounded to three decimals, and the province of Lima joined to its department.
 
+The user can download more maps from [geoBoundaries](https://www.geoboundaries.org/). Each one has its own source and license, which are stored with it. `packages/maps` only offers those that ask for nothing but credit.
+
 The credit at the foot of a map is part of the chart. The World Bank's license requires it: never remove it.

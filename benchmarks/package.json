@@ -17,6 +17,7 @@
     "@mora/core": "workspace:*",
     "@mora/data-engine": "workspace:*",
     "@mora/database": "workspace:*",
+    "@mora/maps": "workspace:*",
     "@mora/visualization": "workspace:*",
     "@types/papaparse": "catalog:",
     "hucre": "catalog:",

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { OptionSelect } from "#features/data";
+import { useMaps } from "#features/maps";
 import type { ChartTheme } from "@mora/chart-themes";
 import {
   type Chart,
@@ -23,6 +24,7 @@ import {
   isDrawable,
   type OptionName,
   type OptionSpec,
+  ownMapId,
   toggleDefault,
 } from "@mora/visualization";
 
@@ -237,6 +239,20 @@ function Option({
       </OptionRow>
     );
   }
+  if (name === "region" && spec.kind === "choice")
+    return (
+      <MapOption
+        label={label}
+        included={spec.choices}
+        value={value}
+        ownId={
+          value === undefined
+            ? null
+            : ownMapId({ type, options: { region: value } })
+        }
+        onValueChange={onValueChange}
+      />
+    );
   if (spec.kind === "choice") {
     const known = spec.choices.find((choice) => choice === value);
     return (
@@ -260,6 +276,48 @@ function Option({
       value={typeof value === "number" ? value : undefined}
       onValueChange={onValueChange}
     />
+  );
+}
+
+/** Which map draws the places: an included one, or one of the user. */
+function MapOption({
+  label,
+  included,
+  value,
+  ownId,
+  onValueChange,
+}: {
+  label: string;
+  included: Extract<OptionSpec, { kind: "choice" }>["choices"];
+  value: Chart["options"][string] | undefined;
+  /** The map of the user that is chosen, if it is not an included one. */
+  ownId: string | null;
+  onValueChange: (value: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { data: maps = [] } = useMaps();
+  const isMissing = ownId !== null && !maps.some(({ id }) => id === ownId);
+  return (
+    <OptionRow label={label}>
+      <OptionSelect<string>
+        label={label}
+        value={
+          ownId ?? included.find((choice) => choice === value) ?? included[0]
+        }
+        options={[
+          ...included.map((choice) => ({
+            value: choice,
+            label: t(`editor.choices.${choice}`),
+          })),
+          ...maps.map(({ id, name }) => ({ value: id, label: name })),
+          ...(isMissing
+            ? [{ value: ownId, label: t("editor.deletedMap") }]
+            : []),
+        ]}
+        onValueChange={onValueChange}
+        className="max-w-44"
+      />
+    </OptionRow>
   );
 }
 

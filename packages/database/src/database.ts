@@ -11,6 +11,7 @@ import {
 import type { Driver, Statement } from "./driver";
 import { createExportRepository, type ExportRepository } from "./exports";
 import { createImageRepository, type ImageRepository } from "./images";
+import { createMapRepository, type MapRepository } from "./maps";
 import { migrations } from "./migrations";
 import { createProfileRepository, type ProfileRepository } from "./profile";
 import { createProjectRepository, type ProjectRepository } from "./projects";
@@ -33,6 +34,7 @@ export interface Database {
   brands: BrandRepository;
   themes: ThemeRepository;
   images: ImageRepository;
+  maps: MapRepository;
   profile: ProfileRepository;
   exports: ExportRepository;
   agents: AgentRepository;
@@ -55,11 +57,20 @@ const eraseDeleted: readonly Statement[] = [
   {
     sql: "UPDATE images SET content = NULL WHERE deleted_at IS NOT NULL AND content IS NOT NULL",
   },
-  ...["projects", "pieces", "datasets", "brands", "themes", "images"].map(
-    (table) => ({
-      sql: `UPDATE ${table} SET data = NULL WHERE deleted_at IS NOT NULL AND data IS NOT NULL`,
-    }),
-  ),
+  {
+    sql: "UPDATE maps SET shapes = NULL WHERE deleted_at IS NOT NULL AND shapes IS NOT NULL",
+  },
+  ...[
+    "projects",
+    "pieces",
+    "datasets",
+    "brands",
+    "themes",
+    "images",
+    "maps",
+  ].map((table) => ({
+    sql: `UPDATE ${table} SET data = NULL WHERE deleted_at IS NOT NULL AND data IS NOT NULL`,
+  })),
 ];
 
 /** Moves a project to the top of the list when one of its pieces changes. */
@@ -116,6 +127,7 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
     brands: createBrandRepository(driver),
     themes: createThemeRepository(driver),
     images: createImageRepository(driver),
+    maps: createMapRepository(driver),
     profile: createProfileRepository(driver),
     exports: createExportRepository(driver),
     agents: createAgentRepository(driver),

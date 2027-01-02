@@ -19,4 +19,5 @@ export {
   type Repository,
 } from "./repository";
 export type { ThemeRepository } from "./themes";
+export type { MapRepository } from "./maps";
 export type { UpdateRepository } from "./updates";

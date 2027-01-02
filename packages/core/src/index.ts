@@ -7,6 +7,7 @@ export * from "./dataset";
 export * from "./export";
 export * from "./formats";
 export * from "./image";
+export * from "./map";
 export * from "./note";
 export * from "./page";
 export * from "./piece";

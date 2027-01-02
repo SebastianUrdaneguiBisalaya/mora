@@ -112,6 +112,7 @@ mod tests {
             .manage(storage)
             .manage(crate::chart_export::Exports::default())
             .manage(crate::file_import::Imports::default())
+            .manage(crate::map_files::MapJobs::default())
             .manage(crate::updates::Updates::default())
             .manage(mora_agent_server::AgentServer::new(
                 folder.path().join("agent-key"),
@@ -130,6 +131,9 @@ mod tests {
                 crate::file_import::file_import_start,
                 crate::file_import::file_import_cancel,
                 crate::file_import::file_import_look_at,
+                crate::map_files::map_download,
+                crate::map_files::map_read,
+                crate::map_files::map_cancel,
                 crate::updates::update_download,
                 crate::updates::update_install
             ])
@@ -216,6 +220,20 @@ mod tests {
         );
         assert_eq!(
             invoke(&window, "agent_server_stop", json!({})),
+            Ok(Value::Null)
+        );
+        // Allowed, but not from another server.
+        let elsewhere = json!({
+            "id": "1", "url": "https://example.com/a.geojson", "onProgress": "__CHANNEL__:3"
+        });
+        let refused = invoke(&window, "map_download", elsewhere).unwrap_err();
+        assert_eq!(refused["code"], "not-allowed");
+        let none = folder.path().join("none.geojson");
+        let absent = json!({ "id": "2", "path": none, "onProgress": "__CHANNEL__:4" });
+        let unread = invoke(&window, "map_read", absent).unwrap_err();
+        assert_eq!(unread["code"], "io");
+        assert_eq!(
+            invoke(&window, "map_cancel", json!({ "id": "1" })),
             Ok(Value::Null)
         );
         // Allowed, but no new version was found.

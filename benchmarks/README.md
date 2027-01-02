@@ -46,20 +46,22 @@ Median of 5 runs on 2027-01-01. Apple M2, 16 GB, macOS 27.0.1. Data: rows 1,000,
 
 Each map is drawn as an SVG of 640 x 400 pixels, with the borders simplified by 0.15 pixels and without simplifying them. The time is the whole drawing, in Bun.
 
-| Task                          | What   | Simplified, as in Mora | Every detail |
-| ----------------------------- | ------ | ---------------------: | -----------: |
-| Four countries                | Weight |                 364 KB |     1,628 KB |
-| Four countries                | Time   |                 111 ms |        78 ms |
-| Peru by department            | Weight |                  38 KB |       144 KB |
-| Peru by department            | Time   |                  21 ms |        15 ms |
-| US by state                   | Weight |                 113 KB |       217 KB |
-| US by state                   | Time   |                  17 ms |        11 ms |
-| US by county                  | Weight |               1,258 KB |     1,800 KB |
-| US by county                  | Time   |                  92 ms |        57 ms |
-| Three cities of South America | Weight |                 277 KB |     1,742 KB |
-| Three cities of South America | Time   |                 102 ms |        75 ms |
+| Task                           | What   | Simplified, as in Mora | Every detail |
+| ------------------------------ | ------ | ---------------------: | -----------: |
+| Four countries                 | Weight |                 364 KB |     1,628 KB |
+| Four countries                 | Time   |                 108 ms |        73 ms |
+| Peru by department             | Weight |                  38 KB |       144 KB |
+| Peru by department             | Time   |                  19 ms |        14 ms |
+| US by state                    | Weight |                 113 KB |       217 KB |
+| US by state                    | Time   |                  18 ms |        10 ms |
+| US by county                   | Weight |               1,258 KB |     1,800 KB |
+| US by county                   | Time   |                  89 ms |        50 ms |
+| Three cities of South America  | Weight |                 277 KB |     1,742 KB |
+| Three cities of South America  | Time   |                  98 ms |        74 ms |
+| The largest map a user can add | Weight |               4,568 KB |    26,569 KB |
+| The largest map a user can add | Time   |                    2 s |        1.5 s |
 
-Median of 5 runs on 2027-01-01. Apple M2, 16 GB, macOS 27.0.1. Data: width 640, height 400. Versions: bun 1.5.0, flint-chart 1.2.2, vega 6.4.4. [Every run](maps/results.json).
+Median of 5 runs on 2027-01-02. Apple M2, 16 GB, macOS 27.0.1. Data: width 640, height 400. Versions: bun 1.5.0, flint-chart 1.2.2, vega 6.4.4. [Every run](maps/results.json).
 
 ### Export a piece with three typefaces
 

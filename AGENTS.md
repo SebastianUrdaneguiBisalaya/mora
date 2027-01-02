@@ -28,10 +28,12 @@ packages/
   database/       # SQLite schema, migrations and repositories
   ipc/            # the only package that calls Tauri's `invoke`
   mcp/            # tools offered to the user's agents; local, only while the app is open
+  maps/           # reads and prepares the maps the user downloads or imports
   i18n/           # translations
   ui/             # shadcn components and theme
 crates/           # native work in Rust; no crate knows about Tauri
   agent-server/   # local HTTP listener for the agents: checks the key and passes each message on
+  map-files/      # downloads maps from their only source and reads the files of the user
   storage/        # opens SQLite, applies migrations, runs statements and adds SQL functions
   file-import/    # reads CSV, Excel and JSON, detects types and stores the rows
   values/         # reads numbers and dates written as text
@@ -124,7 +126,7 @@ shared/           # components, hooks and assets used by several features
 - Keep it thin: validate, do the native work, map the error. Logic that can live in TypeScript does.
 - No `unwrap`, `expect` or `panic!` outside tests. Document every public item.
 - Never block the async runtime. Use channels for progress and large data.
-- Least-privilege capabilities and a strict CSP. No remote content.
+- Least-privilege capabilities and a strict CSP. Nothing is loaded from the internet, except two things that Rust downloads: new versions of the app, and the maps the user asks for, only from geoBoundaries (`crates/map-files`).
 
 ## Tests
 

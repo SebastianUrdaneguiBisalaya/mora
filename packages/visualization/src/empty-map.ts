@@ -12,6 +12,24 @@ const hasNoPlaces = (node: { [key: string]: Json }): boolean =>
   });
 
 /**
+ * Centers a map that crosses the 180th meridian, like Russia's. Otherwise its
+ * two ends would be at the two sides of an empty world.
+ */
+export const centerMap = (
+  spec: { [key: string]: Json },
+  center: number | null,
+): { [key: string]: Json } =>
+  center === null ||
+  spec.projection === null ||
+  typeof spec.projection !== "object" ||
+  Array.isArray(spec.projection)
+    ? spec
+    : {
+        ...spec,
+        projection: { ...spec.projection, rotate: [-center, 0, 0] },
+      };
+
+/**
  * Removes the legend of a map where no place was recognized. Nothing has a
  * color, so its scale has no numbers and Vega would write `NaN`.
  */

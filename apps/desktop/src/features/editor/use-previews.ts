@@ -89,11 +89,13 @@ export function usePreviews(
         message:
           error instanceof TooManyRows
             ? t("editor.large", { limit: number(maxRows) })
-            : error || data?.failed
-              ? t("editor.problem")
-              : data?.warning
-                ? t("editor.warning")
-                : undefined,
+            : data?.isMapMissing
+              ? t("editor.missingMap")
+              : error || data?.failed
+                ? t("editor.problem")
+                : data?.warning
+                  ? t("editor.warning")
+                  : undefined,
       })),
     }),
   });

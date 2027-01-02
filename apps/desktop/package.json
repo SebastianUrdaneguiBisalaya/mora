@@ -37,6 +37,7 @@
     "@mora/file-import": "workspace:*",
     "@mora/i18n": "workspace:*",
     "@mora/ipc": "workspace:*",
+    "@mora/maps": "workspace:*",
     "@mora/mcp": "workspace:*",
     "@mora/ui": "workspace:*",
     "@mora/visualization": "workspace:*",

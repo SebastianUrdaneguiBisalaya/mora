@@ -5,6 +5,7 @@ import {
   type Brand,
   type ChartContent,
   type Dataset,
+  type MapShapes,
   nextOffset,
   type Piece,
   type Project,
@@ -623,6 +624,82 @@ test("new versions are looked for until the user says no", async () => {
     checkOnOpen: false,
     lastCheckedAt,
   });
+});
+
+test("maps keep their shapes until they are deleted for good", async () => {
+  const shapes: MapShapes = {
+    type: "FeatureCollection",
+    center: null,
+    features: [
+      {
+        type: "Feature",
+        id: "1",
+        properties: { name: "Lima", code: "PE-LMA", parent: null },
+        geometry: {
+          type: "MultiPolygon",
+          coordinates: [
+            [
+              [
+                [0, 0],
+                [0, 1],
+                [1, 1],
+                [0, 0],
+              ],
+            ],
+          ],
+        },
+      },
+    ],
+  };
+  const map = await db.maps.create(
+    {
+      name: "Regions",
+      source: { kind: "import", fileName: "regions.geojson" },
+      credit: "",
+      placeCount: 1,
+    },
+    shapes,
+  );
+  expect(await db.maps.getShapes(map.id)).toEqual(shapes);
+
+  const { id } = await db.projects.create(draftProject("Sales"));
+  const chart: ChartContent = {
+    kind: "chart",
+    title: "",
+    subtitle: "",
+    source: "",
+    showLogo: false,
+    chart: {
+      type: "choropleth",
+      datasetId: crypto.randomUUID(),
+      encodings: {},
+      options: { region: map.id },
+    },
+    notes: [],
+    style: {},
+  };
+  const element = {
+    ...chart,
+    id: crypto.randomUUID(),
+    frame: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  await db.pieces.create({ ...draftPiece(id), content: chart });
+  await db.pieces.create({
+    ...draftPiece(id),
+    content: { kind: "composition", elements: [element, element] },
+  });
+  await db.pieces.create(draftPiece(id));
+  expect(await db.maps.countPieces(map.id)).toBe(2);
+
+  await db.maps.delete(map.id);
+  expect(await db.maps.getShapes(map.id)).toBeNull();
+  await db.maps.restore(map.id);
+  expect(await db.maps.getShapes(map.id)).toEqual(shapes);
+  await db.maps.delete(map.id);
+  db = await openDatabase(createTestDriver(sqlite));
+  expect(
+    sqlite.query<SqlRow, []>("SELECT data, shapes FROM maps").get(),
+  ).toEqual({ data: null, shapes: null });
 });
 
 describe("agents", () => {
