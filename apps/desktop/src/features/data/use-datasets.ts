@@ -25,4 +25,6 @@ export const useRecentFiles = () =>
     queryKey: [...datasetsKey, "recent"],
     queryFn: async () =>
       (await getDatabase()).datasets.listRecentFiles(RECENT_FILES),
+    // Deleting a project, done elsewhere, also changes them.
+    refetchOnMount: "always",
   });
