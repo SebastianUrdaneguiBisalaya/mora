@@ -51,6 +51,7 @@ export const en = {
     },
   },
   common: {
+    add: "Add",
     required: "This is required",
     cancel: "Cancel",
     save: "Save",
