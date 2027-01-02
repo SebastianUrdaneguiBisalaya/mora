@@ -14,17 +14,19 @@ import { EditorScreen, editorSearchSchema } from "#features/editor";
 import { ProfileAvatar } from "#features/profile";
 import { ProjectsScreen, projectsSearchSchema } from "#features/projects";
 import { SettingsDialog, settingsSearchSchema } from "#features/settings";
+import { ShortcutsDialog, shortcutsSearchSchema } from "#features/shortcuts";
 import { UpdateDialog } from "#features/updates";
 import { queryClient } from "#lib/query-client";
 import { ErrorScreen } from "#shared/components/error-screen";
 import { TopBar } from "#shared/components/top-bar";
 
 const rootRoute = createRootRoute({
-  validateSearch: settingsSearchSchema,
+  validateSearch: settingsSearchSchema.extend(shortcutsSearchSchema.shape),
   component: () => (
     <>
       <Outlet />
       <SettingsDialog />
+      <ShortcutsDialog />
       <AgentServer />
       <UpdateDialog />
     </>

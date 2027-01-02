@@ -1,4 +1,3 @@
-import { useHotkeys } from "@usehotkeys/react";
 import {
   ChartColumnIcon,
   CircleIcon,
@@ -14,6 +13,8 @@ import {
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Hint } from "#shared/components/hint";
+import { useShortcut } from "#shared/hooks/use-shortcut";
 import { Button } from "@mora/ui/components/button";
 import { ButtonGroup } from "@mora/ui/components/button-group";
 import {
@@ -24,18 +25,17 @@ import {
 } from "@mora/ui/components/dropdown-menu";
 import { Separator } from "@mora/ui/components/separator";
 
-import { Hint } from "./hint";
 import type { Editor } from "./use-editor";
 
 const tools = [
-  ["select", "v", MousePointer2Icon],
-  ["chart", "g", ChartColumnIcon],
-  ["text", "t", TypeIcon],
-  ["shape", "r", SquareIcon],
-  ["image", "i", ImageIcon],
-  ["format", "f", FrameIcon],
-  ["data", "d", Table2Icon],
-  ["theme", "m", PaletteIcon],
+  ["select", MousePointer2Icon],
+  ["chart", ChartColumnIcon],
+  ["text", TypeIcon],
+  ["shape", SquareIcon],
+  ["image", ImageIcon],
+  ["format", FrameIcon],
+  ["data", Table2Icon],
+  ["theme", PaletteIcon],
 ] as const;
 
 const shapes = [
@@ -43,17 +43,6 @@ const shapes = [
   ["ellipse", CircleIcon],
   ["line", SlashIcon],
 ] as const;
-
-/** Leave text fields, modal dialogs and menu navigation to their owners. */
-export const shortcut = {
-  scope: "canvas",
-  priority: 10,
-  ignoreInputs: true,
-  enabled: () =>
-    !document.querySelector(
-      '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]',
-    ),
-};
 
 type Tool = (typeof tools)[number][0];
 type Props = {
@@ -71,17 +60,14 @@ function ToolButton({
   actions,
   onShape,
 }: Props & { tool: (typeof tools)[number] }) {
-  const [name, key, Icon] = tool;
+  const [name, Icon] = tool;
   const { t } = useTranslation();
   const action = actions[name];
   const label = t(`editor.${name}`);
   const hint = action
     ? ""
     : t(name === "chart" ? "editor.needData" : "editor.needPiece");
-  useHotkeys(key, () => action?.(), {
-    ...shortcut,
-    enabled: () => Boolean(action) && shortcut.enabled(),
-  });
+  useShortcut(name, action);
   const button = (
     <Button
       variant="ghost"
@@ -98,7 +84,7 @@ function ToolButton({
     </Button>
   );
   const hinted = (trigger: ReactElement) => (
-    <Hint label={label} hotkey={key} note={hint} side="right">
+    <Hint label={label} action={name} note={hint} side="right">
       {trigger}
     </Hint>
   );

@@ -58,6 +58,15 @@ export const en = {
     retry: "Try again",
     undo: "Undo",
   },
+  shortcuts: {
+    title: "Keyboard shortcuts",
+    close: "Close shortcuts",
+    groups: { general: "Everywhere", projects: "Projects", editor: "Editor" },
+    duplicate: "Duplicate piece",
+    delete: "Delete piece",
+    resize: "Resize piece",
+    pan: "Move the canvas",
+  },
   navigation: {
     label: "Main",
     projects: "Projects",

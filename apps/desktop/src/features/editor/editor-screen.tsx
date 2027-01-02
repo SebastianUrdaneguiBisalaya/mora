@@ -18,8 +18,12 @@ import {
   useImportTable,
   usePendingImports,
 } from "#features/data";
+import { ProfileAvatar } from "#features/profile";
 import { projectQuery } from "#features/projects";
 import logo from "#shared/assets/logo.svg";
+import { HeaderControls } from "#shared/components/header-controls";
+import { Hint } from "#shared/components/hint";
+import { useShortcut } from "#shared/hooks/use-shortcut";
 import type { Project } from "@mora/core";
 import { Button } from "@mora/ui/components/button";
 import {
@@ -33,7 +37,6 @@ import type { EditorSearch } from "./editor-search";
 import { EmptyCanvas } from "./empty-canvas";
 import { ExportDialog } from "./export-dialog";
 import { Gallery } from "./gallery";
-import { Hint } from "./hint";
 import { Properties } from "./properties";
 import { ThemeEditor } from "./theme-editor";
 import { themeKey, tokensOfDraft } from "./themes";
@@ -54,6 +57,12 @@ function ProjectEditor({ project }: { project: Project }) {
   const { t } = useTranslation();
   const navigate = useNavigate({ from: "/projects/$projectId" });
   const editor = useEditor(project);
+  const openExport = () =>
+    void navigate({
+      search: (previous) => ({ ...previous, export: true }),
+      replace: true,
+    });
+  useShortcut("export", editor.pieces.length ? openExport : undefined);
   return (
     <>
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
@@ -72,7 +81,7 @@ function ProjectEditor({ project }: { project: Project }) {
             ? t("editor.themeDraft")
             : t(`editor.${editor.state}`)}
         </output>
-        <Hint label={t("common.undo")} hotkey="mod+z">
+        <Hint label={t("common.undo")} action="undo">
           <Button
             variant="ghost"
             size="icon"
@@ -83,7 +92,7 @@ function ProjectEditor({ project }: { project: Project }) {
             <Undo2Icon />
           </Button>
         </Hint>
-        <Hint label={t("editor.redo")} hotkey="mod+shift+z">
+        <Hint label={t("editor.redo")} action="redo">
           <Button
             variant="ghost"
             size="icon"
@@ -95,17 +104,12 @@ function ProjectEditor({ project }: { project: Project }) {
           </Button>
         </Hint>
         <BrandSelector project={project} />
-        <Button
-          disabled={!editor.pieces.length}
-          onClick={() =>
-            void navigate({
-              search: (previous) => ({ ...previous, export: true }),
-              replace: true,
-            })
-          }
-        >
-          {t("export.title")}
-        </Button>
+        <Hint label={t("export.title")} action="export">
+          <Button disabled={!editor.pieces.length} onClick={openExport}>
+            {t("export.title")}
+          </Button>
+        </Hint>
+        <HeaderControls avatar={<ProfileAvatar className="ml-2" />} />
       </header>
       <Workspace project={project} editor={editor} />
     </>

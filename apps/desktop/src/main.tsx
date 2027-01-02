@@ -1,8 +1,10 @@
 import { QueryClientProvider } from "@tanstack/react-query";
+import { HotkeysProvider } from "@usehotkeys/react";
 import { ThemeProvider } from "next-themes";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { hotkeys } from "#lib/hotkeys";
 import { queryClient } from "#lib/query-client";
 import { translator } from "#lib/translator";
 import { loadOwnTypefaces } from "#lib/typefaces";
@@ -22,7 +24,9 @@ createRoot(container).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" disableTransitionOnChange>
-        <App />
+        <HotkeysProvider hotkeys={hotkeys}>
+          <App />
+        </HotkeysProvider>
       </ThemeProvider>
     </QueryClientProvider>
   </StrictMode>,
