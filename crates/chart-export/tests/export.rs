@@ -1,4 +1,5 @@
-use mora_chart_export::{Error, Format, Request, parse, pdf, png};
+use base64::{Engine, prelude::BASE64_STANDARD};
+use mora_chart_export::{Error, Format, Request, Typeface, parse, parse_using, pdf, png};
 use std::{fs, sync::atomic::AtomicBool};
 
 fn drawing(content: &str) -> String {
@@ -58,6 +59,39 @@ fn characters_out_of_the_typefaces_use_the_fonts_of_the_computer() {
 }
 
 #[test]
+fn typefaces_of_the_user_are_used_for_the_weights_they_are_given() {
+    let font = |slug: &str, weights| Typeface {
+        family: "Mine".into(),
+        weights,
+        content: BASE64_STANDARD.encode(fs::read(format!("fonts/{slug}.ttf")).unwrap()),
+    };
+    let text = |family: &str, weight: u16| {
+        drawing(&format!(
+            r#"<text y="30" font-family="'{family}', 'DM Sans Variable'" font-size="20" font-weight="{weight}">Ag</text>"#
+        ))
+    };
+    let draw = |svg: &str, own: &[Typeface]| png(&parse_using(svg, own).unwrap(), 2).unwrap();
+    let own = [
+        font("source-serif-4-400", (1, 599)),
+        font("source-serif-4-700", (600, 1000)),
+    ];
+    // What each weight must look like: the same font by its own name.
+    for (weight, same) in [(400, 400), (500, 400), (600, 700), (700, 700)] {
+        assert_eq!(
+            draw(&text("Mine", weight), &own),
+            draw(&text("Source Serif 4 Variable", same), &[])
+        );
+    }
+    // Without it, the default one.
+    assert_eq!(
+        draw(&text("Mine", 400), &[]),
+        draw(&text("DM Sans Variable", 400), &[])
+    );
+    let embedded = pdf(&parse_using(&text("Mine", 400), &own).unwrap(), true, 96.).unwrap();
+    assert!(String::from_utf8_lossy(&embedded).contains("Mora-source-serif-4-400"));
+}
+
+#[test]
 fn scales_alpha_and_budget() {
     let tree = parse(&drawing(r#"<rect width="10" height="10"/>"#)).unwrap();
     for scale in 1..=3 {
@@ -92,6 +126,7 @@ fn files_are_published_once_and_failures_leave_no_debris() {
         name: "sample.svg".into(),
         format: Format::Svg,
         source: drawing(""),
+        typefaces: Vec::new(),
         scale: 1,
         a4: false,
         replace: false,

@@ -3,15 +3,29 @@ import { expect, test } from "bun:test";
 import { moraThemes } from "@mora/chart-themes";
 
 import { type Fixture, fixtures } from "../../visualization/src/fixtures";
-import { type ExportJob, exportNames, exportPieces } from "./index";
+import type { Faces } from "./fonts";
+import {
+  type ExportJob,
+  exportNames,
+  exportPieces,
+  type WriteExport,
+} from "./index";
 import { portableSvg } from "./svg";
 
 const url = "data:font/woff2;base64,AA==";
-const faces = {
-  "Manrope Variable": url,
-  "DM Sans Variable": url,
-  "Source Serif 4 Variable": url,
-};
+const faces = (): Faces => [
+  ...["DM Sans Variable", "Manrope Variable", "Source Serif 4 Variable"].map(
+    (family) => ({
+      family,
+      weights: [100, 900] as const,
+      url,
+      isBundled: true,
+    }),
+  ),
+  { family: "Mine", weights: [1, 599], url, isBundled: false },
+  { family: "Mine", weights: [600, 1000], url, isBundled: false },
+  { family: "Other", weights: [1, 1000], url, isBundled: false },
+];
 const id = "00000000-0000-4000-8000-000000000000";
 const day = "2026-01-01T00:00:00Z";
 function job(data: Fixture, format: ExportJob["format"]): ExportJob {
@@ -185,6 +199,32 @@ test("a piece whose images cannot be read does not stop the others", async () =>
     "render",
     "written",
   ]);
+});
+
+test("the typefaces of the user travel with the files that use them", async () => {
+  const mine = job(first, "pdf");
+  if (mine.piece.content.kind !== "chart") throw new Error("Not a chart");
+  mine.piece.content.style = { titleFont: "Mine", textFont: "Mine" };
+  const plain = { ...mine, name: "line.svg", format: "svg" as const };
+  const requests: Parameters<WriteExport>[0][] = [];
+  await exportPieces([mine, plain, job(first, "pdf")], {
+    folder: "/exports",
+    faces,
+    write: async (request) => {
+      requests.push(request);
+      return "written";
+    },
+  });
+  const [pdf, drawing, without] = requests;
+  expect(pdf?.typefaces).toEqual([
+    { family: "Mine", weights: [1, 599], content: "AA==" },
+    { family: "Mine", weights: [600, 1000], content: "AA==" },
+  ]);
+  // It carries them inside, and not those that it does not use.
+  expect(drawing?.typefaces).toEqual([]);
+  expect(drawing?.source).toContain("font-family:'Mine';font-weight:1 599");
+  expect(drawing?.source).not.toContain("'Other'");
+  expect(without?.typefaces).toEqual([]);
 });
 
 const files = (...titles: string[]) =>

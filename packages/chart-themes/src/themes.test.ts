@@ -8,11 +8,13 @@ import { defaultTheme, type Theme, themeTokensSchema } from "@mora/core";
 import {
   applyBrand,
   contrast,
+  fontFamily,
   MIN_CONTRAST,
   mix,
   moraThemeKeys,
   moraThemes,
   resolveTheme,
+  shareWeights,
   TYPEFACES,
   withBackground,
   withStyle,
@@ -162,5 +164,45 @@ describe("resolveTheme", () => {
     );
 
     expect(applyBrand(mora, defaultTheme, null)).toEqual(mora);
+  });
+});
+
+const fonts = (...weights: number[]) =>
+  weights.map((weight) => ({ weight, italic: false }));
+const share = (list: { weight: number; italic: boolean }[]) =>
+  shareWeights(list).map(({ font, weights: [from, to] }) => [
+    font.weight,
+    from,
+    to,
+  ]);
+
+describe("typefaces of the user", () => {
+  test("every weight is drawn with a font it really has", () => {
+    expect(share(fonts(400))).toEqual([[400, 1, 1000]]);
+    expect(share(fonts(700, 400))).toEqual([
+      [400, 1, 599],
+      [700, 600, 1000],
+    ]);
+    expect(share(fonts(300, 800))).toEqual([
+      [300, 1, 599],
+      [800, 600, 1000],
+    ]);
+    expect(share(fonts(400, 500, 600, 700))).toEqual([
+      [400, 1, 499],
+      [500, 500, 599],
+      [600, 600, 699],
+      [700, 700, 1000],
+    ]);
+    expect(share([])).toEqual([]);
+  });
+
+  test("italics are only used if there is nothing else", () => {
+    const italic = { weight: 400, italic: true };
+    expect(share([italic, ...fonts(700)])).toEqual([[700, 1, 1000]]);
+    expect(share([italic])).toEqual([[400, 1, 1000]]);
+  });
+
+  test("a deleted one is replaced by the default one", () => {
+    expect(fontFamily("Mine")).toBe(`'Mine', ${TYPEFACES["DM Sans"]}`);
   });
 });

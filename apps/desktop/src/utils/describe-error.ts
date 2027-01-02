@@ -27,6 +27,18 @@ const MAP_ERRORS = {
   "no-names": "noNames",
 } as const;
 
+/** Why a typeface was not added, by the code of the crate `typefaces`. */
+const TYPEFACE_ERRORS = {
+  unsupported: "unsupported",
+  damaged: "damaged",
+  variable: "variable",
+  "too-large": "tooLarge",
+  io: "notRead",
+} as const;
+
+const isTypefaceError = (code: string): code is keyof typeof TYPEFACE_ERRORS =>
+  code in TYPEFACE_ERRORS;
+
 const isImportError = (code: string): code is keyof typeof IMPORT_ERRORS =>
   code in IMPORT_ERRORS;
 
@@ -40,6 +52,8 @@ export const describeError = (error: unknown, t: TFunction): string => {
       return t("errors.map.tooLarge");
     if (error.code === "io" && error.command === "map_read")
       return t("errors.import.notRead");
+    if (error.command === "typeface_read" && isTypefaceError(error.code))
+      return t(`errors.typeface.${TYPEFACE_ERRORS[error.code]}`);
     if (error.command === "file_import_start" && isImportError(error.code))
       return t(`errors.import.${IMPORT_ERRORS[error.code]}`);
     if (error.code === "network") return t("errors.network");

@@ -9,4 +9,10 @@ export {
   withBackground,
   withStyle,
 } from "./resolve";
-export { fontFamily, TYPEFACES } from "./typefaces";
+export {
+  DEFAULT_TYPEFACE,
+  fontFamily,
+  isIncluded,
+  TYPEFACES,
+} from "./typefaces";
+export { shareWeights } from "./weights";

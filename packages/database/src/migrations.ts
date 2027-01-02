@@ -76,4 +76,7 @@ export const migrations: readonly string[] = [
   `
   CREATE TABLE maps (shapes TEXT, ${recordColumns}) STRICT;
   `,
+  `
+  CREATE TABLE typefaces (content TEXT, ${recordColumns}) STRICT;
+  `,
 ];

@@ -3,17 +3,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import {
-  datasetsKey,
-  fileName,
-  useDataEngine,
-  useImporter,
-} from "#features/data";
+import { datasetsKey, useDataEngine, useImporter } from "#features/data";
 import { nameOf, usePieceActions } from "#features/editor";
 import { createProject, projectsKey } from "#features/projects";
 import { getDatabase } from "#lib/database";
 import { useFormatter } from "#providers/preferences-provider";
 import { useErrorToast } from "#shared/hooks/use-error-toast";
+import { fileName } from "#utils/file-name";
 import type { Id, Piece } from "@mora/core";
 import { IpcError } from "@mora/ipc";
 import { AgentError, type AgentHost } from "@mora/mcp";

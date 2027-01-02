@@ -134,6 +134,7 @@ mod tests {
                 crate::map_files::map_download,
                 crate::map_files::map_read,
                 crate::map_files::map_cancel,
+                crate::typefaces::typeface_read,
                 crate::updates::update_download,
                 crate::updates::update_install
             ])
@@ -236,6 +237,9 @@ mod tests {
             invoke(&window, "map_cancel", json!({ "id": "1" })),
             Ok(Value::Null)
         );
+        let absent = json!({ "path": folder.path().join("none.ttf") });
+        let unread = invoke(&window, "typeface_read", absent).unwrap_err();
+        assert_eq!(unread["code"], "io");
         // Allowed, but no new version was found.
         let nothing = json!({ "code": "nothing", "message": "there is no new version" });
         let progress = json!({ "onProgress": "__CHANNEL__:2" });

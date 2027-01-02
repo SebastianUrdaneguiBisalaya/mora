@@ -115,6 +115,9 @@ export const en = {
     timeZoneHint: "Dates are stored in UTC",
     appearance: "Appearance",
     appearanceHint: "It affects the interface. Charts follow their own theme.",
+    typefaces: "Typefaces",
+    typefacesHint:
+      "To use them in your themes and brands. The files you export include them.",
     maps: "Maps",
     mapsHint: "To use them in your map charts. Once added, they work offline.",
     agents: "Agents",
@@ -158,6 +161,36 @@ export const en = {
     readyToast: "Restart to finish",
     later: "Later",
     restart: "Restart",
+  },
+  typefaces: {
+    add: "Add typefaces",
+    addHint:
+      "OTF, TTF, WOFF or WOFF2. Choose its regular and its bold together: titles use the bold one. Check that its license lets you include it in your files.",
+    files: "Typefaces",
+    own: "Your typefaces",
+    included: "Included",
+    weights_one: "Weight {{weights}}",
+    weights_other: "Weights {{weights}}",
+    sampleTitle: "Sales",
+    sampleText: "grew 24.5% in 2026",
+    adding_one: "Adding {{count}} file",
+    adding_other: "Adding {{count}} files",
+    added: "Typefaces added",
+    addedCount_one: "{{count}} file",
+    addedCount_other: "{{count}} files",
+    cancelled: "Cancelled",
+    failed_one: "{{failed}} file was not added",
+    failed_other: "{{failed}} files were not added",
+    alreadyIncluded: "{{name}} already comes with Mora.",
+    missing: "{{name}} (deleted)",
+    delete: "Delete",
+    deleteNamed: "Delete {{name}}",
+    deleteTitle: "Delete {{name}}?",
+    deleteDescription_one:
+      "{{count}} brand, theme or project uses it, and will be shown with {{name}}.",
+    deleteDescription_other:
+      "{{count}} brands, themes or projects use it, and will be shown with {{name}}.",
+    deleted: "Typeface deleted",
   },
   maps: {
     download: "Download map",
@@ -923,6 +956,14 @@ Then check the connection by listing my projects. If you need to restart to see 
     },
   },
   errors: {
+    typeface: {
+      unsupported: "It is not an OTF, TTF, WOFF or WOFF2 typeface.",
+      damaged: "The typeface is damaged or incomplete.",
+      variable:
+        "This kind of variable typeface cannot be exported. Add its files of a single weight.",
+      tooLarge: "The typeface is over 10 MB.",
+      notRead: "The file could not be read.",
+    },
     map: {
       tooLarge: "The map is over 60 MB. Simplify it or split it.",
       notAMap: "It is not a valid GeoJSON or TopoJSON map.",

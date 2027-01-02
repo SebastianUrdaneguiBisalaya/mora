@@ -17,6 +17,7 @@ import { createProfileRepository, type ProfileRepository } from "./profile";
 import { createProjectRepository, type ProjectRepository } from "./projects";
 import { createRepository, type Repository } from "./repository";
 import { createThemeRepository, type ThemeRepository } from "./themes";
+import { createTypefaceRepository, type TypefaceRepository } from "./typefaces";
 import { createUpdateRepository, type UpdateRepository } from "./updates";
 
 /** Pieces, which are almost always read by project. */
@@ -35,6 +36,7 @@ export interface Database {
   themes: ThemeRepository;
   images: ImageRepository;
   maps: MapRepository;
+  typefaces: TypefaceRepository;
   profile: ProfileRepository;
   exports: ExportRepository;
   agents: AgentRepository;
@@ -60,6 +62,9 @@ const eraseDeleted: readonly Statement[] = [
   {
     sql: "UPDATE maps SET shapes = NULL WHERE deleted_at IS NOT NULL AND shapes IS NOT NULL",
   },
+  {
+    sql: "UPDATE typefaces SET content = NULL WHERE deleted_at IS NOT NULL AND content IS NOT NULL",
+  },
   ...[
     "projects",
     "pieces",
@@ -68,6 +73,7 @@ const eraseDeleted: readonly Statement[] = [
     "themes",
     "images",
     "maps",
+    "typefaces",
   ].map((table) => ({
     sql: `UPDATE ${table} SET data = NULL WHERE deleted_at IS NOT NULL AND data IS NOT NULL`,
   })),
@@ -128,6 +134,7 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
     themes: createThemeRepository(driver),
     images: createImageRepository(driver),
     maps: createMapRepository(driver),
+    typefaces: createTypefaceRepository(driver),
     profile: createProfileRepository(driver),
     exports: createExportRepository(driver),
     agents: createAgentRepository(driver),

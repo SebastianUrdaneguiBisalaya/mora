@@ -702,6 +702,84 @@ test("maps keep their shapes until they are deleted for good", async () => {
   ).toEqual({ data: null, shapes: null });
 });
 
+const font = (family: string, weight: number, content: string) => ({
+  family,
+  weight,
+  italic: false,
+  content,
+});
+
+test("typefaces are stored by family, and what uses them is counted", async () => {
+  await db.typefaces.add([
+    font("Mine", 400, "AAAA"),
+    font("Mine", 700, "BBBB"),
+    font("Other", 400, "CCCC"),
+  ]);
+  // The same weight again replaces the one before.
+  await db.typefaces.add([font("Mine", 400, "DDDD")]);
+  const contents = async () =>
+    (await db.typefaces.readFamily("Mine")).map(({ content }) => content);
+  expect(await contents()).toEqual(["BBBB", "DDDD"]);
+  await expect(
+    db.typefaces.add([font("Mi'; }", 400, "AAAA")]),
+  ).rejects.toThrow();
+
+  const project = await db.projects.create(draftProject("Sales"));
+  const chart: ChartContent = {
+    kind: "chart",
+    title: "",
+    subtitle: "",
+    source: "",
+    showLogo: false,
+    chart: {
+      type: "bar",
+      datasetId: crypto.randomUUID(),
+      encodings: {},
+      options: {},
+    },
+    notes: [],
+    style: { titleFont: "Mine" },
+  };
+  const element = {
+    ...chart,
+    id: crypto.randomUUID(),
+    frame: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  expect(await db.typefaces.countUses("Mine")).toBe(0);
+  await db.pieces.create({ ...draftPiece(project.id), content: chart });
+  await db.pieces.create({
+    ...draftPiece(project.id),
+    content: { kind: "composition", elements: [element] },
+  });
+  await db.brands.create({
+    name: "Brand",
+    logoId: null,
+    colors: [{ name: "Blue", value: "#0000ff" }],
+    titleFont: "Manrope",
+    textFont: "Mine",
+    sourceText: "",
+    showLogoOnExport: false,
+    useInNewProjects: false,
+  });
+  // The project once, although two of its pieces use it.
+  expect(await db.typefaces.countUses("Mine")).toBe(2);
+  expect(await db.typefaces.countUses("Other")).toBe(0);
+
+  const ids = await db.typefaces.deleteFamily("Mine");
+  expect(await contents()).toEqual([]);
+  await db.typefaces.restore(ids);
+  expect(await contents()).toEqual(["BBBB", "DDDD"]);
+  await db.typefaces.deleteFamily("Mine");
+  db = await openDatabase(createTestDriver(sqlite));
+  expect(
+    sqlite
+      .query<SqlRow, []>(
+        "SELECT data, content FROM typefaces WHERE deleted_at IS NOT NULL",
+      )
+      .all(),
+  ).toEqual(Array.from({ length: 3 }, () => ({ data: null, content: null })));
+});
+
 describe("agents", () => {
   test("starts closed, and without letting them delete", async () => {
     expect(await db.agents.getSettings()).toEqual({

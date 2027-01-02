@@ -75,6 +75,15 @@ export const shareTextWidths = (): void =>
       textWidth(text, { fontSize, font, fontWeight, fontStyle }),
   );
 
+/** Brings the typefaces that are not in the app, if it has any. */
+let bringTypefaces: (names: readonly string[]) => Promise<void> = async () =>
+  undefined;
+
+/** Says where the typefaces of the user come from. They are brought when a drawing needs them. */
+export const provideTypefaces = (bring: typeof bringTypefaces): void => {
+  bringTypefaces = bring;
+};
+
 /**
  * Waits for the typefaces of a theme. A browser only loads them when a page
  * uses them, and until then it would measure the texts with another one.
@@ -84,6 +93,7 @@ export const loadTypefaces = async (
 ): Promise<void> => {
   // Out of a browser, like in the tests, there is nothing to load.
   if (typeof document === "undefined") return;
+  await bringTypefaces(names);
   await Promise.all(
     [400, 700].flatMap((weight) =>
       names.map((name) =>

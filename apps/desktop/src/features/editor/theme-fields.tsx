@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OptionSelect } from "#features/data";
+import { useTypefaces } from "#features/typefaces";
 import { useFormatter } from "#providers/preferences-provider";
 import { ColorPicker } from "#shared/components/color-picker";
-import { TYPEFACES } from "@mora/chart-themes";
+import { isIncluded, TYPEFACES } from "@mora/chart-themes";
 import { type Color, type ThemeTokens, themeTokensSchema } from "@mora/core";
 import { Button } from "@mora/ui/components/button";
 import { Field, FieldTitle } from "@mora/ui/components/field";
+import { libraryThemes } from "@mora/visualization";
 
 const LINE_WIDTHS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8];
 /** Enough to tell them apart. */
@@ -111,7 +113,15 @@ export function SeriesColorsField({
   );
 }
 
-/** One of the typefaces of the app, or the one the theme already has. */
+/** Those of the library's themes are of the computer, so Mora does not have them. */
+const libraryFonts = new Set(
+  Object.values(libraryThemes).flatMap(({ tokens }) => [
+    tokens.titleFont,
+    tokens.textFont,
+  ]),
+);
+
+/** One of the typefaces of the app or of the user, or the one the theme already has. */
 export function TypefaceField({
   label,
   value,
@@ -121,13 +131,32 @@ export function TypefaceField({
   value: string;
   onValueChange: (value: string) => void;
 }) {
-  const names = [...new Set([...Object.keys(TYPEFACES), value])];
+  const { t } = useTranslation();
+  const own = useTypefaces();
+  const names = [
+    ...new Set([
+      ...Object.keys(TYPEFACES),
+      ...(own ?? []).map(({ family }) => family),
+      value,
+    ]),
+  ];
+  const isMissing =
+    own !== undefined &&
+    !isIncluded(value) &&
+    !libraryFonts.has(value) &&
+    !own.some(({ family }) => family === value);
   return (
     <StyleField label={label}>
       <OptionSelect
         label={label}
         value={value}
-        options={names.map((name) => ({ value: name, label: name }))}
+        options={names.map((name) => ({
+          value: name,
+          label:
+            isMissing && name === value
+              ? t("typefaces.missing", { name })
+              : name,
+        }))}
         onValueChange={onValueChange}
         className={SELECT}
       />

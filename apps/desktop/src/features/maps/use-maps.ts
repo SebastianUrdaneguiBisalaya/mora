@@ -8,13 +8,13 @@ import { MapIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { fileName } from "#features/data";
 import { getDatabase } from "#lib/database";
 import { queryClient } from "#lib/query-client";
 import { useFormatter } from "#providers/preferences-provider";
 import { useProgressToast } from "#shared/components/progress-toast";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
 import { describeError } from "#utils/describe-error";
+import { fileName } from "#utils/file-name";
 import { type Id, type MoraMap, readAllPages } from "@mora/core";
 import { IpcError, mapFiles, type MapProgress } from "@mora/ipc";
 import {

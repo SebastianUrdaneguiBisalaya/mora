@@ -7,6 +7,7 @@ import {
   PlugIcon,
   RefreshCwIcon,
   SunMoonIcon,
+  TypeIcon,
   UserIcon,
   XIcon,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { AgentsSection } from "#features/agents";
 import { MapsSection } from "#features/maps";
 import { useProfile } from "#features/profile";
+import { TypefacesSection } from "#features/typefaces";
 import { VersionsSection } from "#features/updates";
 import { Button } from "@mora/ui/components/button";
 import {
@@ -45,6 +47,11 @@ const sections = {
     icon: SunMoonIcon,
     hint: "settings.appearanceHint",
     Content: AppearanceSection,
+  },
+  typefaces: {
+    icon: TypeIcon,
+    hint: "settings.typefacesHint",
+    Content: TypefacesSection,
   },
   maps: { icon: MapIcon, hint: "settings.mapsHint", Content: MapsSection },
   agents: {

@@ -8,6 +8,10 @@ edition = "2024"
 repository = "https://github.com/SebastianUrdaneguiBisalaya/mora"
 
 [workspace.dependencies]
+allsorts = { version = "=0.17.0", default-features = false, features = [
+  "flate2_rust",
+] }
+base64 = "=0.22.1"
 calamine = { version = "=0.41.0", features = ["chrono"] }
 chardetng = "=1.0.0"
 chrono = { version = "=0.4.46", default-features = false, features = ["std"] }
@@ -17,6 +21,7 @@ chrono-tz = { version = "=0.10.4", default-features = false, features = [
 csv = "=1.4.0"
 encoding_rs = "=0.8.44"
 encoding_rs_io = "=0.1.8"
+flate2 = "=1.2.0"
 getrandom = "=0.4.4"
 http-body-util = "=0.1.5"
 hyper = { version = "=1.13.1", features = ["http1", "server"] }
@@ -24,6 +29,7 @@ hyper-util = { version = "=0.1.22", features = ["tokio"] }
 mora-agent-server = { path = "crates/agent-server" }
 mora-map-files = { path = "crates/map-files" }
 mora-file-import = { path = "crates/file-import" }
+mora-typefaces = { path = "crates/typefaces" }
 mora-values = { path = "crates/values" }
 mora-storage = { path = "crates/storage" }
 image = { version = "=0.25.10", default-features = false, features = [
@@ -68,6 +74,7 @@ tokio = { version = "=1.55.0", features = [
   "time",
 ] }
 unicode-normalization = "=0.1.25"
+ttf-parser = "=0.25.1"
 
 [profile.release]
 lto = true

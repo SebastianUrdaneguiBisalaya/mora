@@ -1,4 +1,5 @@
 //! Local piece rendering.
+use base64::{Engine, prelude::BASE64_STANDARD};
 use resvg::{tiny_skia, usvg};
 use std::sync::{Arc, LazyLock};
 use std::{
@@ -67,12 +68,77 @@ pub enum Error {
     Io,
 }
 
+/// A font of the user that a drawing needs.
+#[derive(serde::Deserialize)]
+pub struct Typeface {
+    /// As the drawing names it, which can differ from what the file says.
+    pub family: String,
+    /// The weights it is used for, from the first to the last.
+    pub weights: (u16, u16),
+    /// TTF or OTF, in Base64.
+    pub content: String,
+}
+
 /// Parse with only local typefaces and data images.
 pub fn parse(svg: &str) -> Result<usvg::Tree, Error> {
-    match parse_with(svg, &FONTS) {
-        Err(Error::MissingGlyph) => parse_with(svg, &ALL_FONTS),
+    parse_using(svg, &[])
+}
+
+/// The same, with typefaces of the user too.
+pub fn parse_using(svg: &str, typefaces: &[Typeface]) -> Result<usvg::Tree, Error> {
+    match parse_with(svg, &with_typefaces(&FONTS, typefaces)?) {
+        Err(Error::MissingGlyph) => parse_with(svg, &with_typefaces(&ALL_FONTS, typefaces)?),
         result => result,
     }
+}
+
+fn with_typefaces(
+    fonts: &Arc<usvg::fontdb::Database>,
+    typefaces: &[Typeface],
+) -> Result<Arc<usvg::fontdb::Database>, Error> {
+    if typefaces.is_empty() {
+        return Ok(Arc::clone(fonts));
+    }
+    let mut fonts = usvg::fontdb::Database::clone(fonts);
+    // One of the computer with the same name must not win.
+    let others: Vec<_> = fonts
+        .faces()
+        .filter(|face| {
+            face.families
+                .iter()
+                .any(|(name, _)| typefaces.iter().any(|own| own.family == *name))
+        })
+        .map(|face| face.id)
+        .collect();
+    for id in others {
+        fonts.remove_face(id);
+    }
+    for Typeface {
+        family,
+        weights: (first, last),
+        content,
+    } in typefaces
+    {
+        let content = BASE64_STANDARD.decode(content).map_err(|_| Error::Render)?;
+        let source = usvg::fontdb::Source::Binary(Arc::new(content));
+        let loaded = fonts.load_font_source(source);
+        let id = *loaded.first().ok_or(Error::Render)?;
+        let info = fonts.face(id).ok_or(Error::Render)?.clone();
+        fonts.remove_face(id);
+        // Exactly the weights that the editor uses it for.
+        for weight in [400, 500, 600, 700] {
+            if (*first..=*last).contains(&weight) {
+                let mut face = info.clone();
+                face.families =
+                    vec![(family.clone(), usvg::fontdb::Language::English_UnitedStates)];
+                face.weight = usvg::fontdb::Weight(weight);
+                face.style = usvg::fontdb::Style::Normal;
+                face.stretch = usvg::fontdb::Stretch::Normal;
+                fonts.push_face_info(face);
+            }
+        }
+    }
+    Ok(Arc::new(fonts))
 }
 
 fn parse_with(svg: &str, fonts: &Arc<usvg::fontdb::Database>) -> Result<usvg::Tree, Error> {
@@ -193,6 +259,9 @@ pub struct Request {
     pub name: String,
     /// Composed SVG or complete HTML.
     pub source: String,
+    /// Fonts of the user that the drawing uses. Only for PNG and PDF.
+    #[serde(default)]
+    pub typefaces: Vec<Typeface>,
     /// Select the encoder.
     pub format: Format,
     /// PNG multiplier.
@@ -234,7 +303,7 @@ impl Request {
         let bytes = match self.format {
             Format::Svg | Format::Html => self.source.as_bytes(),
             Format::Pdf | Format::Png => {
-                let tree = parse(&self.source)?;
+                let tree = parse_using(&self.source, &self.typefaces)?;
                 check()?;
                 let size = tree.size().to_int_size();
                 if !fits(size.width(), size.height()) {

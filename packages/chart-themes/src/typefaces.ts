@@ -6,11 +6,15 @@ export const TYPEFACES = {
     "'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif",
 } as const;
 
-const isIncluded = (name: string): name is keyof typeof TYPEFACES =>
+/** What replaces a typeface that is missing, also in the exported files. */
+export const DEFAULT_TYPEFACE = "DM Sans";
+
+/** Whether a typeface comes with the app. */
+export const isIncluded = (name: string): name is keyof typeof TYPEFACES =>
   Object.hasOwn(TYPEFACES, name);
 
-/** The CSS `font-family` of a typeface, with others in case it is missing. */
+/** The CSS `font-family` of a typeface, with the default one in case it is missing. */
 export const fontFamily = (name: string): string =>
   isIncluded(name)
     ? TYPEFACES[name]
-    : `'${name.replaceAll(/['"\\]/g, "")}', system-ui, sans-serif`;
+    : `'${name.replaceAll(/['"\\]/g, "")}', ${TYPEFACES[DEFAULT_TYPEFACE]}`;

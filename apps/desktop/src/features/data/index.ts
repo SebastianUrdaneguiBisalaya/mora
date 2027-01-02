@@ -1,4 +1,3 @@
-export { fileName } from "./file-name";
 export { columnIcons } from "./column-type";
 export { type ChangesView, DataDock } from "./data-dock";
 export { DataPanel } from "./data-panel";
