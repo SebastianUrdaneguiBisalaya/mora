@@ -34,6 +34,7 @@ import { EmptyCanvas } from "./empty-canvas";
 import { ExportDialog } from "./export-dialog";
 import { Gallery } from "./gallery";
 import { Properties } from "./properties";
+import { SaveState } from "./save-state";
 import { ThemeEditor } from "./theme-editor";
 import { themeKey, tokensOfDraft } from "./themes";
 import { ThemesPanel } from "./themes-panel";
@@ -78,12 +79,16 @@ function ProjectEditor({ project }: { project: Project }) {
             onRename={(name) => rename.mutate({ id: project.id, name })}
           />
         </h1>
-        <output className="mr-auto text-[13px] text-muted-foreground">
-          {editor.state === "saved" &&
-          tokensOfDraft(editor.view.draft, project.theme)
-            ? t("editor.themeDraft")
-            : t(`editor.${editor.state}`)}
-        </output>
+        <div className="mr-auto flex items-center">
+          <SaveState
+            state={
+              editor.state === "saved" &&
+              tokensOfDraft(editor.view.draft, project.theme)
+                ? "themeDraft"
+                : editor.state
+            }
+          />
+        </div>
         <Hint label={t("common.undo")} action="undo">
           <Button
             variant="ghost"
