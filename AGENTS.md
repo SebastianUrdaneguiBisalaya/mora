@@ -36,6 +36,7 @@ crates/           # native work in Rust; no crate knows about Tauri
   map-files/      # downloads maps from their only source and reads the files of the user
   storage/        # opens SQLite, applies migrations, runs statements and adds SQL functions
   file-import/    # reads CSV, Excel and JSON, detects types and stores the rows
+  typefaces/      # reads the fonts of the user and turns them into plain ones
   values/         # reads numbers and dates written as text
 benchmarks/       # measurements behind the decisions, with the scripts that repeat them
 ```

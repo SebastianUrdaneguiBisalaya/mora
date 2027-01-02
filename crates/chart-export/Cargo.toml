@@ -6,6 +6,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+base64.workspace = true
 image.workspace = true
 open.workspace = true
 resvg.workspace = true

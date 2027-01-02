@@ -10,6 +10,7 @@ import { profileSchema } from "./profile";
 import { projectSchema } from "./project";
 import { defineStored } from "./stored";
 import { themeSchema } from "./theme";
+import { typefaceSchema } from "./typeface";
 import { updateSettingsSchema } from "./updates";
 
 const datasetV1Schema = z.looseObject({
@@ -35,6 +36,7 @@ export const stored = {
   dataset: defineStored(datasetSchema, [addSheets]),
   image: defineStored(imageSchema),
   map: defineStored(mapSchema),
+  typeface: defineStored(typefaceSchema),
   piece: defineStored(pieceSchema, [
     (data) => ({ ...z.looseObject({}).parse(data), name: null }),
   ]),

@@ -1,6 +1,6 @@
 import { readOwnMap } from "#features/maps";
 import { getDatabase } from "#lib/database";
-import { displaySvg } from "#utils/display-svg";
+import { displaySvg } from "#lib/display-svg";
 import { imageUrl } from "#utils/read-photo";
 import { applyBrand, resolveTheme } from "@mora/chart-themes";
 import type { Chart, Dataset, Piece, Project, ThemeTokens } from "@mora/core";

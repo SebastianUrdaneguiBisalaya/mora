@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 
-import { displaySvg } from "#utils/display-svg";
+import { displaySvg } from "#lib/display-svg";
 import type { ChartTheme } from "@mora/chart-themes";
 import type { Chart } from "@mora/core";
 import { type ChartPreferences, renderChart } from "@mora/visualization";

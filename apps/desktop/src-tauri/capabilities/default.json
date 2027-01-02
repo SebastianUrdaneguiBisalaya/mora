@@ -24,6 +24,7 @@
     "allow-map-download",
     "allow-map-read",
     "allow-map-cancel",
+    "allow-typeface-read",
     "allow-update-check",
     "allow-update-download",
     "allow-update-install",

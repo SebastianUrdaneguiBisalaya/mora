@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Piece } from "@mora/core";
 import { composePiece, layoutOf, type PieceContext } from "@mora/design-system";
 
-import { embedFonts, type Faces } from "./fonts";
+import { embedFonts, type Face, type Faces, facesIn } from "./fonts";
 import { interactive } from "./html";
 import { portableSvg } from "./svg";
 
@@ -41,6 +41,8 @@ export type ExportStatus =
 export type WriteExport = (
   request: Omit<z.output<typeof options>, "transparent"> & {
     source: string;
+    /** The ones of the drawing that the native exporter does not have. */
+    typefaces: (Pick<Face, "family" | "weights"> & { content: string })[];
     folder: string;
     a4: boolean;
   },
@@ -50,7 +52,8 @@ export type WriteExport = (
 /** Supply the editor's local fonts and an IPC writer from the desktop app. */
 export interface ExportOptions {
   folder: string;
-  faces: Faces;
+  /** Read at the turn of each piece, which may bring its own. */
+  faces: () => Faces;
   write: WriteExport;
   signal?: AbortSignal;
   onProgress?: (written: number, total: number, name: string) => void;
@@ -76,7 +79,17 @@ async function exportOne(
   if (composed.charts.some((c) => c.problems.length)) return "render";
   if (signal?.aborted) return "cancelled";
   let source = portableSvg(composed.svg, format === "png" && transparent);
-  if (format === "svg" || format === "html") source = embedFonts(source, faces);
+  if (format === "svg" || format === "html")
+    source = embedFonts(source, faces());
+  const typefaces =
+    format === "png" || format === "pdf"
+      ? facesIn(source, faces()).flatMap(
+          ({ isBundled, family, weights, url }) =>
+            isBundled
+              ? []
+              : [{ family, weights, content: url.slice(url.indexOf(",") + 1) }],
+        )
+      : [];
   if (format === "html")
     source = await interactive(source, composed, context.preferences, name);
   if (signal?.aborted) return "cancelled";
@@ -86,6 +99,7 @@ async function exportOne(
       folder,
       format,
       source,
+      typefaces,
       scale,
       replace,
       a4: piece.format.kind === "a4",

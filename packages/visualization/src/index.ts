@@ -26,6 +26,7 @@ export { ChartError } from "./problems";
 export { renderChart, type RenderedChart } from "./render";
 export {
   loadTypefaces,
+  provideTypefaces,
   type TextStyle,
   textWidth,
   wrapLines,

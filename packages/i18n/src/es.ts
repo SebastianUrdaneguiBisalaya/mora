@@ -118,6 +118,9 @@ export const es: typeof en = {
     timeZoneHint: "Las fechas se guardan en UTC",
     appearance: "Apariencia",
     appearanceHint: "Afecta la interfaz. Los gráficos siguen su propio tema.",
+    typefaces: "Tipografías",
+    typefacesHint:
+      "Para usarlas en tus temas y marcas. Los archivos que exportas las incluyen.",
     maps: "Mapas",
     mapsHint:
       "Para usarlos en tus gráficos de mapas. Una vez agregados, funcionan sin internet.",
@@ -162,6 +165,36 @@ export const es: typeof en = {
     readyToast: "Reinicia para terminar",
     later: "Más tarde",
     restart: "Reiniciar",
+  },
+  typefaces: {
+    add: "Agregar tipografías",
+    addHint:
+      "OTF, TTF, WOFF o WOFF2. Elige juntas la normal y la negrita: los títulos usan la negrita. Revisa que su licencia te permita incluirla en tus archivos.",
+    files: "Tipografías",
+    own: "Tus tipografías",
+    included: "Incluidas",
+    weights_one: "Peso {{weights}}",
+    weights_other: "Pesos {{weights}}",
+    sampleTitle: "Ventas",
+    sampleText: "crecieron 24,5 % en 2026",
+    adding_one: "Agregando {{count}} archivo",
+    adding_other: "Agregando {{count}} archivos",
+    added: "Tipografías agregadas",
+    addedCount_one: "{{count}} archivo",
+    addedCount_other: "{{count}} archivos",
+    cancelled: "Cancelado",
+    failed_one: "No se agregó {{failed}} archivo",
+    failed_other: "No se agregaron {{failed}} archivos",
+    alreadyIncluded: "{{name}} ya viene con Mora.",
+    missing: "{{name}} (eliminada)",
+    delete: "Eliminar",
+    deleteNamed: "Eliminar {{name}}",
+    deleteTitle: "¿Eliminar {{name}}?",
+    deleteDescription_one:
+      "{{count}} marca, tema o proyecto la usa y se mostrará con {{name}}.",
+    deleteDescription_other:
+      "{{count}} marcas, temas o proyectos la usan y se mostrarán con {{name}}.",
+    deleted: "Tipografía eliminada",
   },
   maps: {
     download: "Descargar mapa",
@@ -932,6 +965,14 @@ Después comprueba la conexión listando mis proyectos. Si necesitas reiniciarte
     },
   },
   errors: {
+    typeface: {
+      unsupported: "No es una tipografía OTF, TTF, WOFF o WOFF2.",
+      damaged: "La tipografía está dañada o incompleta.",
+      variable:
+        "Este tipo de tipografía variable no se puede exportar. Agrega sus archivos de un solo peso.",
+      tooLarge: "La tipografía pesa más de 10 MB.",
+      notRead: "No se pudo leer el archivo.",
+    },
     map: {
       tooLarge: "El mapa pesa más de 60 MB. Simplifícalo o divídelo.",
       notAMap: "No es un mapa GeoJSON o TopoJSON válido.",

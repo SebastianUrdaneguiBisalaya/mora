@@ -11,7 +11,14 @@ import type { Driver, SqlRow, SqlValue, Statement } from "./driver";
 
 /** Tables with one row per record. Their names are never user input. */
 export type Table =
-  "projects" | "pieces" | "datasets" | "brands" | "themes" | "images" | "maps";
+  | "projects"
+  | "pieces"
+  | "datasets"
+  | "brands"
+  | "themes"
+  | "images"
+  | "maps"
+  | "typefaces";
 
 /** What the repository fills in by itself. */
 type Generated = "id" | "createdAt" | "updatedAt";

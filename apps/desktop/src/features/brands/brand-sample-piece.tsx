@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
+import { displaySvg } from "#lib/display-svg";
 import { usePreferences } from "#providers/preferences-provider";
 import { useDebounced } from "#shared/hooks/use-debounced";
 import { useImageUrl } from "#shared/hooks/use-image-url";
-import { displaySvg } from "#utils/display-svg";
 import { applyBrand, resolveTheme } from "@mora/chart-themes";
 import { type Brand, defaultTheme, type Piece } from "@mora/core";
 import { composePiece, type PieceImage } from "@mora/design-system";

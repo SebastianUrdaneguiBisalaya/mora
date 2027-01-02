@@ -25,6 +25,7 @@ fn main() {
         "map_download",
         "map_read",
         "map_cancel",
+        "typeface_read",
         "update_check",
         "update_download",
         "update_install",

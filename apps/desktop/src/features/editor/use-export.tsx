@@ -3,10 +3,10 @@ import { DownloadIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { getDatabase } from "#lib/database";
+import { allFaces } from "#lib/display-svg";
 import { useFormatter } from "#providers/preferences-provider";
 import { useProgressToast } from "#shared/components/progress-toast";
 import { describeError } from "#utils/describe-error";
-import { faces } from "#utils/display-svg";
 import { type ExportJob, exportPieces } from "@mora/chart-export";
 import type { Id } from "@mora/core";
 import type { ExportChoices } from "@mora/database";
@@ -70,7 +70,7 @@ export const useExport = () => {
       }
       return exportPieces(jobs, {
         folder,
-        faces,
+        faces: allFaces,
         write: writeExport,
         signal: controller.signal,
         onProgress: showProgress,

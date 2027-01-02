@@ -1,17 +1,23 @@
+import { useNavigate } from "@tanstack/react-router";
 import { CheckIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { fontFamily, TYPEFACES } from "@mora/chart-themes";
+import { useLoadedTypefaces, useTypefaces } from "#features/typefaces";
+import {
+  DEFAULT_TYPEFACE,
+  fontFamily,
+  isIncluded,
+  TYPEFACES,
+} from "@mora/chart-themes";
 import type { Brand } from "@mora/core";
 import { Button } from "@mora/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@mora/ui/components/dropdown-menu";
-
-const typefaceEntries = Object.entries(TYPEFACES);
 
 /** Side-by-side picker for title and text typefaces. */
 export function BrandTypographyCard({
@@ -49,7 +55,7 @@ export function BrandTypographyCard({
 }
 
 function TypefaceSpecimen({
-  value,
+  value: stored,
   role,
   actionLabel,
   weightClass,
@@ -62,6 +68,18 @@ function TypefaceSpecimen({
   onSelect: (name: string) => void;
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const own = useTypefaces();
+  const names = [
+    ...Object.keys(TYPEFACES),
+    ...(own ?? []).map(({ family }) => family),
+  ];
+  useLoadedTypefaces(names);
+  // One that was deleted is drawn with the default one.
+  const value =
+    own && !isIncluded(stored) && !names.includes(stored)
+      ? DEFAULT_TYPEFACE
+      : stored;
 
   return (
     <div className="flex min-w-0 flex-col justify-between gap-4">
@@ -91,19 +109,34 @@ function TypefaceSpecimen({
             {t("brands.changeFont")}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            {typefaceEntries.map(([name, family]) => (
+            {names.map((name) => (
               <DropdownMenuItem
                 key={name}
                 onClick={() => {
-                  if (name !== value) onSelect(name);
+                  if (name !== stored) onSelect(name);
                 }}
                 className="h-8 justify-between px-2"
-                style={{ fontFamily: family }}
+                style={{ fontFamily: fontFamily(name) }}
               >
                 <span>{name}</span>
                 {name === value && <CheckIcon className="size-4" />}
               </DropdownMenuItem>
             ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="h-8 px-2"
+              onClick={() =>
+                void navigate({
+                  to: ".",
+                  search: (previous) => ({
+                    ...previous,
+                    settings: "typefaces" as const,
+                  }),
+                })
+              }
+            >
+              {t("typefaces.add")}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

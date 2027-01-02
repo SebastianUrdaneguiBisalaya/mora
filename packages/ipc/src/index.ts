@@ -4,6 +4,7 @@ export * from "./agent-server";
 export * from "./file-import";
 export * from "./map-files";
 export * from "./storage";
+export * from "./typefaces";
 export * from "./updates";
 export { onFileDrop, setWindowTheme } from "./window";
 

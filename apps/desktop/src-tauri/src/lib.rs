@@ -7,6 +7,7 @@ mod chart_export;
 mod file_import;
 mod map_files;
 mod storage;
+mod typefaces;
 mod updates;
 
 use std::sync::Arc;
@@ -55,6 +56,7 @@ pub fn run() -> tauri::Result<()> {
             map_files::map_download,
             map_files::map_read,
             map_files::map_cancel,
+            typefaces::typeface_read,
             updates::update_check,
             updates::update_download,
             updates::update_install
