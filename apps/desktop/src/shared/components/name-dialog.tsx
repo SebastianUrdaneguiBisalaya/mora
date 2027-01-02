@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
@@ -21,6 +21,7 @@ export function NameDialog({
   title,
   label,
   initialName = "",
+  savesInitialName = false,
   open,
   onSubmitName,
   onClose,
@@ -28,18 +29,21 @@ export function NameDialog({
   title: string;
   label: string;
   initialName?: string;
+  /** For something new, whose suggested name can be saved as it is. */
+  savesInitialName?: boolean;
   open: boolean;
-  /** It is also called when the name is still the initial one. */
   onSubmitName: (name: string) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { register, handleSubmit, formState } = useForm({
+  const { register, control, handleSubmit, formState } = useForm({
     resolver: zodResolver(fieldsSchema),
     defaultValues: { name: initialName },
   });
-  const submit = handleSubmit(({ name }) => {
-    onSubmitName(name);
+  const name = useWatch({ control, name: "name" });
+  const unchanged = !savesInitialName && name.trim() === initialName;
+  const submit = handleSubmit((fields) => {
+    onSubmitName(fields.name);
     onClose();
   });
 
@@ -65,7 +69,9 @@ export function NameDialog({
             <DialogClose render={<Button variant="ghost" />}>
               {t("common.cancel")}
             </DialogClose>
-            <Button type="submit">{t("common.save")}</Button>
+            <Button type="submit" disabled={unchanged}>
+              {t("common.save")}
+            </Button>
           </div>
         </form>
       </DialogContent>

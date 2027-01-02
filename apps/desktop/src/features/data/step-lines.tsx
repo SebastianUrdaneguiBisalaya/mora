@@ -95,8 +95,11 @@ export function StepLine({
 
 /** Ends the form: applies the step, or removes the one there is. */
 export function StepActions({
+  unchanged,
   onRemove,
 }: {
+  /** The form still says what is applied. */
+  unchanged: boolean;
   onRemove: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
@@ -107,7 +110,9 @@ export function StepActions({
           {t("steps.remove")}
         </Button>
       )}
-      <Button type="submit">{t("steps.apply")}</Button>
+      <Button type="submit" disabled={unchanged}>
+        {t("steps.apply")}
+      </Button>
     </div>
   );
 }

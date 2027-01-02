@@ -55,7 +55,7 @@ export function GroupPopover({ onSubmit, ...props }: GroupProps) {
 
 function GroupForm({ columns, group, onSubmit }: GroupProps) {
   const { t } = useTranslation();
-  const { control, handleSubmit } = useForm({
+  const { control, handleSubmit, formState } = useForm({
     resolver: zodResolver(groupFormSchema),
     defaultValues: groupFields(group, columns),
   });
@@ -176,7 +176,11 @@ function GroupForm({ columns, group, onSubmit }: GroupProps) {
           );
         })}
       </StepLines>
-      <StepActions onRemove={group && (() => onSubmit(null))} />
+      <StepActions
+        // Without a group, applying the suggested one is already a change.
+        unchanged={!!group && !formState.isDirty}
+        onRemove={group && (() => onSubmit(null))}
+      />
     </form>
   );
 }

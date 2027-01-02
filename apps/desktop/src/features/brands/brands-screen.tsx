@@ -146,12 +146,11 @@ export function BrandsScreen() {
           initialName={renaming.name}
           open={true}
           onSubmitName={(name) => {
-            if (name !== renaming.name)
-              updateBrand.mutate({
-                id: renaming.id,
-                changes: { name },
-                renamed: true,
-              });
+            updateBrand.mutate({
+              id: renaming.id,
+              changes: { name },
+              renamed: true,
+            });
           }}
           onClose={() => setRenaming(null)}
         />

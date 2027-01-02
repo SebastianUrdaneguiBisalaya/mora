@@ -56,7 +56,7 @@ export function SortPopover({ onSubmit, ...props }: SortProps) {
 function SortForm({ columns, sort, onSubmit }: SortProps) {
   const { t } = useTranslation();
   const [first] = columns;
-  const { control, handleSubmit } = useForm<SortStep>({
+  const { control, handleSubmit, formState } = useForm<SortStep>({
     resolver: zodResolver(sortStepSchema),
     defaultValues: sort ?? {
       kind: "sort",
@@ -125,7 +125,11 @@ function SortForm({ columns, sort, onSubmit }: SortProps) {
           </StepLine>
         ))}
       </StepLines>
-      <StepActions onRemove={sort && (() => onSubmit(null))} />
+      <StepActions
+        // Without a sort, applying the suggested one is already a change.
+        unchanged={!!sort && !formState.isDirty}
+        onRemove={sort && (() => onSubmit(null))}
+      />
     </form>
   );
 }

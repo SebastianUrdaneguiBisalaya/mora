@@ -81,7 +81,9 @@ function PasteForm({ onSubmit }: { onSubmit: (text: string) => void }) {
         <DialogClose render={<Button variant="ghost" />}>
           {t("common.cancel")}
         </DialogClose>
-        <Button type="submit">{t("data.addTable")}</Button>
+        <Button type="submit" disabled={!formState.isDirty}>
+          {t("data.addTable")}
+        </Button>
       </div>
     </form>
   );

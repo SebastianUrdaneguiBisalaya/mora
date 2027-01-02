@@ -22,6 +22,7 @@ export function NewThemeDialog({
       initialName={copyName(from, (name) =>
         t("editor.themePanel.copyName", { name }),
       )}
+      savesInitialName
       open
       onSubmitName={onSubmitName}
       onClose={onClose}
