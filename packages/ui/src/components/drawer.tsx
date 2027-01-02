@@ -97,8 +97,15 @@ function DrawerSwipeHandle({
 function DrawerContent({
   className,
   children,
+  swipeHandle,
   ...props
-}: DrawerPrimitive.Popup.Props) {
+}: DrawerPrimitive.Popup.Props & {
+  /**
+   * A handle of your own. It goes outside the content, because the mouse
+   * cannot drag the drawer from inside it.
+   */
+  swipeHandle?: React.ReactNode;
+}) {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer();
   const swipeAxis =
     swipeDirection === "down" || swipeDirection === "up" ? "y" : "x";
@@ -146,7 +153,7 @@ function DrawerContent({
           )}
           {...props}
         >
-          {showSwipeHandle && <DrawerSwipeHandle />}
+          {swipeHandle ?? (showSwipeHandle && <DrawerSwipeHandle />)}
           <DrawerPrimitive.Content
             data-slot="drawer-content"
             className={cn(
