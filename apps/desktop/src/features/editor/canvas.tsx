@@ -1,5 +1,6 @@
 import "./canvas.css";
 import {
+  Background,
   type Node,
   type NodeProps,
   NodeResizer,
@@ -379,7 +380,9 @@ export function Canvas({
             );
           }
         }}
-      />
+      >
+        <Background color="var(--square)" gap={24} size={1.5} />
+      </ReactFlow>
       <ViewControls editor={editor} />
       {single && (
         <div className="absolute top-4 left-1/2 z-10 -translate-x-1/2">
