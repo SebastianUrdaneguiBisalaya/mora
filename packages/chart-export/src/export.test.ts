@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { moraThemes } from "@mora/chart-themes";
 
 import { type Fixture, fixtures } from "../../visualization/src/fixtures";
-import { type ExportJob, exportPieces } from "./index";
+import { type ExportJob, exportNames, exportPieces } from "./index";
 import { portableSvg } from "./svg";
 
 const url = "data:font/woff2;base64,AA==";
@@ -168,4 +168,49 @@ test("a large custom piece fails before drawing and A4 at 3x fits", async () => 
     "tooLarge",
     "written",
   ]);
+});
+
+test("a piece whose images cannot be read does not stop the others", async () => {
+  const broken: ExportJob = {
+    ...job(first, "png"),
+    context: () => Promise.reject(new Error("Missing image")),
+  };
+  const result = await exportPieces([broken, job(first, "svg")], {
+    faces,
+    folder: "/exports",
+    write: async () => "written",
+  });
+  expect(result.files.map((file) => file.status)).toEqual([
+    "render",
+    "written",
+  ]);
+});
+
+const files = (...titles: string[]) =>
+  exportNames(titles.map((title) => ({ title, place: "X" }))).map(
+    ({ fileName }) => fileName,
+  );
+
+test("files have valid and different names", () => {
+  expect(
+    exportNames([
+      { title: "Ventas", place: "X" },
+      { title: "ventas", place: "Instagram" },
+      { title: "Ventas", place: "X" },
+      { title: "Costos", place: "X" },
+    ]).map(({ name }) => name),
+  ).toEqual(["Ventas, X", "ventas, Instagram", "Ventas, X (2)", "Costos"]);
+  expect(files("¿Lima: 37 % / año?", "A|B", "A?B")).toEqual([
+    "¿Lima 37 % año",
+    "A B",
+    "A B (2)",
+  ]);
+  expect(files("con", "..", "Ventas.", "a\nb")).toEqual([
+    "_con",
+    "X",
+    "Ventas",
+    "a b",
+  ]);
+  const [long = ""] = files("😀".repeat(120));
+  expect(new TextEncoder().encode(long).length).toBeLessThanOrEqual(200);
 });

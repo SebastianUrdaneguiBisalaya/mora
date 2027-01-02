@@ -10,8 +10,8 @@ import {
   AlertDialogTitle,
 } from "@mora/ui/components/alert-dialog";
 
-/** Confirms before deleting something. */
-export function DeleteDialog({
+/** Confirms before doing something that loses data. */
+export function ConfirmDialog({
   title,
   description,
   action,
@@ -20,7 +20,7 @@ export function DeleteDialog({
   onClose,
 }: {
   title: string;
-  /** What happens to what uses it. */
+  /** What is lost, or what happens to what uses it. */
   description: string;
   action: string;
   open: boolean;

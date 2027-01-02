@@ -2152,6 +2152,7 @@ name = "mora-chart-export"
 version = "0.1.0"
 dependencies = [
  "image",
+ "open",
  "resvg",
  "serde",
  "svg2pdf",

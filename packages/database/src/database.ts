@@ -8,6 +8,7 @@ import {
   dropUnusedRows,
 } from "./datasets";
 import type { Driver, Statement } from "./driver";
+import { createExportRepository, type ExportRepository } from "./exports";
 import { createImageRepository, type ImageRepository } from "./images";
 import { migrations } from "./migrations";
 import { createProfileRepository, type ProfileRepository } from "./profile";
@@ -31,6 +32,7 @@ export interface Database {
   themes: ThemeRepository;
   images: ImageRepository;
   profile: ProfileRepository;
+  exports: ExportRepository;
 }
 
 /**
@@ -111,5 +113,6 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
     themes: createThemeRepository(driver),
     images: createImageRepository(driver),
     profile: createProfileRepository(driver),
+    exports: createExportRepository(driver),
   };
 };

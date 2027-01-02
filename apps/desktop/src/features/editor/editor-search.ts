@@ -26,6 +26,8 @@ export const editorSearchSchema = z.object({
   changes: z.enum(["added", "removed"]).optional().catch(undefined),
   /** Tab of the panel of themes. Without it, the panel is closed. */
   themes: z.enum(themeOrigins).optional().catch(undefined),
+  /** The dialog that exports the pieces is open. */
+  export: z.literal(true).optional().catch(undefined),
   /** The gallery is open, for a new chart or for the selected one. */
   gallery: z.enum(["insert", "change"]).optional().catch(undefined),
   /** Group of the gallery in sight. Without it, every chart. */

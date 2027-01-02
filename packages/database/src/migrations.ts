@@ -48,4 +48,8 @@ export const migrations: readonly string[] = [
     brand_id = json_extract(data, '$.data.brandId')
   WHERE data IS NOT NULL;
   `,
+  `
+  ALTER TABLE pieces ADD COLUMN export_format TEXT;
+  ALTER TABLE profile ADD COLUMN export_folder TEXT;
+  `,
 ];

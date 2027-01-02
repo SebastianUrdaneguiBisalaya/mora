@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useBrands } from "#features/brands";
-import { DeleteDialog } from "#shared/components/delete-dialog";
+import { ConfirmDialog } from "#shared/components/confirm-dialog";
 import { useElementWidth } from "#shared/hooks/use-element-width";
 import type { Project } from "@mora/core";
 import type { ProjectSummary } from "@mora/database";
@@ -115,7 +115,7 @@ export function ProjectGrid({
         />
       )}
       {dialog?.kind === "delete" && (
-        <DeleteDialog
+        <ConfirmDialog
           title={t("projects.deleteTitle", { name: dialog.project.name })}
           description={t("projects.deleteDescription")}
           action={t("projects.deleteAction")}

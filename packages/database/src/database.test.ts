@@ -476,6 +476,41 @@ test("counts the projects that use each theme of the user", async () => {
   expect(await db.themes.countProjects()).toEqual({ [id]: 1 });
 });
 
+test("remembers how pieces were exported without editing them", async () => {
+  await db.profile.save({
+    firstName: "Ana",
+    lastName: "Paz",
+    photoId: null,
+    language: "es",
+    appearance: "system",
+    numberFormat: "comma-dot",
+    timeZone: "America/Lima",
+    timeFormat: "24h",
+  });
+  const project = await db.projects.create(draftProject("Sales"));
+  const piece = await db.pieces.create(draftPiece(project.id));
+  const other = await db.pieces.create(draftPiece(project.id));
+  const edited = await db.projects.get(project.id);
+  expect(await db.exports.get(project.id)).toEqual({
+    folder: null,
+    formats: {},
+  });
+
+  const choices = {
+    folder: "/exports",
+    formats: { [piece.id]: "pdf" as const },
+  };
+  await db.exports.save(choices);
+  await db.profile.update({ firstName: "Eva" });
+  await db.pieces.update(piece.id, { format: { kind: "x" } });
+  expect(await db.exports.get(project.id)).toEqual(choices);
+  expect(await db.pieces.get(other.id)).toEqual(other);
+  expect((await db.projects.get(project.id))?.name).toBe(edited?.name ?? "");
+
+  sqlite.run("UPDATE pieces SET export_format = 'gif'");
+  expect((await db.exports.get(project.id)).formats).toEqual({});
+});
+
 describe("brands and image validation", () => {
   test("images validate media type and non-empty content", async () => {
     const svg = await db.images.create({

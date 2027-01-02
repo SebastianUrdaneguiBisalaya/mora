@@ -7,6 +7,7 @@ fn main() {
     let manifest = AppManifest::new().commands(&[
         "chart_export_write",
         "chart_export_cancel",
+        "chart_export_show_folder",
         "storage_open",
         "storage_run",
         "storage_compare_rows",
