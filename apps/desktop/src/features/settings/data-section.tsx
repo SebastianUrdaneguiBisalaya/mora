@@ -2,11 +2,10 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { useFormatter } from "#providers/preferences-provider";
+import { SettingRow } from "#shared/components/setting-row";
 import { useErrorToast } from "#shared/hooks/use-error-toast";
 import { storage } from "@mora/ipc";
 import { Button } from "@mora/ui/components/button";
-
-import { SettingRow } from "./setting-row";
 
 /** What the app stores in this computer, and where. */
 export function DataSection() {

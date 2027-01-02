@@ -105,18 +105,26 @@ mod tests {
 
     /// Uses the real capabilities, so it fails if the window loses its permissions.
     #[test]
-    fn the_main_window_can_use_the_database_and_import() {
+    fn the_main_window_can_use_its_commands() {
         let folder = TempDir::new().unwrap();
         let storage: SharedStorage = Arc::new(Storage::new(folder.path().join("mora.db")));
         let app = mock_builder()
             .manage(storage)
             .manage(crate::chart_export::Exports::default())
             .manage(crate::file_import::Imports::default())
+            .manage(mora_agent_server::AgentServer::new(
+                folder.path().join("agent-key"),
+                0,
+            ))
             .invoke_handler(tauri::generate_handler![
                 storage_open,
                 storage_run,
                 storage_compare_rows,
                 storage_size,
+                crate::agent_server::agent_server_start,
+                crate::agent_server::agent_server_stop,
+                crate::agent_server::agent_server_answer,
+                crate::agent_server::agent_server_renew_token,
                 crate::chart_export::chart_export_show_folder,
                 crate::file_import::file_import_start,
                 crate::file_import::file_import_cancel,
@@ -186,6 +194,24 @@ mod tests {
         assert_eq!(
             invoke(&window, "chart_export_show_folder", shown),
             Err(json!("io"))
+        );
+        let started = invoke(
+            &window,
+            "agent_server_start",
+            json!({ "onMessage": "__CHANNEL__:1" }),
+        )
+        .unwrap();
+        let token = invoke(&window, "agent_server_renew_token", json!({})).unwrap();
+        assert_ne!(started["token"], token);
+        let answer = json!({ "status": 200, "contentType": null, "body": "" });
+        let late = json!({ "id": 1, "answer": answer });
+        assert_eq!(
+            invoke(&window, "agent_server_answer", late),
+            Ok(Value::Null)
+        );
+        assert_eq!(
+            invoke(&window, "agent_server_stop", json!({})),
+            Ok(Value::Null)
         );
         let size = invoke(&window, "storage_size", json!({})).unwrap();
         assert!(size.as_u64().unwrap() > 0);

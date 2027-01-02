@@ -52,4 +52,19 @@ export const migrations: readonly string[] = [
   ALTER TABLE pieces ADD COLUMN export_format TEXT;
   ALTER TABLE profile ADD COLUMN export_folder TEXT;
   `,
+  `
+  CREATE TABLE agent_permissions (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    data TEXT NOT NULL
+  ) STRICT;
+
+  CREATE TABLE agent_activity (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    project TEXT,
+    created_at TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX agent_activity_by_date ON agent_activity (created_at);
+  `,
 ];

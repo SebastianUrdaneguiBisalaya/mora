@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createStore, useStore } from "zustand";
 
@@ -8,15 +8,19 @@ import { getDatabase } from "#lib/database";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
 import { copyName } from "#utils/copy-name";
 import type { ChartContent, Piece, Project, ThemeDraft } from "@mora/core";
-import type { Database, Draft } from "@mora/database";
-import {
-  type Command,
-  createHistory,
-  insertElement,
-  nextFrame,
-} from "@mora/design-system";
+import { insertElement, nextFrame } from "@mora/design-system";
 
 import { readCanvasImage } from "./image-import";
+import { journalOf, openJournal } from "./journals";
+import {
+  addPiece,
+  type Edit,
+  type PieceEdit,
+  piecesKey,
+  piecesScope,
+  removePiece,
+  updatePiece,
+} from "./piece-edits";
 import { nameOf, newName } from "./piece-names";
 
 type View = {
@@ -28,10 +32,6 @@ type View = {
   /** That of the project, here at once so the canvas and the panel agree. */
   draft: ThemeDraft | null;
 };
-/** A change to the project. Without a command, there was nothing to do. */
-export type Edit = (
-  db: Database,
-) => Promise<{ command: Command | null; selection: string | null }>;
 type Action =
   | {
       write: Edit;
@@ -53,42 +53,6 @@ type Action =
   | "undo"
   | "redo";
 
-const remove = (db: Database, id: string) => async () => {
-  await db.pieces.delete(id);
-  return null;
-};
-const restore = (db: Database, id: string) => async () => {
-  await db.pieces.restore(id);
-  return id;
-};
-/** An edit of a piece always has something to undo. */
-type PieceEdit = (
-  db: Database,
-) => Promise<{ command: Command; selection: string | null }>;
-const add =
-  (draft: Draft<Piece>): PieceEdit =>
-  async (db) => {
-    const { id } = await db.pieces.create(draft);
-    return {
-      selection: id,
-      command: { undo: remove(db, id), redo: restore(db, id) },
-    };
-  };
-const update =
-  (id: string, change: (piece: Piece) => Piece): PieceEdit =>
-  async (db) => {
-    const previous = await db.pieces.get(id);
-    if (!previous) throw new Error("Missing piece");
-    const save =
-      ({ name, frame, format, content }: Piece) =>
-      async () => {
-        await db.pieces.update(id, { name, frame, format, content });
-        return id;
-      };
-    const command = { undo: save(previous), redo: save(change(previous)) };
-    return { selection: await command.redo(), command };
-  };
-
 /** Each mounted project owns a view and a serialized journal of successful writes. */
 export function useEditor({ id: projectId, themeDraft }: Project) {
   const { t } = useTranslation();
@@ -102,8 +66,15 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
     })),
   );
   const view = useStore(store);
-  const [history] = useState(createHistory);
-  const key = ["pieces", projectId];
+  const [history] = useState(() => journalOf(projectId));
+  useEffect(
+    () =>
+      openJournal(projectId, history, () =>
+        store.setState(({ revision }) => ({ revision: revision + 1 })),
+      ),
+    [projectId, history, store],
+  );
+  const key = piecesKey(projectId);
   const { data: pieces } = useSuspenseQuery({
     queryKey: key,
     queryFn: async () => (await getDatabase()).pieces.listByProject(projectId),
@@ -113,7 +84,7 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
     ? pieces[0]
     : pieces.find((p) => p.id === view.selection);
   const mutation = useDataMutation({
-    scope: "pieces-" + projectId,
+    scope: piecesScope(projectId),
     invalidates: [key, projectsKey],
     mutationFn: async (action: Action) => {
       if (typeof action === "string") return history[action]();
@@ -144,7 +115,7 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
   ) => mutation.mutate({ write, message, field });
   function create(content: Piece["content"]): PieceEdit {
     const piece = { format: { kind: "x" }, content } as const;
-    return add({
+    return addPiece({
       ...piece,
       projectId,
       name: newName(piece, pieces, t),
@@ -156,7 +127,7 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
     piece = selected,
   ): PieceEdit {
     if (piece?.content.kind === "composition")
-      return update(piece.id, (current) => ({
+      return updatePiece(piece.id, (current) => ({
         ...current,
         content: insertElement(current, item),
       }));
@@ -180,11 +151,11 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
     undo: () => mutation.mutate("undo"),
     redo: () => mutation.mutate("redo"),
     change: (piece: Piece, change: (current: Piece) => Piece, quiet = false) =>
-      run(update(piece.id, change), quiet ? null : "updated"),
+      run(updatePiece(piece.id, change), quiet ? null : "updated"),
     /** An edit from the panel, without a toast: the piece already shows it. */
     edit: (piece: Piece, field: string, changes: Partial<ChartContent>) =>
       run(
-        update(piece.id, (current) =>
+        updatePiece(piece.id, (current) =>
           current.content.kind === "chart"
             ? { ...current, content: { ...current.content, ...changes } }
             : current,
@@ -195,7 +166,7 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
     duplicate: () => {
       if (selected)
         run(
-          add({
+          addPiece({
             projectId,
             name: copyName(nameOf(selected, t), (name) =>
               t("projects.copyName", { name }),
@@ -208,18 +179,11 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
         );
     },
     deletePiece: () => {
-      if (selected)
-        run(async (db) => {
-          const command = {
-            undo: restore(db, selected.id),
-            redo: remove(db, selected.id),
-          };
-          return { selection: await command.redo(), command };
-        }, "deleted");
+      if (selected) run(removePiece(selected.id), "deleted");
     },
     create: (content: Piece["content"]) => run(create(content), "created"),
     rename: (piece: Piece, name: string) =>
-      run(update(piece.id, (current) => ({ ...current, name }))),
+      run(updatePiece(piece.id, (current) => ({ ...current, name }))),
     append: (item: Parameters<typeof insertElement>[1]) =>
       run(append(item), "created"),
     image: (file: File) =>

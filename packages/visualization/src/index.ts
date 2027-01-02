@@ -20,7 +20,7 @@ export type { ChartData } from "./flint-input";
 export { type ChartPreferences, displayCell } from "./formats";
 export { type ChartGroup, chartGroups } from "./groups";
 export type { ChartMark } from "./marks";
-export { fillChart, suggestChart } from "./suggest";
+export { fillChart, invalidOptions, suggestChart } from "./suggest";
 export { ChartError } from "./problems";
 export { renderChart, type RenderedChart } from "./render";
 export {

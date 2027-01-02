@@ -115,11 +115,75 @@ export const en = {
     timeZoneHint: "Dates are stored in UTC",
     appearance: "Appearance",
     appearanceHint: "It affects the interface. Charts follow their own theme.",
+    agents: "Agents",
+    agentsHint:
+      "Your agent creates charts from a file or from the data in your message. It works on this computer while Mora is open.",
     data: "Local data",
     dataSize: "Projects, brands and themes",
     folder: "Folder",
     folderHint: "Everything is on this computer",
     openFolder: "Open",
+  },
+  agents: {
+    address: "Address",
+    copy: "Copy",
+    copied: "Copied",
+    copyFailed: "It could not be copied",
+    instructions: "Instructions for your agent",
+    instructionsHint: "Paste them in the chat with your agent and it connects",
+    copyInstructions: "Copy instructions",
+    prompt: `Connect to Mora, an app on this computer that creates charts. Add this MCP server to your user configuration, not to the one of a project, in the format you use:
+
+- Name: mora
+- Transport: HTTP (streamable)
+- URL: {{url}}
+- Header: Authorization: Bearer <key>
+
+The key is the content of this file: {{path}}
+Put it in your configuration without showing it in the chat or saving it in a repository.
+
+Then check the connection by listing my projects. If you need to restart to see the tools, tell me. Mora must be open.`,
+    manual: "Manual configuration",
+    manualHint: "It includes your access key. Do not share it",
+    copyConfiguration: "Copy configuration",
+    key: "Access key",
+    keyHint: "If you change it, you have to connect your agents again",
+    renew: "Regenerate",
+    renewTitle: "Regenerate the access key?",
+    renewDescription:
+      "The agents you connected stop working until you give them the new one.",
+    renewed: "Access key regenerated",
+    portInUse:
+      "Another program uses the address of Mora, so agents cannot connect. Close it and try again.",
+    notStarted: "Agents cannot connect. Try again or restart Mora.",
+    permissions: "Permissions",
+    allow: {
+      connect: "Allow agents to connect",
+      readFiles: "Read the files you point them to",
+      edit: "Create and edit pieces",
+      export: "Export to this computer",
+      delete: "Delete pieces",
+    },
+    today: "Today's activity",
+    noActivity: "Nothing yet",
+    more: "Show more",
+    activity: {
+      "project-created": "Created the project {{name}}",
+      "file-read": "Read {{name}}",
+      "table-added": "Added {{name}} to {{project}}",
+      "piece-created": "Created {{name}} in {{project}}",
+      "piece-edited": "Edited {{name}} in {{project}}",
+      "piece-deleted": "Deleted {{name}} from {{project}}",
+      "piece-exported": "Exported {{name}} from {{project}}",
+    },
+    toast: {
+      project: "Your agent created a project",
+      created: "Your agent created a piece",
+      edited: "Your agent edited a piece",
+      deleted: "Your agent deleted a piece",
+      place: "{{name}} in {{project}}",
+      open: "Open",
+    },
   },
   projects: {
     search: "Search",

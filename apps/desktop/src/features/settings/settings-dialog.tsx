@@ -3,6 +3,7 @@ import { cn } from "cn";
 import {
   HardDriveIcon,
   LanguagesIcon,
+  PlugIcon,
   SunMoonIcon,
   UserIcon,
   XIcon,
@@ -10,6 +11,7 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { AgentsSection } from "#features/agents";
 import { useProfile } from "#features/profile";
 import { Button } from "@mora/ui/components/button";
 import {
@@ -39,6 +41,11 @@ const sections = {
     icon: SunMoonIcon,
     hint: "settings.appearanceHint",
     Content: AppearanceSection,
+  },
+  agents: {
+    icon: PlugIcon,
+    hint: "settings.agentsHint",
+    Content: AgentsSection,
   },
   data: { icon: HardDriveIcon, hint: null, Content: DataSection },
 } as const;

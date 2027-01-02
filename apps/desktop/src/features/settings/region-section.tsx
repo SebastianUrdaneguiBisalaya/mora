@@ -8,6 +8,7 @@ import {
   useNumberFormatOptions,
 } from "#features/preferences";
 import { useUpdateProfile } from "#features/profile";
+import { SettingRow } from "#shared/components/setting-row";
 import type { Profile } from "@mora/core";
 import {
   Select,
@@ -17,8 +18,6 @@ import {
   SelectValue,
 } from "@mora/ui/components/select";
 import { ToggleGroup, ToggleGroupItem } from "@mora/ui/components/toggle-group";
-
-import { SettingRow } from "./setting-row";
 
 /** A setting with a short list of options. */
 function SelectRow<Value extends string>({

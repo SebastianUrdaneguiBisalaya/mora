@@ -607,3 +607,47 @@ describe("brands and image validation", () => {
     expect(await db.brands.countProjects()).toEqual({ [alpha.id]: 2 });
   });
 });
+
+const ago = (hours: number) =>
+  new Date(Date.now() - hours * 3_600_000).toISOString();
+
+describe("agents", () => {
+  test("permissions start with the default ones, without deleting", async () => {
+    expect(await db.agents.getPermissions()).toEqual({
+      connect: true,
+      readFiles: true,
+      edit: true,
+      export: true,
+      delete: false,
+    });
+    await db.agents.updatePermissions({ delete: true });
+    await db.agents.updatePermissions({ export: false });
+    expect(await db.agents.getPermissions()).toMatchObject({
+      connect: true,
+      export: false,
+      delete: true,
+    });
+  });
+
+  test("activity lists only today, the last first, and forgets the rest", async () => {
+    const old = sqlite.prepare(
+      "INSERT INTO agent_activity (kind, name, created_at) VALUES ('file-read', ?, ?)",
+    );
+    old.run("Yesterday", ago(24));
+    old.run("Long ago", ago(72));
+    await db.agents.record({ kind: "file-read", name: "a.csv", project: "P" });
+    await db.agents.record({
+      kind: "project-created",
+      name: "New",
+      project: null,
+    });
+
+    const today = await db.agents.listToday("America/Lima", { limit: 1 });
+    expect(today.total).toBe(2);
+    expect(today.items).toMatchObject([
+      { kind: "project-created", name: "New", project: null },
+    ]);
+    const left = sqlite.query("SELECT name FROM agent_activity ORDER BY id");
+    expect(left.values().flat()).toEqual(["Yesterday", "a.csv", "New"]);
+  });
+});

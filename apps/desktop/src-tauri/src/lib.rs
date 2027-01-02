@@ -2,12 +2,14 @@
 
 #![warn(missing_docs)]
 
+mod agent_server;
 mod chart_export;
 mod file_import;
 mod storage;
 
 use std::sync::Arc;
 
+use mora_agent_server::{AgentServer, PORT};
 use mora_storage::Storage;
 use tauri::{Context, Manager, Runtime};
 
@@ -21,13 +23,18 @@ pub fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
-            let path = app.path().app_data_dir()?.join("mora.db");
-            app.manage(Arc::new(Storage::new(path)));
+            let folder = app.path().app_data_dir()?;
+            app.manage(Arc::new(Storage::new(folder.join("mora.db"))));
+            app.manage(AgentServer::new(folder.join("agent-key"), PORT));
             app.manage(chart_export::Exports::default());
             app.manage(file_import::Imports::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            agent_server::agent_server_start,
+            agent_server::agent_server_stop,
+            agent_server::agent_server_answer,
+            agent_server::agent_server_renew_token,
             chart_export::chart_export_write,
             chart_export::chart_export_cancel,
             chart_export::chart_export_show_folder,
