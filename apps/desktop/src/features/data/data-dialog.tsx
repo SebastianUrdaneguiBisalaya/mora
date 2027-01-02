@@ -68,39 +68,9 @@ export function DataDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex max-h-[calc(100%-2rem)] flex-col gap-4 rounded-2xl p-6 sm:max-w-120">
-        <div className="flex min-h-7 items-center justify-between pr-8">
-          <DialogTitle className="text-lg leading-6">
-            {t("data.title")}
-          </DialogTitle>
-          {!isEmpty && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("data.add")}
-                  />
-                }
-              >
-                <PlusIcon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-44 *:h-8 *:gap-2 *:px-2"
-              >
-                <DropdownMenuItem onClick={chooseFiles}>
-                  <FileSpreadsheetIcon />
-                  {t("data.chooseFile")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={paste}>
-                  <ClipboardPasteIcon />
-                  {t("data.pasteTable")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
+        <DialogTitle className="pr-8 text-lg leading-6">
+          {t("data.title")}
+        </DialogTitle>
         <div className="-mx-2 min-h-0 overflow-y-auto px-2">
           {isEmpty ? (
             <FirstData
@@ -123,6 +93,29 @@ export function DataDialog({
             </ul>
           )}
         </div>
+        {!isEmpty && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="outline" className="w-full shrink-0" />}
+            >
+              <PlusIcon data-icon="inline-start" />
+              {t("common.add")}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="center"
+              className="w-44 *:h-8 *:gap-2 *:px-2"
+            >
+              <DropdownMenuItem onClick={chooseFiles}>
+                <FileSpreadsheetIcon />
+                {t("data.chooseFile")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={paste}>
+                <ClipboardPasteIcon />
+                {t("data.pasteTable")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         <PasteDialog
           open={isPasting}
           onClose={() => setIsPasting(false)}

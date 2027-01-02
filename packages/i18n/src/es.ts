@@ -53,6 +53,7 @@ export const es: typeof en = {
     },
   },
   common: {
+    add: "Agregar",
     required: "Este dato es obligatorio",
     cancel: "Cancelar",
     save: "Guardar",

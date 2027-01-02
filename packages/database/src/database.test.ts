@@ -386,6 +386,20 @@ describe("datasets", () => {
     expect(await names(1)).toEqual(["new"]);
   });
 
+  test("recent files leave out those that no project uses", async () => {
+    const { id } = await db.projects.create(draftProject("Sales"));
+    const dataset = await db.datasets.createInProject(id, file("/a.csv", "a"));
+    const names = async () =>
+      (await db.datasets.listRecentFiles(5)).map(({ name }) => name);
+
+    await db.datasets.removeFromProject(id, dataset.id);
+    expect(await names()).toEqual([]);
+    await db.datasets.addToProject(id, dataset.id);
+    expect(await names()).toEqual(["a"]);
+    await db.projects.delete(id);
+    expect(await names()).toEqual([]);
+  });
+
   test("counts the pieces that draw a dataset", async () => {
     const { id } = await db.projects.create(draftProject("Sales"));
     const datasetId = crypto.randomUUID();

@@ -19,12 +19,15 @@ export interface DatasetRepository extends Repository<Dataset> {
   addToProject: (projectId: Id, id: Id) => Promise<void>;
   /** Takes it out of a project. Its rows are deleted later, if no other uses it. */
   removeFromProject: (projectId: Id, id: Id) => Promise<void>;
-  /** The files imported last, each one once, in any project. */
+  /** The files imported last that a project still uses, each one once. */
   listRecentFiles: (limit: number) => Promise<Dataset[]>;
 }
 
 const DATASETS_OF_PROJECTS =
   "SELECT value FROM projects, json_each(projects.data, '$.data.datasetIds')";
+
+/** Those that a project which was not deleted has. */
+const USED_DATASETS = `${DATASETS_OF_PROJECTS} WHERE projects.deleted_at IS NULL`;
 
 /** In SQL and not with `update`, so two changes at once are both kept. */
 const ADD = "json_insert(data, '$.data.datasetIds[#]', ?)";
@@ -65,6 +68,7 @@ export const createDatasetRepository = (driver: Driver): DatasetRepository => {
         {
           sql: `SELECT data, max(updated_at) AS latest FROM datasets
             WHERE deleted_at IS NULL AND json_extract(data, '$.data.source.kind') = 'file'
+              AND id IN (${USED_DATASETS})
             GROUP BY json_extract(data, '$.data.source.path') ORDER BY latest DESC LIMIT ?`,
           params: [limit],
         },
@@ -92,7 +96,7 @@ export const createDatasetRepository = (driver: Driver): DatasetRepository => {
 /** Marks as deleted the datasets no project uses. */
 export const deleteUnused = (now: string): Statement => ({
   sql: `UPDATE datasets SET deleted_at = ? WHERE deleted_at IS NULL
-    AND id NOT IN (${DATASETS_OF_PROJECTS} WHERE projects.deleted_at IS NULL)`,
+    AND id NOT IN (${USED_DATASETS})`,
   params: [now],
 });
 
