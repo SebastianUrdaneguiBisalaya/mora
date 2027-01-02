@@ -20,24 +20,6 @@ export const exportOptions: Record<
 export const initialFormat = ({ format }: Piece): ExportFormat =>
   format.kind === "a4" ? "pdf" : "png-2x";
 
-/** Pieces have no name, so it is the title that is read first. */
-export const titleOf = ({ content, format }: Piece, t: TFunction): string => {
-  const chartName = ({ type }: { type: string }) =>
-    t(`editor.types.${type}`, { defaultValue: t("editor.chart") });
-  if (content.kind === "chart")
-    return content.title.trim() || chartName(content.chart);
-  const texts = content.elements.flatMap((item) =>
-    item.kind === "text" && item.role === "title" ? [item.text.trim()] : [],
-  );
-  const charts = content.elements.flatMap((item) =>
-    item.kind === "chart" ? [item.title.trim()] : [],
-  );
-  return (
-    [...texts, ...charts].find(Boolean) ??
-    t(format.kind === "a4" ? "export.report" : "export.piece")
-  );
-};
-
 /** The last parts of a path, which are the ones that tell it from others. */
 export const shortFolder = (folder: string): string =>
   folder.split(/[/\\]/).filter(Boolean).slice(-2).join(" / ") || folder;

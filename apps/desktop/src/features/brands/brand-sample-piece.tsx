@@ -77,6 +77,7 @@ export function BrandSamplePiece({ brand }: { brand: Brand }) {
       const piece: Piece = {
         id: SAMPLE_ID,
         projectId: SAMPLE_ID,
+        name: null,
         format: { kind: "instagram" },
         frame: { x: 0, y: 0, width: 1080, height: 1350 },
         content: {

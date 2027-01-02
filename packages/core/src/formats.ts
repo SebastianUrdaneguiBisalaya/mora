@@ -28,7 +28,9 @@ export const stored = {
   brand: defineStored(brandSchema),
   dataset: defineStored(datasetSchema, [addSheets]),
   image: defineStored(imageSchema),
-  piece: defineStored(pieceSchema),
+  piece: defineStored(pieceSchema, [
+    (data) => ({ ...z.looseObject({}).parse(data), name: null }),
+  ]),
   profile: defineStored(profileSchema),
   project: defineStored(projectSchema, [
     (data) => ({ ...z.looseObject({}).parse(data), steps: {} }),

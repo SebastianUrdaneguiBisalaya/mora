@@ -6,6 +6,7 @@ import { createStore, useStore } from "zustand";
 import { projectsKey } from "#features/projects";
 import { getDatabase } from "#lib/database";
 import { useDataMutation } from "#shared/hooks/use-data-mutation";
+import { copyName } from "#utils/copy-name";
 import type { ChartContent, Piece, Project, ThemeDraft } from "@mora/core";
 import type { Database, Draft } from "@mora/database";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@mora/design-system";
 
 import { readCanvasImage } from "./image-import";
+import { nameOf, newName } from "./piece-names";
 
 type View = {
   selection: string | null;
@@ -78,9 +80,9 @@ const update =
     const previous = await db.pieces.get(id);
     if (!previous) throw new Error("Missing piece");
     const save =
-      ({ frame, format, content }: Piece) =>
+      ({ name, frame, format, content }: Piece) =>
       async () => {
-        await db.pieces.update(id, { frame, format, content });
+        await db.pieces.update(id, { name, frame, format, content });
         return id;
       };
     const command = { undo: save(previous), redo: save(change(previous)) };
@@ -140,6 +142,15 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
     message: Exclude<Action, string>["message"] = "updated",
     field?: string,
   ) => mutation.mutate({ write, message, field });
+  function create(content: Piece["content"]): PieceEdit {
+    const piece = { format: { kind: "x" }, content } as const;
+    return add({
+      ...piece,
+      projectId,
+      name: newName(piece, pieces, t),
+      frame: nextFrame(pieces),
+    });
+  }
   function append(
     item: Parameters<typeof insertElement>[1],
     piece = selected,
@@ -149,12 +160,7 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
         ...current,
         content: insertElement(current, item),
       }));
-    return add({
-      projectId,
-      format: { kind: "x" },
-      frame: nextFrame(pieces),
-      content: insertElement(undefined, item),
-    });
+    return create(insertElement(undefined, item));
   }
   return {
     pieces,
@@ -191,6 +197,9 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
         run(
           add({
             projectId,
+            name: copyName(nameOf(selected, t), (name) =>
+              t("projects.copyName", { name }),
+            ),
             format: selected.format,
             content: selected.content,
             frame: nextFrame(pieces, selected),
@@ -208,16 +217,9 @@ export function useEditor({ id: projectId, themeDraft }: Project) {
           return { selection: await command.redo(), command };
         }, "deleted");
     },
-    create: (content: Piece["content"]) =>
-      run(
-        add({
-          projectId,
-          format: { kind: "x" },
-          frame: nextFrame(pieces),
-          content,
-        }),
-        "created",
-      ),
+    create: (content: Piece["content"]) => run(create(content), "created"),
+    rename: (piece: Piece, name: string) =>
+      run(update(piece.id, (current) => ({ ...current, name }))),
     append: (item: Parameters<typeof insertElement>[1]) =>
       run(append(item), "created"),
     image: (file: File) =>

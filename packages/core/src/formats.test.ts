@@ -48,6 +48,7 @@ const dataset: Dataset = {
 const chartPiece: Piece = {
   id: id(),
   projectId: id(),
+  name: "Chart 1",
   format: { kind: "x" },
   frame: { x: -40, y: 0, width: 1600, height: 900 },
   content: {
@@ -106,9 +107,19 @@ describe("stored models", () => {
     expect(stored.piece.parse(stored.piece.serialize(chartPiece))).toEqual(
       chartPiece,
     );
-    expect(stored.piece.parse(json(composition)) as unknown).toEqual(
-      composition,
-    );
+    expect(
+      stored.piece.parse(
+        JSON.stringify({ version: stored.piece.version, data: composition }),
+      ) as unknown,
+    ).toEqual(composition);
+  });
+
+  test("pieces stored before they had names have none", () => {
+    const { name: _, ...unnamed } = chartPiece;
+    expect(stored.piece.parse(json(unnamed))).toEqual({
+      ...chartPiece,
+      name: null,
+    });
   });
 
   test("dates with an offset are rejected", () => {

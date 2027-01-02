@@ -10,6 +10,7 @@ test("formats preserve placement and scale composition coordinates", () => {
   const piece: Piece = {
     id: "id",
     projectId: "project",
+    name: null,
     createdAt: "",
     updatedAt: "",
     frame,
@@ -59,6 +60,7 @@ test("adding elements keeps the previous sheet reversible and makes room for the
   const sheet: Piece = {
     id: "first",
     projectId: "p",
+    name: null,
     createdAt: "",
     updatedAt: "",
     frame: { x: -8, y: 6, width: 800, height: 450 },

@@ -21,6 +21,7 @@ function job(data: Fixture, format: ExportJob["format"]): ExportJob {
     piece: {
       id,
       projectId: id,
+      name: null,
       createdAt: day,
       updatedAt: day,
       frame: { x: 0, y: 0, width: 800, height: 450 },

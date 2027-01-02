@@ -72,6 +72,7 @@ const pieceOf = (
 ): Piece => ({
   id: ID,
   projectId: ID,
+  name: null,
   format,
   frame: { x: 0, y: 0, width: 800, height: 450 },
   content: pieceContent,

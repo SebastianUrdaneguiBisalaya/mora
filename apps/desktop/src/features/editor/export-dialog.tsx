@@ -13,6 +13,7 @@ import {
   type ExportFormat,
   exportFormatSchema,
   type Id,
+  nameSchema,
   type Piece,
 } from "@mora/core";
 import type { ExportChoices } from "@mora/database";
@@ -33,12 +34,9 @@ import {
   ItemTitle,
 } from "@mora/ui/components/item";
 
-import {
-  exportOptions,
-  initialFormat,
-  shortFolder,
-  titleOf,
-} from "./export-files";
+import { exportOptions, initialFormat, shortFolder } from "./export-files";
+import { PieceName } from "./piece-name";
+import { nameOf } from "./piece-names";
 import { useFormatLabel } from "./piece-tools";
 import { useExport, useExportChoices } from "./use-export";
 import type { Previews } from "./use-previews";
@@ -48,7 +46,11 @@ const fieldsSchema = z.object({
   /** By piece. */
   choices: z.record(
     z.string(),
-    z.object({ isIncluded: z.boolean(), format: exportFormatSchema }),
+    z.object({
+      isIncluded: z.boolean(),
+      format: exportFormatSchema,
+      name: nameSchema,
+    }),
   ),
 });
 type Fields = z.infer<typeof fieldsSchema>;
@@ -56,6 +58,7 @@ type Fields = z.infer<typeof fieldsSchema>;
 interface Props {
   pieces: readonly Piece[];
   previews: Previews;
+  onRename: (piece: Piece, name: string) => void;
   onClose: () => void;
 }
 
@@ -71,6 +74,7 @@ export function ExportDialog({
 function ExportForm({
   pieces,
   previews,
+  onRename,
   onClose,
   last,
 }: Props & { last: ExportChoices }) {
@@ -84,6 +88,7 @@ function ExportForm({
   const initial = (piece: Piece): Fields["choices"][string] => ({
     isIncluded: true,
     format: last.formats[piece.id] ?? initialFormat(piece),
+    name: nameOf(piece, t),
   });
   const form = useForm({
     resolver: zodResolver(fieldsSchema),
@@ -101,26 +106,30 @@ function ExportForm({
 
   const names = exportNames(
     pieces.map((piece) => ({
-      title: titleOf(piece, t),
+      // The new name is used at once, without waiting for it to be saved.
+      title: choices[piece.id]?.name ?? nameOf(piece, t),
       place: describe(piece.format).name,
     })),
   );
   const rows = pieces.map((piece, index) => {
     const choice = choices[piece.id] ?? initial(piece);
-    const { name = "", fileName = "" } = names[index] ?? {};
+    const { name: shownName = "", fileName = "" } = names[index] ?? {};
     const options = exportOptions[choice.format];
     return {
       piece,
       ...choice,
-      name,
+      shownName,
       url: previews.drawings[index]?.url,
       options,
       file: `${fileName}.${options.format}`,
     };
   });
   const included = rows.filter(({ isIncluded }) => isIncluded);
-  const change = (id: Id, next: Fields["choices"][string]) =>
-    form.setValue("choices", { ...choices, [id]: next });
+  const change = (piece: Piece, next: Partial<Fields["choices"][string]>) =>
+    form.setValue("choices", {
+      ...choices,
+      [piece.id]: { ...(choices[piece.id] ?? initial(piece)), ...next },
+    });
 
   const chooseFolder = async () => {
     const chosen = await chooseExportFolder(folder);
@@ -165,7 +174,15 @@ function ExportForm({
   });
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open
+      onOpenChange={(open, { event }) => {
+        // In a name, Escape only cancels its edit.
+        const isInName =
+          event.type === "keydown" && event.target instanceof HTMLInputElement;
+        if (!open && !isInName) onClose();
+      }}
+    >
       <DialogContent
         showCloseButton={false}
         className="rounded-2xl p-6 sm:max-w-160"
@@ -179,10 +196,11 @@ function ExportForm({
             {t("export.title")}
           </DialogTitle>
           <ul className="-mx-6 flex max-h-[min(26rem,50dvh)] flex-col overflow-y-auto px-6">
-            {rows.map(({ piece, name, url, isIncluded, format }) => (
+            {rows.map(({ piece, name, shownName, url, isIncluded, format }) => (
               <PieceRow
                 key={piece.id}
                 name={name}
+                shownName={shownName}
                 url={url}
                 size={
                   piece.format.kind === "a4"
@@ -191,12 +209,12 @@ function ExportForm({
                 }
                 isIncluded={isIncluded}
                 format={format}
-                onIncludedChange={(next) =>
-                  change(piece.id, { isIncluded: next, format })
-                }
-                onFormatChange={(next) =>
-                  change(piece.id, { isIncluded, format: next })
-                }
+                onRename={(next) => {
+                  change(piece, { name: next });
+                  onRename(piece, next);
+                }}
+                onIncludedChange={(next) => change(piece, { isIncluded: next })}
+                onFormatChange={(next) => change(piece, { format: next })}
               />
             ))}
           </ul>
@@ -249,18 +267,23 @@ function ExportForm({
 /** A piece, if it is exported and as what. */
 function PieceRow({
   name,
+  shownName,
   url,
   size,
   isIncluded,
   format,
+  onRename,
   onIncludedChange,
   onFormatChange,
 }: {
   name: string;
+  /** The name and what tells it from others with the same one. */
+  shownName: string;
   url: string | undefined;
   size: string;
   isIncluded: boolean;
   format: ExportFormat;
+  onRename: (name: string) => void;
   onIncludedChange: (isIncluded: boolean) => void;
   onFormatChange: (format: ExportFormat) => void;
 }) {
@@ -272,7 +295,7 @@ function PieceRow({
     >
       <Checkbox
         className="size-5 rounded-md"
-        aria-label={t("export.include", { name })}
+        aria-label={t("export.include", { name: shownName })}
         checked={isIncluded}
         onCheckedChange={onIncludedChange}
       />
@@ -287,15 +310,17 @@ function PieceRow({
         )}
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
-        <ItemTitle className="block w-full truncate leading-5" title={name}>
-          {name}
+        <ItemTitle className="w-full leading-5">
+          <PieceName name={name} onRename={onRename}>
+            {shownName}
+          </PieceName>
         </ItemTitle>
         <ItemDescription className="text-[13px] leading-5">
           {size}
         </ItemDescription>
       </ItemContent>
       <OptionSelect
-        label={t("export.formatOf", { name })}
+        label={t("export.formatOf", { name: shownName })}
         value={format}
         options={exportFormatSchema.options.map((value) => ({
           value,
