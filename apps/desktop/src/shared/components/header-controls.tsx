@@ -13,7 +13,6 @@ export function HeaderControls({ avatar }: { avatar: ReactNode }) {
   const navigate = useNavigate();
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {avatar}
       <Hint label={t("shortcuts.title")} action="openShortcuts">
         <Button
           variant="ghost"
@@ -44,6 +43,7 @@ export function HeaderControls({ avatar }: { avatar: ReactNode }) {
           <SettingsIcon />
         </Button>
       </Hint>
+      {avatar}
     </div>
   );
 }
