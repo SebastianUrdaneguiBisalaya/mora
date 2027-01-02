@@ -41,6 +41,7 @@
     "@mora/mcp": "workspace:*",
     "@mora/ui": "workspace:*",
     "@mora/visualization": "workspace:*",
+    "@ridemountainpig/svgl-react": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-table": "catalog:",

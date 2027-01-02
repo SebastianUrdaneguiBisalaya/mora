@@ -477,6 +477,7 @@ Después comprueba la conexión listando mis proyectos. Si necesitas reiniciarte
     invalid: "Revisa el valor",
     canvas: "Lienzo del proyecto",
     fit: "Ajustar al lienzo",
+    actualSize: "Zoom al 100 %",
     tools: "Herramientas",
     emptyTitle: "Empieza por tus datos",
     emptyDescription: "Mora propone un gráfico en cuanto elijas un archivo",

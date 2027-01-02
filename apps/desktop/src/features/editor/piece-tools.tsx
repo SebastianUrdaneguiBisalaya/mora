@@ -3,7 +3,6 @@ import {
   ChartColumnIcon,
   ChevronDownIcon,
   CopyIcon,
-  ProportionsIcon,
   Table2Icon,
   Trash2Icon,
   TypeIcon,
@@ -36,6 +35,7 @@ import { Input } from "@mora/ui/components/input";
 import { Label } from "@mora/ui/components/label";
 import { Textarea } from "@mora/ui/components/textarea";
 
+import { FormatIcon } from "./format-icon";
 import type { Editor } from "./use-editor";
 
 /** Use identical dimensions in the menu and above each sheet. */
@@ -270,7 +270,7 @@ export function PieceTools({
       >
         <Hint label={t("editor.format")} action="format">
           <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
-            <ProportionsIcon />
+            <FormatIcon format={format} />
             {describe(format).name}
             <ChevronDownIcon />
           </DropdownMenuTrigger>
@@ -278,7 +278,6 @@ export function PieceTools({
         <DropdownMenuContent className="w-64">
           {formats.map((f) => {
             const { name, dimensions } = describe(f);
-            const { width, height } = layoutOf(f).size;
             return (
               <DropdownMenuItem
                 key={name}
@@ -289,13 +288,7 @@ export function PieceTools({
                 }}
               >
                 <span className="grid size-5 place-items-center">
-                  <span
-                    className="border border-current"
-                    style={{
-                      width: (18 * width) / Math.max(width, height),
-                      height: (18 * height) / Math.max(width, height),
-                    }}
-                  />
+                  <FormatIcon format={f} />
                 </span>
                 {name}
                 <span className="ml-auto text-[13px] text-muted-foreground">

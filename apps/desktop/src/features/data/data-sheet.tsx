@@ -55,9 +55,11 @@ export function DataSheet({
         // The shortcuts of the canvas keep working when it opens.
         initialFocus={false}
         className="bg-background shadow-lg data-[swipe-axis=y]:[--drawer-content-max-height:100dvh]"
+        swipeHandle={
+          <Handle height={height} onHeightChange={setHeight} onHide={onHide} />
+        }
       >
         <DrawerTitle className="sr-only">{t("data.title")}</DrawerTitle>
-        <Handle height={height} onHeightChange={setHeight} onHide={onHide} />
         {/* The part below the window is not used, so all rows can be reached. */}
         <div className="h-[calc(100dvh-var(--drawer-snap-point-offset,0px)-0.75rem)] min-h-0">
           {shown && <DataDock {...shown} onHide={onHide} />}
