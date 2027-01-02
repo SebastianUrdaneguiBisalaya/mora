@@ -29,7 +29,7 @@ export type ChangesView = "added" | "removed";
 
 const NO_SOURCE: Source = { status: "current", state: null };
 
-/** The rows of the tables of a project, under the canvas. */
+/** The rows of the tables of a project. */
 export function DataDock({
   project,
   datasets,

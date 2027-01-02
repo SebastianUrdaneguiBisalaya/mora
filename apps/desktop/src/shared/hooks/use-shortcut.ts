@@ -6,10 +6,10 @@ import {
 
 import type { ShortcutAction } from "#lib/hotkeys";
 
-/** Dialogs and menus have their own keys. */
+/** Dialogs and menus have their own keys. The sheet of data is not modal. */
 const isOverlayOpen = () =>
   document.querySelector(
-    '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]',
+    '[role="dialog"]:not([data-non-modal]),[role="alertdialog"],[role="menu"],[role="listbox"]',
   ) !== null;
 
 /** Runs an action with its shortcut, except in text fields, dialogs and menus. */

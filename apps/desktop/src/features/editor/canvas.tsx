@@ -170,8 +170,8 @@ function ViewControls({ editor }: { editor: Editor }) {
   useShortcut("redo", editor.redo);
   useShortcut("duplicate", editor.duplicate);
   useShortcut("deletePiece", editor.deletePiece, {
-    // In a panel these keys are for its controls, not for the piece.
-    isEnabled: () => !document.activeElement?.closest("aside"),
+    // In a panel or in the table these keys are for its controls, not for the piece.
+    isEnabled: () => !document.activeElement?.closest("aside,[data-non-modal]"),
   });
   useShortcut("zoomIn", () => void flow.zoomIn());
   useShortcut("zoomOut", () => void flow.zoomOut());

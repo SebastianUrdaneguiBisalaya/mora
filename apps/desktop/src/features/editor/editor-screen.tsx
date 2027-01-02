@@ -11,8 +11,8 @@ import { useTranslation } from "react-i18next";
 
 import { BrandSelector, useBrands } from "#features/brands";
 import {
-  DataDock,
-  DataPanel,
+  DataDialog,
+  DataSheet,
   useDatasets,
   useFileDrop,
   useImportTable,
@@ -24,13 +24,8 @@ import logo from "#shared/assets/logo.svg";
 import { HeaderControls } from "#shared/components/header-controls";
 import { Hint } from "#shared/components/hint";
 import { useShortcut } from "#shared/hooks/use-shortcut";
-import type { Project } from "@mora/core";
+import type { Id, Project } from "@mora/core";
 import { Button } from "@mora/ui/components/button";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@mora/ui/components/resizable";
 
 import { Canvas } from "./canvas";
 import { EditableName } from "./editable-name";
@@ -124,7 +119,7 @@ function ProjectEditor({ project }: { project: Project }) {
   );
 }
 
-/** The canvas, with the panel on its left or the table under it. */
+/** The canvas, with its data in a dialog or in a sheet over it. */
 function Workspace({
   project,
   editor,
@@ -134,60 +129,39 @@ function Workspace({
 }) {
   const search = useSearch({ from: "/projects/$projectId" });
   const navigate = useNavigate({ from: "/projects/$projectId" });
-  const show = (next: EditorSearch) =>
+  const open = (next: EditorSearch) =>
     void navigate({
-      search: (previous) => ({
-        ...previous,
-        data: undefined,
-        dataset: undefined,
-        changes: undefined,
-        themes: undefined,
-        ...next,
-      }),
+      search: (previous) => ({ ...previous, ...next }),
       replace: true,
     });
+  const openTable = (dataset: Id, changes?: EditorSearch["changes"]) =>
+    open({ data: "table", dataset, changes });
+  const openFiles = () => open({ data: "files" });
+  const closeData = () => open({ data: undefined, changes: undefined });
 
   const { data: datasets } = useDatasets(project.id);
   const pending = usePendingImports(project.id);
   const { importFiles } = useImportTable(project.id);
   const isDragging = useFileDrop((paths) => {
     importFiles(paths);
-    show({});
+    openFiles();
   });
 
   const selected =
     datasets?.find(({ id }) => id === search.dataset) ?? datasets?.[0];
-  const isTableOpen =
-    search.data === "table" && search.themes === undefined && !isDragging;
-  // Without tables there is nothing to dock, so the panel takes its place.
-  const docked = isTableOpen ? selected : undefined;
-  const themes = isDragging ? undefined : search.themes;
-  const isPanelOpen =
-    isDragging ||
-    (themes === undefined &&
-      (search.data === undefined || (isTableOpen && datasets?.length === 0)));
+  const docked = search.data === "table" ? selected : undefined;
+  const { themes } = search;
+  const isDialogOpen = isDragging || search.data === "files";
   const { draft, revision } = editor.view;
   const previews = usePreviews(project, editor.pieces, datasets, draft);
   const themeActions = useThemeActions(editor, project.id);
   const { savedTheme } = previews;
   const { data: brands } = useBrands();
   const piece = editor.selected;
-  const open = (next: EditorSearch) =>
-    void navigate({
-      search: (previous) => ({ ...previous, ...next }),
-      replace: true,
-    });
   const isEmpty = datasets?.length === 0 && pending.length === 0;
 
   return (
     <main className="flex min-h-0 flex-1">
-      {isPanelOpen && (
-        <DataPanel
-          projectId={project.id}
-          isDragging={isDragging}
-          onOpen={(dataset) => show({ data: "table", dataset })}
-        />
-      )}
       {themes && (
         <ThemesPanel
           origin={themes}
@@ -201,61 +175,29 @@ function Workspace({
           }}
         />
       )}
-      <ResizablePanelGroup orientation="vertical" className="min-w-0 flex-1">
-        <ResizablePanel id="canvas" minSize={120}>
-          <div className="relative h-full overflow-hidden bg-workspace">
-            {isEmpty && !editor.pieces.length && <EmptyCanvas />}
-            <Canvas
-              editor={editor}
-              previews={previews}
-              hasData={selected !== undefined}
-              isGalleryOpen={search.gallery !== undefined}
-              onGallery={(gallery) => open({ gallery })}
-              onOpenData={(dataset) => show({ data: "table", dataset })}
-              isThemesOpen={themes !== undefined}
-              onThemesToggle={() =>
-                show(
-                  themes
-                    ? { data: "hidden", dataset: selected?.id }
-                    : { themes: project.theme.origin },
-                )
-              }
-              isDataOpen={isPanelOpen || docked !== undefined}
-              onDataToggle={() => {
-                const canOpenTable = selected && docked === undefined;
-                if (canOpenTable) show({ data: "table", dataset: selected.id });
-                else if (isPanelOpen || docked)
-                  show({ data: "hidden", dataset: selected?.id });
-                else show({});
-              }}
-            />
-          </div>
-        </ResizablePanel>
-        {docked && datasets && (
-          <>
-            <ResizableHandle />
-            <ResizablePanel
-              id="data"
-              defaultSize={432}
-              minSize={200}
-              groupResizeBehavior="preserve-pixel-size"
-            >
-              <DataDock
-                project={project}
-                datasets={datasets}
-                selected={docked}
-                changes={search.changes}
-                onSelect={(dataset) => show({ data: "table", dataset })}
-                onChangesView={(changes) =>
-                  show({ data: "table", dataset: docked.id, changes })
-                }
-                onAdd={() => show({})}
-                onHide={() => show({ data: "hidden", dataset: docked.id })}
-              />
-            </ResizablePanel>
-          </>
+      <div className="relative min-w-0 flex-1 overflow-hidden bg-workspace">
+        {isEmpty && !editor.pieces.length && (
+          <EmptyCanvas onAddData={openFiles} />
         )}
-      </ResizablePanelGroup>
+        <Canvas
+          editor={editor}
+          previews={previews}
+          hasData={selected !== undefined}
+          isGalleryOpen={search.gallery !== undefined}
+          onGallery={(gallery) => open({ gallery })}
+          onOpenData={openTable}
+          isThemesOpen={themes !== undefined}
+          onThemesToggle={() =>
+            open({ themes: themes ? undefined : project.theme.origin })
+          }
+          isDataOpen={isDialogOpen || docked !== undefined}
+          onDataToggle={() => {
+            if (docked) closeData();
+            else if (selected) openTable(selected.id);
+            else openFiles();
+          }}
+        />
+      </div>
       {themes && (
         <ThemeEditor
           // It starts again when the theme changes outside of it.
@@ -269,8 +211,7 @@ function Workspace({
           onCreated={() => open({ themes: "custom" })}
         />
       )}
-      {/* The table needs the whole width. */}
-      {piece?.content.kind === "chart" && !docked && !themes && (
+      {piece?.content.kind === "chart" && !themes && (
         <Properties
           key={piece.id}
           editor={editor}
@@ -285,6 +226,30 @@ function Workspace({
           previews={previews}
           tab={search.tab ?? "chart"}
           onTabChange={(tab) => open({ tab })}
+        />
+      )}
+      <DataSheet
+        dock={
+          docked && datasets
+            ? {
+                project,
+                datasets,
+                selected: docked,
+                changes: search.changes,
+                onSelect: openTable,
+                onChangesView: (changes) => openTable(docked.id, changes),
+                onAdd: openFiles,
+              }
+            : undefined
+        }
+        onHide={closeData}
+      />
+      {isDialogOpen && (
+        <DataDialog
+          projectId={project.id}
+          isDragging={isDragging}
+          onOpen={openTable}
+          onClose={closeData}
         />
       )}
       {search.export && datasets && editor.pieces.length > 0 && (

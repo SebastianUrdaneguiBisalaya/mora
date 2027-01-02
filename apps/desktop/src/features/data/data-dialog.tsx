@@ -11,6 +11,7 @@ import { useErrorToast } from "#shared/hooks/use-error-toast";
 import type { Dataset, Id } from "@mora/core";
 import { fileImport, MAX_FILE_SIZE } from "@mora/ipc";
 import { Button } from "@mora/ui/components/button";
+import { Dialog, DialogContent, DialogTitle } from "@mora/ui/components/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,16 +35,18 @@ import { useImportTable, usePendingImports } from "./use-import-table";
 import { useSources } from "./use-sources";
 
 /** The tables of a project, and how to add more. */
-export function DataPanel({
+export function DataDialog({
   projectId,
   isDragging,
   onOpen,
+  onClose,
 }: {
   projectId: Id;
   /** Files are over the window. */
   isDragging: boolean;
   /** Shows the rows of a table. */
   onOpen: (datasetId: Id) => void;
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
   const { data: datasets } = useDatasets(projectId);
@@ -63,20 +66,13 @@ export function DataPanel({
   const isEmpty = datasets?.length === 0 && added.length === 0 && !isDragging;
 
   return (
-    <aside
-      aria-label={t("data.title")}
-      className="flex w-76 shrink-0 flex-col overflow-y-auto border-r p-4"
-    >
-      {isEmpty ? (
-        <FirstData
-          onChooseFiles={chooseFiles}
-          onPaste={paste}
-          onChooseRecent={(path) => importFiles([path])}
-        />
-      ) : (
-        <>
-          <div className="flex items-center justify-between pb-2">
-            <PanelTitle>{t("data.title")}</PanelTitle>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="flex max-h-[calc(100%-2rem)] flex-col gap-4 rounded-2xl p-6 sm:max-w-120">
+        <div className="flex min-h-7 items-center justify-between pr-8">
+          <DialogTitle className="text-lg leading-6">
+            {t("data.title")}
+          </DialogTitle>
+          {!isEmpty && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -103,27 +99,37 @@ export function DataPanel({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-          <ul>
-            {isDragging && <DropRow />}
-            {added.map(({ rowsId, name }) => (
-              <PendingRow key={rowsId} name={name} />
-            ))}
-            <DataRows
-              projectId={projectId}
-              datasets={datasets ?? []}
-              reading={pending.flatMap(({ replaced }) => replaced?.id ?? [])}
-              onOpen={onOpen}
+          )}
+        </div>
+        <div className="-mx-2 min-h-0 overflow-y-auto px-2">
+          {isEmpty ? (
+            <FirstData
+              onChooseFiles={chooseFiles}
+              onPaste={paste}
+              onChooseRecent={(path) => importFiles([path])}
             />
-          </ul>
-        </>
-      )}
-      <PasteDialog
-        open={isPasting}
-        onClose={() => setIsPasting(false)}
-        onPaste={importText}
-      />
-    </aside>
+          ) : (
+            <ul>
+              {isDragging && <DropRow />}
+              {added.map(({ rowsId, name }) => (
+                <PendingRow key={rowsId} name={name} />
+              ))}
+              <DataRows
+                projectId={projectId}
+                datasets={datasets ?? []}
+                reading={pending.flatMap(({ replaced }) => replaced?.id ?? [])}
+                onOpen={onOpen}
+              />
+            </ul>
+          )}
+        </div>
+        <PasteDialog
+          open={isPasting}
+          onClose={() => setIsPasting(false)}
+          onPaste={importText}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -181,7 +187,6 @@ function FirstData({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
-        <PanelTitle>{t("data.title")}</PanelTitle>
         <div className="flex gap-2">
           <Button
             variant="outline"
