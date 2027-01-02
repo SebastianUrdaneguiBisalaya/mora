@@ -9,6 +9,7 @@ import { profileSchema } from "./profile";
 import { projectSchema } from "./project";
 import { defineStored } from "./stored";
 import { themeSchema } from "./theme";
+import { updateSettingsSchema } from "./updates";
 
 const datasetV1Schema = z.looseObject({
   source: z.looseObject({ sheet: z.string().nullish() }),
@@ -43,4 +44,5 @@ export const stored = {
   theme: defineStored(themeSchema, [
     (data) => ({ ...z.looseObject({}).parse(data), library: null }),
   ]),
+  updateSettings: defineStored(updateSettingsSchema),
 };

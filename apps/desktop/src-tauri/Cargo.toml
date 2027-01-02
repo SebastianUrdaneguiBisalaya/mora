@@ -18,6 +18,9 @@ mora-agent-server.workspace = true
 mora-chart-export.workspace = true
 mora-file-import.workspace = true
 mora-storage.workspace = true
+# Only to ask for the size of a new version. It is the one the updater uses.
+reqwest.workspace = true
+serde.workspace = true
 # Used by `generate_context!` for the plugin settings.
 serde_json.workspace = true
 tauri.workspace = true
@@ -27,3 +30,4 @@ tauri-plugin-updater.workspace = true
 [dev-dependencies]
 tauri = { workspace = true, features = ["test"] }
 tempfile.workspace = true
+tokio.workspace = true

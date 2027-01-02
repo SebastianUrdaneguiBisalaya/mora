@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev web www build check format format-check lint typecheck test clippy bench lock-rust icons peru-boundaries ui-add clean
+.PHONY: help install dev try-update web www build check format format-check lint typecheck test clippy bench lock-rust icons peru-boundaries ui-add clean
 
 SHADCN := bunx --bun shadcn@4.24.1
 ICONS := apps/desktop/src-tauri/icons
@@ -13,6 +13,9 @@ install: ## Install JavaScript and Rust dependencies
 
 dev: ## Run the desktop app in development mode
 	bun run dev
+
+try-update: ## Run the app with a made-up new version: make try-update or make try-update bad=1
+	bun scripts/try-update.ts $(if $(bad),--bad)
 
 web: ## Run only the interface in the browser
 	bun run --cwd apps/desktop dev

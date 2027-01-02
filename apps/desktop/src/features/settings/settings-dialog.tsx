@@ -4,6 +4,7 @@ import {
   HardDriveIcon,
   LanguagesIcon,
   PlugIcon,
+  RefreshCwIcon,
   SunMoonIcon,
   UserIcon,
   XIcon,
@@ -13,6 +14,7 @@ import { useTranslation } from "react-i18next";
 
 import { AgentsSection } from "#features/agents";
 import { useProfile } from "#features/profile";
+import { VersionsSection } from "#features/updates";
 import { Button } from "@mora/ui/components/button";
 import {
   Dialog,
@@ -48,6 +50,7 @@ const sections = {
     Content: AgentsSection,
   },
   data: { icon: HardDriveIcon, hint: null, Content: DataSection },
+  versions: { icon: RefreshCwIcon, hint: null, Content: VersionsSection },
 } as const;
 
 /** Settings, over the current screen. Each change is saved and applied at once. */

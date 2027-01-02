@@ -67,4 +67,10 @@ export const migrations: readonly string[] = [
   ) STRICT;
   CREATE INDEX agent_activity_by_date ON agent_activity (created_at);
   `,
+  `
+  CREATE TABLE update_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    data TEXT NOT NULL
+  ) STRICT;
+  `,
 ];

@@ -14,6 +14,7 @@ import { EditorScreen, editorSearchSchema } from "#features/editor";
 import { ProfileAvatar } from "#features/profile";
 import { ProjectsScreen, projectsSearchSchema } from "#features/projects";
 import { SettingsDialog, settingsSearchSchema } from "#features/settings";
+import { UpdateDialog } from "#features/updates";
 import { queryClient } from "#lib/query-client";
 import { ErrorScreen } from "#shared/components/error-screen";
 import { TopBar } from "#shared/components/top-bar";
@@ -25,6 +26,7 @@ const rootRoute = createRootRoute({
       <Outlet />
       <SettingsDialog />
       <AgentServer />
+      <UpdateDialog />
     </>
   ),
   // An address that does not exist can only come from an older version.

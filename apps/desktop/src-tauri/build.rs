@@ -21,6 +21,9 @@ fn main() {
         "file_import_start",
         "file_import_cancel",
         "file_import_look_at",
+        "update_check",
+        "update_download",
+        "update_install",
     ]);
     if let Err(error) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         println!("cargo::error={error:#}");

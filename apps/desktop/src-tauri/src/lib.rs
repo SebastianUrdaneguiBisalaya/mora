@@ -6,6 +6,7 @@ mod agent_server;
 mod chart_export;
 mod file_import;
 mod storage;
+mod updates;
 
 use std::sync::Arc;
 
@@ -28,6 +29,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(AgentServer::new(folder.join("agent-key")));
             app.manage(chart_export::Exports::default());
             app.manage(file_import::Imports::default());
+            app.manage(updates::Updates::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -46,7 +48,10 @@ pub fn run() -> tauri::Result<()> {
             storage::storage_show_folder,
             file_import::file_import_start,
             file_import::file_import_cancel,
-            file_import::file_import_look_at
+            file_import::file_import_look_at,
+            updates::update_check,
+            updates::update_download,
+            updates::update_install
         ])
         .run(context())
 }

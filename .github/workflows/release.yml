@@ -41,11 +41,19 @@ jobs:
             exit 1
           fi
 
+      # The app shows them before downloading the version.
+      - name: Check that the version has notes
+        run: |
+          if [ ! -s "apps/desktop/release-notes/${TAG#v}.md" ]; then
+            echo "::error::apps/desktop/release-notes/${TAG#v}.md is missing. See docs/releasing.md"
+            exit 1
+          fi
+
       - id: release
         name: Create the draft, or reuse it when the workflow runs again
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --draft --verify-tag --title "Mora $TAG" --generate-notes
+            gh release create "$TAG" --draft --verify-tag --title "Mora $TAG" --generate-notes --notes-file "apps/desktop/release-notes/${TAG#v}.md"
           fi
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]; then
             echo "::error::$TAG is already published"
@@ -93,6 +101,17 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
+      - id: notes
+        name: Read the notes of the version
+        shell: bash
+        run: |
+          {
+            echo "text<<END_OF_NOTES"
+            cat "apps/desktop/release-notes/${GITHUB_REF_NAME#v}.md"
+            echo
+            echo "END_OF_NOTES"
+          } >> "$GITHUB_OUTPUT"
+
       - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -102,6 +121,8 @@ jobs:
           projectPath: apps/desktop
           tauriScript: bun run tauri
           args: --target ${{ matrix.target }} --config src-tauri/tauri.release.conf.json
+          # It goes to latest.json, where the app reads it.
+          releaseBody: ${{ steps.notes.outputs.text }}
           releaseId: ${{ needs.draft.outputs.release_id }}
           # No version, so the landing links to the latest file of each system.
           releaseAssetNamePattern: Mora_${{ matrix.label }}[ext]

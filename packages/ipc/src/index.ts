@@ -3,6 +3,7 @@ export { IpcError } from "./call";
 export * from "./agent-server";
 export * from "./file-import";
 export * from "./storage";
+export * from "./updates";
 export { onFileDrop, setWindowTheme } from "./window";
 
 export {
