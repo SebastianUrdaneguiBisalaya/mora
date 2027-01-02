@@ -890,6 +890,7 @@ Después comprueba la conexión listando mis proyectos. Si necesitas reiniciarte
     removed: "Datos quitados",
     removedUsed_one: "{{name}}. {{count}} pieza los usa.",
     removedUsed_other: "{{name}}. {{count}} piezas los usan.",
+    resize: "Altura de la tabla",
     hide: "Ocultar datos",
     sheetChanged: "Hoja cambiada",
     noRows: "Ninguna fila cumple los filtros",

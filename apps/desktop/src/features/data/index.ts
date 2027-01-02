@@ -1,6 +1,7 @@
 export { columnIcons } from "./column-type";
-export { type ChangesView, DataDock } from "./data-dock";
-export { DataPanel } from "./data-panel";
+export type { ChangesView } from "./data-dock";
+export { DataDialog } from "./data-dialog";
+export { DataSheet } from "./data-sheet";
 export { useImporter } from "./use-importer";
 export { datasetsKey, useDatasets } from "./use-datasets";
 export { useFileDrop } from "./use-file-drop";

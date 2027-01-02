@@ -879,6 +879,7 @@ Then check the connection by listing my projects. If you need to restart to see 
     removed: "Data removed",
     removedUsed_one: "{{name}}. {{count}} piece uses it.",
     removedUsed_other: "{{name}}. {{count}} pieces use it.",
+    resize: "Height of the table",
     hide: "Hide data",
     sheetChanged: "Sheet changed",
     noRows: "No row meets the filters",
