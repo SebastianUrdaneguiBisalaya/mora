@@ -88,16 +88,23 @@ function FilterForm({
   const engine = useDataEngine();
   const columns = engine.columnsOf(dataset, steps);
   const id = useId();
-  const { control, register, handleSubmit, formState, setValue, clearErrors } =
-    useForm({
-      resolver: zodResolver(
-        filterFormSchema(columns, parseNumber, {
-          required: t("common.required"),
-          number: t("steps.number"),
-        }),
-      ),
-      defaultValues: filterFields(filter, columns, number),
-    });
+  const {
+    control,
+    register,
+    handleSubmit,
+    formState,
+    reset,
+    setValue,
+    clearErrors,
+  } = useForm({
+    resolver: zodResolver(
+      filterFormSchema(columns, parseNumber, {
+        required: t("common.required"),
+        number: t("steps.number"),
+      }),
+    ),
+    defaultValues: filterFields(filter, columns, number),
+  });
   const [column, operator] = useWatch({
     control,
     name: ["column", "operator"],
@@ -118,10 +125,16 @@ function FilterForm({
         options={columns.map(({ name }) => ({ value: name, label: name }))}
         onValueChange={(next) => {
           // The condition and the value of a column rarely fit another.
-          setValue("column", next);
-          setValue("operator", "is");
-          setValue("values", []);
-          setValue("operand", "");
+          // Going back to the first column brings its condition back.
+          if (next === formState.defaultValues?.column) {
+            reset();
+            return;
+          }
+          const options = { shouldDirty: true };
+          setValue("column", next, options);
+          setValue("operator", "is", options);
+          setValue("values", [], options);
+          setValue("operand", "", options);
           clearErrors();
         }}
         className="w-full"
@@ -141,7 +154,7 @@ function FilterForm({
               : t(`steps.operators.${value}`),
         }))}
         onValueChange={(next) => {
-          setValue("operator", next);
+          setValue("operator", next, { shouldDirty: true });
           clearErrors();
         }}
         className="w-full"
@@ -157,7 +170,14 @@ function FilterForm({
               steps={steps}
               column={column}
               value={field.value}
-              onValueChange={field.onChange}
+              onValueChange={(next) => {
+                // The order of choosing does not change the filter.
+                const first = formState.defaultValues?.values ?? [];
+                const isFirst =
+                  next.length === first.length &&
+                  next.every((item) => first.includes(item));
+                field.onChange(isFirst ? first : next);
+              }}
               error={valuesError?.message}
             />
           )}
@@ -182,7 +202,7 @@ function FilterForm({
           {operandError && <FieldError>{operandError.message}</FieldError>}
         </Field>
       )}
-      <Button type="submit" className="self-end">
+      <Button type="submit" className="self-end" disabled={!formState.isDirty}>
         {t("steps.apply")}
       </Button>
     </form>

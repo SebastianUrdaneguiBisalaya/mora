@@ -171,9 +171,7 @@ export function ThemesPanel({
           label={t("editor.themePanel.name")}
           initialName={dialog.name}
           open
-          onSubmitName={(name) => {
-            if (name !== dialog.name) actions.rename(dialog.id, name);
-          }}
+          onSubmitName={(name) => actions.rename(dialog.id, name)}
           onClose={closeDialog}
         />
       )}

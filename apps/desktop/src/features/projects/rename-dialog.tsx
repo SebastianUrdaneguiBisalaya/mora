@@ -24,7 +24,7 @@ export function RenameDialog({
       initialName={project.name}
       open={open}
       onSubmitName={(name) => {
-        if (name !== project.name) rename.mutate({ id: project.id, name });
+        rename.mutate({ id: project.id, name });
       }}
       onClose={onClose}
     />

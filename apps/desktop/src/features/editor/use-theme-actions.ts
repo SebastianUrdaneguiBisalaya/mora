@@ -1,21 +1,38 @@
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 
 import { projectQuery, projectsKey } from "#features/projects";
-import type { ChartTheme } from "@mora/chart-themes";
-import type {
-  Id,
-  Project,
-  ThemeDraft,
-  ThemeReference,
-  ThemeTokens,
+import { type ChartTheme, moraThemeKeys, moraThemes } from "@mora/chart-themes";
+import {
+  type Id,
+  type Project,
+  type ThemeDraft,
+  type ThemeReference,
+  type ThemeTokens,
+  themeTokensSchema,
 } from "@mora/core";
 import { type Database, NotFoundError } from "@mora/database";
+import { libraryThemes } from "@mora/visualization";
 
 import { themeKey, themesKey, tokensOfDraft } from "./themes";
 import type { Editor } from "./use-editor";
 
 /** What the canvas draws with, which depends on the values of the theme. */
 const identityKey = ["identity"] as const;
+
+/** The values of a theme of Mora or of the library. */
+const presetTokens = (
+  reference: Exclude<ThemeReference, { origin: "custom" }>,
+): ThemeTokens | undefined => {
+  if (reference.origin === "library")
+    return libraryThemes[reference.key]?.tokens;
+  const key = moraThemeKeys.find((item) => item === reference.key);
+  return key && moraThemes[key];
+};
+
+/** Parsed first, so the order of the keys does not matter. */
+const sameTokens = (first: ThemeTokens, second: ThemeTokens) =>
+  JSON.stringify(themeTokensSchema.parse(first)) ===
+  JSON.stringify(themeTokensSchema.parse(second));
 
 /** Does a change and keeps how to revert it. */
 const perform = async (
@@ -96,12 +113,11 @@ export const useThemeActions = (
           const { theme, themeDraft: draft } = await readProject(db);
           // The last edit can arrive when another theme was already chosen.
           if (themeKey(theme) !== themeKey(reference)) return nothing;
-          const saved =
+          const original =
             reference.origin === "custom"
-              ? await db.themes.get(reference.id)
-              : null;
-          const isSaved =
-            JSON.stringify(saved?.tokens) === JSON.stringify(tokens);
+              ? (await db.themes.get(reference.id))?.tokens
+              : presetTokens(reference);
+          const isSaved = !!original && sameTokens(original, tokens);
           if (isSaved && !draft) return nothing;
           const show = (themeDraft: ThemeDraft | null) =>
             step(() => assign(db, { themeDraft }), [projectsKey], themeDraft);

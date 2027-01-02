@@ -19,7 +19,6 @@ import {
 import { Field, FieldError, FieldLabel } from "@mora/ui/components/field";
 import { Input } from "@mora/ui/components/input";
 
-import { retryServer } from "./server-store";
 import { useUpdateAgentSettings } from "./use-agents";
 
 const fieldsSchema = z.object({
@@ -66,9 +65,7 @@ export function PortDialog({
         setTaken({ port, suggestion });
         return;
       }
-      // With the same port nothing changes, but it may be free only since now.
-      if (settings.connect && port === settings.port) retryServer();
-      else mutate({ connect: true, port });
+      mutate({ connect: true, port });
       onClose();
     } catch (error) {
       showError(error);
@@ -139,7 +136,13 @@ export function PortDialog({
             <DialogClose render={<Button variant="ghost" />}>
               {t("common.cancel")}
             </DialogClose>
-            <Button type="submit" disabled={formState.isSubmitting}>
+            <Button
+              type="submit"
+              disabled={
+                formState.isSubmitting ||
+                (settings.connect && !formState.isDirty)
+              }
+            >
               {t(settings.connect ? "common.save" : "agents.connect")}
             </Button>
           </div>

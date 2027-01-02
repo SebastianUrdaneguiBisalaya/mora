@@ -9,7 +9,7 @@ import {
   TypeIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
@@ -68,7 +68,7 @@ function CustomSize({
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({ resolver: zodResolver(sizeSchema), defaultValues: size });
   return (
     <Dialog
@@ -102,7 +102,9 @@ function CustomSize({
             <DialogClose render={<Button variant="outline" type="button" />}>
               {t("common.cancel")}
             </DialogClose>
-            <Button type="submit">{t("common.save")}</Button>
+            <Button type="submit" disabled={!isDirty}>
+              {t("common.save")}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -124,12 +126,15 @@ export function TextEditor({
   const { t } = useTranslation();
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(textSchema),
     defaultValues: { text: value },
   });
+  const text = useWatch({ control, name: "text" });
+  const unchanged = text.trim() === value.trim();
   return (
     <Dialog
       open
@@ -141,8 +146,8 @@ export function TextEditor({
         <DialogTitle>{t("editor.edit")}</DialogTitle>
         <form
           className="grid gap-4"
-          onSubmit={handleSubmit(({ text }) => {
-            save(text);
+          onSubmit={handleSubmit((fields) => {
+            save(fields.text);
             close();
           })}
         >
@@ -152,7 +157,9 @@ export function TextEditor({
             <DialogClose render={<Button variant="outline" type="button" />}>
               {t("common.cancel")}
             </DialogClose>
-            <Button type="submit">{t("common.save")}</Button>
+            <Button type="submit" disabled={unchanged}>
+              {t("common.save")}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
