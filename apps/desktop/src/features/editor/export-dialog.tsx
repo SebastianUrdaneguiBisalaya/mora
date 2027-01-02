@@ -34,8 +34,8 @@ import {
   ItemTitle,
 } from "@mora/ui/components/item";
 
+import { EditableName } from "./editable-name";
 import { exportOptions, initialFormat, shortFolder } from "./export-files";
-import { PieceName } from "./piece-name";
 import { nameOf } from "./piece-names";
 import { useFormatLabel } from "./piece-tools";
 import { useExport, useExportChoices } from "./use-export";
@@ -309,9 +309,13 @@ function PieceRow({
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
         <ItemTitle className="w-full leading-5">
-          <PieceName name={name} onRename={onRename}>
+          <EditableName
+            name={name}
+            label={t("editor.name")}
+            onRename={onRename}
+          >
             {shownName}
-          </PieceName>
+          </EditableName>
         </ItemTitle>
         <ItemDescription className="text-[13px] leading-5">
           {size}

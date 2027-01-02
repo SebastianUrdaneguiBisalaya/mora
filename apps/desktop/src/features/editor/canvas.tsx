@@ -31,7 +31,7 @@ import { Button } from "@mora/ui/components/button";
 import { ButtonGroup } from "@mora/ui/components/button-group";
 import { Input } from "@mora/ui/components/input";
 
-import { PieceName } from "./piece-name";
+import { EditableName } from "./editable-name";
 import { nameOf } from "./piece-names";
 import { PieceTools, TextEditor, useFormatLabel } from "./piece-tools";
 import { Toolbar } from "./toolbar";
@@ -105,8 +105,9 @@ function SheetNode({ data, selected, width }: NodeProps<Sheet>) {
         style={{ maxWidth: `max(12rem, calc(${width}px * var(--zoom)))` }}
         onClick={data.select}
       >
-        <PieceName
+        <EditableName
           name={data.name}
+          label={t("editor.name")}
           isDoubleClick
           onRename={data.rename}
           className="text-xs font-medium hover:text-inherit"
