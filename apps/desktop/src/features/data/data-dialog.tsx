@@ -71,7 +71,8 @@ export function DataDialog({
         <DialogTitle className="pr-8 text-lg leading-6">
           {t("data.title")}
         </DialogTitle>
-        <div className="-mx-2 min-h-0 overflow-y-auto px-2">
+        {/* Room around the content, or scrolling cuts off the focus rings. */}
+        <div className="-mx-3 -my-1 min-h-0 overflow-y-auto px-3 py-1">
           {isEmpty ? (
             <FirstData
               onChooseFiles={chooseFiles}
