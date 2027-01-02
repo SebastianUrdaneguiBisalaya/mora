@@ -192,6 +192,9 @@
         "@mora/visualization": "workspace:*",
         "zod": "catalog:",
       },
+      "devDependencies": {
+        "@mora/chart-themes": "workspace:*",
+      },
     },
     "packages/ui": {
       "name": "@mora/ui",

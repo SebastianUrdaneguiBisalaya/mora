@@ -10,6 +10,7 @@ import type { ExportFormat, Format, Id, Piece, Project } from "@mora/core";
 import { nextFrame, reformat } from "@mora/design-system";
 
 import { exportOptions } from "./export-files";
+import { readCanvasImage } from "./image-import";
 import { isOpen, journalOf, notifyEditor } from "./journals";
 import {
   addPiece,
@@ -136,7 +137,11 @@ export const usePieceActions = () => {
         name,
         format,
         content,
-      }: { name?: string; format?: Format; content?: Piece["content"] },
+      }: {
+        name?: string;
+        format?: Format;
+        content?: (current: Piece["content"]) => Piece["content"];
+      },
     ) =>
       runAndRead(
         projectId,
@@ -144,7 +149,7 @@ export const usePieceActions = () => {
           const changed = {
             ...current,
             name: name ?? current.name,
-            content: content ?? current.content,
+            content: content ? content(current.content) : current.content,
           };
           return format ? reformat(changed, format) : changed;
         }),
@@ -152,6 +157,33 @@ export const usePieceActions = () => {
 
     remove: async ({ id, projectId }: Piece) => {
       await run(projectId, removePiece(id));
+    },
+
+    /** What a report takes from its project. */
+    reportStyle: async (project: Project) => {
+      const { theme, brand, source } = await styleOf(project);
+      const stored = project.brandId
+        ? await (await getDatabase()).brands.get(project.brandId)
+        : null;
+      const logo =
+        stored?.logoId && brand?.logo
+          ? { imageId: stored.logoId, size: brand.logo.size }
+          : null;
+      return {
+        tokens: theme.tokens,
+        brand: brand && { name: brand.name, logo },
+        source,
+      };
+    },
+
+    /** Stores the bytes of an image as if the user had chosen it. */
+    addImage: async (bytes: ArrayBuffer, name: string) => {
+      const isPng = new Uint8Array(bytes)[0] === 0x89;
+      const file = new File([bytes], name, {
+        type: isPng ? "image/png" : "image/jpeg",
+      });
+      const image = await readCanvasImage(file, t("data.importing", { name }));
+      return (await (await getDatabase()).images.create(image)).id;
     },
 
     /** Writes pieces to files with their toast. It never replaces one. */

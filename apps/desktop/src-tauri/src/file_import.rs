@@ -6,8 +6,14 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool, atomic::Ordering},
 };
 
-use mora_file_import::{Error, FileState, Imported, Progress, Request, Result, import, look_at};
-use tauri::{State, async_runtime::spawn_blocking, ipc::Channel};
+use mora_file_import::{
+    Error, FileState, Imported, Progress, Request, Result, import, look_at, read_image,
+};
+use tauri::{
+    State,
+    async_runtime::spawn_blocking,
+    ipc::{Channel, Response},
+};
 
 use crate::storage::SharedStorage;
 
@@ -59,4 +65,13 @@ pub async fn file_import_look_at(path: PathBuf) -> Result<Option<FileState>> {
     spawn_blocking(move || look_at(&path))
         .await
         .map_err(|error| Error::Io(std::io::Error::other(error)))
+}
+
+/// Reads a PNG or JPEG of the user, as bytes.
+#[tauri::command]
+pub async fn file_import_image(path: PathBuf) -> Result<Response> {
+    spawn_blocking(move || read_image(&path))
+        .await
+        .unwrap_or_else(|error| Err(Error::Io(std::io::Error::other(error))))
+        .map(Response::new)
 }

@@ -20,6 +20,7 @@
     "allow-file-import-start",
     "allow-file-import-cancel",
     "allow-file-import-look-at",
+    "allow-file-import-image",
     "allow-map-catalog",
     "allow-map-download",
     "allow-map-read",

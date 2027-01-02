@@ -52,6 +52,7 @@ pub fn run() -> tauri::Result<()> {
             file_import::file_import_start,
             file_import::file_import_cancel,
             file_import::file_import_look_at,
+            file_import::file_import_image,
             map_files::map_catalog,
             map_files::map_download,
             map_files::map_read,

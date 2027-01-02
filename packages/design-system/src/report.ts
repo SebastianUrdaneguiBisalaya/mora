@@ -1,6 +1,7 @@
 import type {
   ChartContent,
   CompositionContent,
+  Format,
   Frame,
   Id,
   PieceElement,
@@ -27,6 +28,13 @@ export interface ReportContent {
   source: string;
 }
 
+/** A report that is arranged. */
+export interface ArrangedReport {
+  content: CompositionContent;
+  /** With `false`, its charts go over the foot or out of the page. */
+  fits: boolean;
+}
+
 /** In units, like everything here. */
 const MARGIN = { x: 52, top: 48, bottom: 36 };
 const GAP = 24;
@@ -46,7 +54,7 @@ const LEAST_HEIGHT = 90;
 export const arrangeReport = async (
   { brand, label, title, introduction, charts, closing, source }: ReportContent,
   tokens: ThemeTokens,
-): Promise<CompositionContent> => {
+): Promise<ArrangedReport> => {
   await loadTypefaces([tokens.titleFont, tokens.textFont]);
   const { size, scale } = layoutOf({ kind: "a4" });
   const page = { width: size.width / scale, height: size.height / scale };
@@ -189,7 +197,26 @@ export const arrangeReport = async (
     y += height + GAP;
   }
 
+  // Half a unit, for what is lost when adding decimals.
+  const fits = y - GAP <= footerTop + 0.5;
   write(source, "caption", { x: MARGIN.x, y: footerTop, width: width * 0.8 });
   writeAtRight("1", footerTop);
-  return { kind: "composition", elements };
+  return { content: { kind: "composition", elements }, fits };
+};
+
+type TextElement = Extract<PieceElement, { kind: "text" }>;
+
+/** A text with the height that it needs for its width, in a format. */
+export const fitText = async (
+  item: TextElement,
+  format: Format,
+  tokens: ThemeTokens,
+): Promise<TextElement> => {
+  await loadTypefaces([tokens.titleFont, tokens.textFont]);
+  const { scale } = layoutOf(format);
+  const look = textLook(item.role, tokens);
+  const { height } = wrapText(item.text, item.frame.width / scale, look);
+  return height > 0
+    ? { ...item, frame: { ...item.frame, height: height * scale } }
+    : item;
 };

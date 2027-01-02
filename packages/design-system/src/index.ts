@@ -8,7 +8,12 @@ export {
 } from "./compose";
 export { type Layout, layoutOf } from "./formats";
 export { anchorsOf, findMark, offsetFor, type PlacedNote } from "./notes";
-export { arrangeReport, type ReportContent } from "./report";
+export {
+  type ArrangedReport,
+  arrangeReport,
+  fitText,
+  type ReportContent,
+} from "./report";
 export { createHistory, type Command } from "./history";
 export {
   encodeSvgBase64,

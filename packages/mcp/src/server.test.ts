@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import { z } from "zod";
 
+import { moraThemes } from "@mora/chart-themes";
 import type {
   AgentActivity,
   AgentSettings,
@@ -14,7 +15,7 @@ import { type Database, type Draft, openDatabase } from "@mora/database";
 import { createTestDriver } from "@mora/database/testing";
 
 import type { AgentHost, ExportRequest, ImportRequest } from "./host";
-import { MAX_TABLE_TEXT, pathSchema } from "./inputs";
+import { MAX_REPORT_CHARTS, MAX_TABLE_TEXT, pathSchema } from "./inputs";
 import { createAgentHandler } from "./server";
 
 let sqlite: Sqlite;
@@ -24,7 +25,12 @@ let dataset: Dataset;
 let activity: AgentActivity[];
 let imports: ImportRequest[];
 let exported: ExportRequest[];
+let images: string[];
 let handle: (request: Request) => Promise<Response>;
+
+const IMAGE = "00000000-0000-4000-8000-000000000001";
+const NEW_IMAGE = "00000000-0000-4000-8000-000000000002";
+const LOGO = { width: 64, height: 64 };
 
 /** An application that does what the tools ask, without an interface. */
 const createHost = (): AgentHost => {
@@ -44,7 +50,24 @@ const createHost = (): AgentHost => {
         name: name ?? "Chart 1",
         frame: { x: 0, y: 0, width: 800, height: 450 },
       }),
-    updatePiece: ({ id }, changes) => db.pieces.update(id, changes),
+    reportStyle: () =>
+      Promise.resolve({
+        tokens: moraThemes.report,
+        brand: { name: "Kallpa", logo: { imageId: IMAGE, size: LOGO } },
+        source: "Own records",
+      }),
+    addImage: (path) => {
+      images.push(path);
+      return Promise.resolve(NEW_IMAGE);
+    },
+    updatePiece: async ({ id }, { content, ...changes }) => {
+      const current = await db.pieces.get(id);
+      if (!current) throw new Error("Missing piece");
+      return db.pieces.update(id, {
+        ...changes,
+        ...(content && { content: content(current.content) }),
+      });
+    },
     deletePiece: ({ id }) => db.pieces.delete(id),
     exportPieces: (request) => {
       exported.push(request);
@@ -139,12 +162,59 @@ const createChart = (input: object = {}) =>
     pieceSchema,
   );
 
+const reportSchema = z.object({
+  pieceId: z.string(),
+  kind: z.literal("composition"),
+  format: z.object({ kind: z.literal("a4") }),
+  size: z.object({ width: z.number(), height: z.number() }),
+  elements: z.array(
+    z.looseObject({
+      elementId: z.string(),
+      kind: z.string(),
+      role: z.string().optional(),
+      text: z.string().optional(),
+      title: z.string().optional(),
+      alternativeText: z.string().optional(),
+      chart: z.looseObject({ type: z.string() }).optional(),
+      frame: z.object({
+        x: z.number(),
+        y: z.number(),
+        width: z.number(),
+        height: z.number(),
+      }),
+    }),
+  ),
+});
+type Report = z.infer<typeof reportSchema>;
+
+const reportOf = (changes: object = {}) => ({
+  projectId: project.id,
+  title: "The south sells more",
+  introduction: "It sold five of every eight.",
+  charts: [
+    { datasetId: dataset.id, title: "By region" },
+    { datasetId: dataset.id, title: "Share", type: "pie" },
+  ],
+  ...changes,
+});
+
+const createReport = (changes?: object) =>
+  ask("create_report", reportOf(changes), reportSchema);
+
+const elementOf = ({ elements }: Report, kind: string, role?: string) => {
+  const item = elements.find(
+    (one) => one.kind === kind && (!role || one.role === role),
+  );
+  if (!item) throw new Error(`No ${kind}`);
+  return item;
+};
+
 const isValid = (path: string) => pathSchema.safeParse(path).success;
 
 beforeEach(async () => {
   sqlite = new Sqlite(":memory:", { strict: true });
   db = await openDatabase(createTestDriver(sqlite));
-  [activity, imports, exported] = [[], [], []];
+  [activity, imports, exported, images] = [[], [], [], []];
   project = await db.projects.create(draftProject);
   const rowsId = crypto.randomUUID();
   const table = `rows_${rowsId.replaceAll("-", "")}`;
@@ -211,11 +281,23 @@ describe("permissions", () => {
   test("each one stops its tools", async () => {
     const { pieceId } = await createChart();
     const projectId = project.id;
+    const report = await createReport();
+    const title = elementOf(report, "text", "title");
+    const move = { elementId: title.elementId, frame: { x: 100 } };
+    const photo = {
+      pieceId: report.pieceId,
+      elementId: elementOf(report, "image").elementId,
+      path: "/a/b.png",
+    };
     const calls = [
       ["readFiles", "import_file", { projectId, path: "/a/b.csv" }],
       ["edit", "create_project", { name: "New" }],
       ["edit", "add_table", { projectId, name: "T", text: "a\n1" }],
       ["edit", "edit_piece", { pieceId, title: "New" }],
+      ["edit", "create_report", reportOf()],
+      ["edit", "edit_elements", { pieceId: report.pieceId, changes: [move] }],
+      ["edit", "replace_image", photo],
+      ["readFiles", "replace_image", photo],
       [
         "export",
         "export_pieces",
@@ -361,6 +443,148 @@ describe("charts", () => {
     expect(changed.chart.type).toBe("lollipop");
     expect(changed.chart.encodings).toEqual(before.chart.encodings);
     expect((await use("edit_piece", { pieceId })).isError).toBe(true);
+  });
+});
+
+describe("reports", () => {
+  test("join a title, texts and charts in a page", async () => {
+    const report = await createReport();
+    const texts = report.elements.flatMap(({ text }) => text ?? []);
+    for (const text of ["The south sells more", "Kallpa", "Own records"])
+      expect(texts).toContain(text);
+    const charts = report.elements.filter(({ kind }) => kind === "chart");
+    expect(charts.map(({ title }) => title)).toEqual(["By region", "Share"]);
+    expect(charts[1]?.chart?.type).toBe("pie");
+    for (const { frame } of report.elements)
+      expect(frame.y + frame.height).toBeLessThanOrEqual(report.size.height);
+
+    const { pieceId } = report;
+    expect(await ask("get_piece", { pieceId }, reportSchema)).toEqual(report);
+    const list = await use("list_pieces", { projectId: project.id });
+    expect(list.text).not.toContain("The south sells more");
+    expect(activity.map(({ kind }) => kind)).toEqual(["piece-created"]);
+  });
+
+  test("are not stored if something is wrong", async () => {
+    const chart = { datasetId: dataset.id };
+    const other = await db.projects.create({ ...draftProject, name: "Other" });
+    const wrong = [
+      { title: "" },
+      { charts: [] },
+      { charts: Array.from({ length: MAX_REPORT_CHARTS + 1 }, () => chart) },
+      { charts: [chart, { ...chart, type: "candlestick" }] },
+      { projectId: other.id },
+      { introduction: "a".repeat(3001) },
+      // Each limit is respected, but together they do not fit.
+      {
+        introduction: "long words ".repeat(270),
+        closing: { title: "End", text: "long words ".repeat(270) },
+        charts: Array.from({ length: MAX_REPORT_CHARTS }, () => chart),
+      },
+    ];
+    const results = await Promise.all(
+      wrong.map((changes) => use("create_report", reportOf(changes))),
+    );
+    expect(results.map(({ isError }) => isError)).toEqual(
+      wrong.map(() => true),
+    );
+    expect(results.at(-1)?.text).toContain("does not fit");
+    expect(await db.pieces.listByProject(project.id)).toEqual([]);
+  });
+
+  test("change only the elements that are given", async () => {
+    const report = await createReport();
+    const body = elementOf(report, "text", "body");
+    const chart = elementOf(report, "chart");
+    const edited = await ask(
+      "edit_elements",
+      {
+        pieceId: report.pieceId,
+        changes: [
+          {
+            elementId: body.elementId,
+            text: "Longer than before. ".repeat(20),
+          },
+          {
+            elementId: chart.elementId,
+            type: "lollipop",
+            title: "Sales",
+            frame: { width: 600 },
+          },
+        ],
+      },
+      reportSchema,
+    );
+    const after = new Map(edited.elements.map((one) => [one.elementId, one]));
+    // Its height is the one of its new text.
+    expect(after.get(body.elementId)?.frame.height).toBeGreaterThan(
+      body.frame.height,
+    );
+    expect(after.get(chart.elementId)).toMatchObject({
+      title: "Sales",
+      chart: { type: "lollipop" },
+      frame: { ...chart.frame, width: 600 },
+    });
+    const changed = new Set([body.elementId, chart.elementId]);
+    const others = ({ elements }: Report) =>
+      elements.filter(({ elementId }) => !changed.has(elementId));
+    expect(others(edited)).toEqual(others(report));
+  });
+
+  test("do not change if one of the changes is wrong", async () => {
+    const report = await createReport();
+    const { pieceId } = report;
+    const { elementId } = elementOf(report, "text", "title");
+    const good = { elementId, text: "New" };
+    const chart = elementOf(report, "chart").elementId;
+    const wrong = [
+      [],
+      [good, good],
+      [good, { elementId: chart, text: "A chart has no text" }],
+      [good, { elementId: chart }],
+      [good, { elementId: chart, type: "candlestick" }],
+      [good, { elementId: chart, frame: { x: 5000 } }],
+      [good, { elementId: chart, frame: { width: -1 } }],
+      [good, { elementId: crypto.randomUUID(), title: "No" }],
+    ];
+    const results = await Promise.all(
+      wrong.map((changes) => use("edit_elements", { pieceId, changes })),
+    );
+    expect(results.map(({ isError }) => isError)).toEqual(
+      wrong.map(() => true),
+    );
+    expect(await ask("get_piece", { pieceId }, reportSchema)).toEqual(report);
+
+    const single = await createChart();
+    const input = { pieceId: single.pieceId, changes: [good] };
+    expect((await use("edit_elements", input)).text).toContain("edit_piece");
+    const title = { pieceId, title: "New" };
+    expect((await use("edit_piece", title)).text).toContain("edit_elements");
+  });
+
+  test("replace an image, and nothing else", async () => {
+    const report = await createReport();
+    const { pieceId } = report;
+    const { elementId } = elementOf(report, "image");
+    const path = "/photos/store.png";
+    await ask(
+      "replace_image",
+      { pieceId, elementId, path, alternativeText: "The store" },
+      reportSchema,
+    );
+    const piece = await db.pieces.get(pieceId);
+    if (piece?.content.kind !== "composition") throw new Error("No report");
+    expect(piece.content.elements).toContainEqual(
+      expect.objectContaining({
+        id: elementId,
+        imageId: NEW_IMAGE,
+        alternativeText: "The store",
+      }),
+    );
+    const { elementId: text } = elementOf(report, "text");
+    const wrong = { pieceId, elementId: text, path };
+    expect((await use("replace_image", wrong)).isError).toBe(true);
+    expect(images).toEqual([path]);
   });
 });
 

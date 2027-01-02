@@ -4,12 +4,15 @@
 //! the header, the types and any error, so nothing is stored if it fails. The
 //! second converts the rows and stores them in batches.
 //!
+//! It also reads the images that an agent was pointed to.
+//!
 //! Calls block the current thread, so async code must run them on a blocking one.
 
 #![warn(missing_docs)]
 
 mod analysis;
 mod error;
+mod image;
 mod source;
 
 use std::{
@@ -26,6 +29,7 @@ use source::Source;
 
 pub use analysis::{Column, ColumnType};
 pub use error::Error;
+pub use image::{MAX_IMAGE_BYTES, read_image};
 pub use source::FileFormat;
 
 /// Result of an import.
