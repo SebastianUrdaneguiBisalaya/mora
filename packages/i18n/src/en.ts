@@ -123,6 +123,39 @@ export const en = {
     folder: "Folder",
     folderHint: "Everything is on this computer",
     openFolder: "Open",
+    versions: "Versions",
+  },
+  updates: {
+    installed: "Installed version",
+    checkOnOpen: "Look for versions when Mora opens",
+    checkOnOpenHint: "It asks you before downloading",
+    lastSearch: "Last search",
+    never: "Never",
+    search: "Search now",
+    searching: "Searching",
+    upToDate: "You have the latest version",
+    name: "Mora {{version}}",
+    show: "View",
+    status: {
+      available: "Available",
+      downloading: "Downloading",
+      ready: "Ready to install",
+    },
+    availableTitle: "Mora {{version}} is available",
+    available:
+      "You have {{installed}}. The download is {{size}} and is installed when you restart.",
+    availableNoSize:
+      "You have {{installed}}. The new version is installed when you restart.",
+    notNow: "Not now",
+    download: "Download",
+    downloadingTitle: "Downloading Mora {{version}}",
+    received: "{{received}} of {{total}}",
+    background: "Continue in the background",
+    readyTitle: "Mora {{version}} is ready",
+    ready: "Restart to finish. Your projects are already saved.",
+    readyToast: "Restart to finish",
+    later: "Later",
+    restart: "Restart",
   },
   agents: {
     address: "Address",
@@ -854,6 +887,12 @@ Then check the connection by listing my projects. If you need to restart to see 
     },
     title: "Something went wrong",
     unknown: "Try again. If it keeps happening, restart Mora.",
+    network:
+      "Mora could not connect. Check your internet connection and try again.",
+    signature:
+      "The download could not be verified, so it was not installed. Try again later.",
+    install:
+      "Mora could not be replaced. Check that it is in your applications folder and that you have permission.",
     newerVersion:
       "Your data was saved by a newer version of Mora. Update the app to open it. Nothing was changed.",
     notFound: "It no longer exists. It may have been deleted.",

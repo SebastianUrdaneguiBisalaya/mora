@@ -611,6 +611,20 @@ describe("brands and image validation", () => {
 const ago = (hours: number) =>
   new Date(Date.now() - hours * 3_600_000).toISOString();
 
+test("new versions are looked for until the user says no", async () => {
+  expect(await db.updates.getSettings()).toEqual({
+    checkOnOpen: true,
+    lastCheckedAt: null,
+  });
+  const lastCheckedAt = new Date().toISOString();
+  await db.updates.updateSettings({ lastCheckedAt });
+  await db.updates.updateSettings({ checkOnOpen: false });
+  expect(await db.updates.getSettings()).toEqual({
+    checkOnOpen: false,
+    lastCheckedAt,
+  });
+});
+
 describe("agents", () => {
   test("starts closed, and without letting them delete", async () => {
     expect(await db.agents.getSettings()).toEqual({

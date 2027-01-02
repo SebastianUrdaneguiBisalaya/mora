@@ -7,6 +7,7 @@ export const sectionSchema = z.enum([
   "appearance",
   "agents",
   "data",
+  "versions",
 ]);
 
 /** The open section lives in the address, so the dialog opens over any screen. */

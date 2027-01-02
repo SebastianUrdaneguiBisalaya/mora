@@ -112,6 +112,7 @@ mod tests {
             .manage(storage)
             .manage(crate::chart_export::Exports::default())
             .manage(crate::file_import::Imports::default())
+            .manage(crate::updates::Updates::default())
             .manage(mora_agent_server::AgentServer::new(
                 folder.path().join("agent-key"),
             ))
@@ -128,7 +129,9 @@ mod tests {
                 crate::chart_export::chart_export_show_folder,
                 crate::file_import::file_import_start,
                 crate::file_import::file_import_cancel,
-                crate::file_import::file_import_look_at
+                crate::file_import::file_import_look_at,
+                crate::updates::update_download,
+                crate::updates::update_install
             ])
             .build(crate::context())
             .unwrap();
@@ -215,6 +218,14 @@ mod tests {
             invoke(&window, "agent_server_stop", json!({})),
             Ok(Value::Null)
         );
+        // Allowed, but no new version was found.
+        let nothing = json!({ "code": "nothing", "message": "there is no new version" });
+        let progress = json!({ "onProgress": "__CHANNEL__:2" });
+        assert_eq!(
+            invoke(&window, "update_download", progress),
+            Err(nothing.clone())
+        );
+        assert_eq!(invoke(&window, "update_install", json!({})), Err(nothing));
         let size = invoke(&window, "storage_size", json!({})).unwrap();
         assert!(size.as_u64().unwrap() > 0);
     }

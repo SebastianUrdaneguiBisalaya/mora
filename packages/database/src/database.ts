@@ -16,6 +16,7 @@ import { createProfileRepository, type ProfileRepository } from "./profile";
 import { createProjectRepository, type ProjectRepository } from "./projects";
 import { createRepository, type Repository } from "./repository";
 import { createThemeRepository, type ThemeRepository } from "./themes";
+import { createUpdateRepository, type UpdateRepository } from "./updates";
 
 /** Pieces, which are almost always read by project. */
 export interface PieceRepository extends Repository<Piece> {
@@ -35,6 +36,7 @@ export interface Database {
   profile: ProfileRepository;
   exports: ExportRepository;
   agents: AgentRepository;
+  updates: UpdateRepository;
 }
 
 /**
@@ -117,5 +119,6 @@ export const openDatabase = async (driver: Driver): Promise<Database> => {
     profile: createProfileRepository(driver),
     exports: createExportRepository(driver),
     agents: createAgentRepository(driver),
+    updates: createUpdateRepository(driver),
   };
 };

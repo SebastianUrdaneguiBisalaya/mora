@@ -126,6 +126,39 @@ export const es: typeof en = {
     folder: "Carpeta",
     folderHint: "Todo está en este equipo",
     openFolder: "Abrir",
+    versions: "Versiones",
+  },
+  updates: {
+    installed: "Versión instalada",
+    checkOnOpen: "Buscar al abrir Mora",
+    checkOnOpenHint: "Te avisa antes de descargar",
+    lastSearch: "Última búsqueda",
+    never: "Nunca",
+    search: "Buscar ahora",
+    searching: "Buscando",
+    upToDate: "Tienes la última versión",
+    name: "Mora {{version}}",
+    show: "Ver",
+    status: {
+      available: "Disponible",
+      downloading: "Descargando",
+      ready: "Lista para instalar",
+    },
+    availableTitle: "Mora {{version}} está disponible",
+    available:
+      "Tienes la {{installed}}. La descarga pesa {{size}} y se instala al reiniciar.",
+    availableNoSize:
+      "Tienes la {{installed}}. La nueva versión se instala al reiniciar.",
+    notNow: "Ahora no",
+    download: "Descargar",
+    downloadingTitle: "Descargando Mora {{version}}",
+    received: "{{received}} de {{total}}",
+    background: "Seguir en segundo plano",
+    readyTitle: "Mora {{version}} está lista",
+    ready: "Reinicia para terminar. Tus proyectos ya están guardados.",
+    readyToast: "Reinicia para terminar",
+    later: "Más tarde",
+    restart: "Reiniciar",
   },
   agents: {
     address: "Dirección",
@@ -863,6 +896,12 @@ Después comprueba la conexión listando mis proyectos. Si necesitas reiniciarte
     },
     title: "Algo salió mal",
     unknown: "Inténtalo otra vez. Si sigue pasando, reinicia Mora.",
+    network:
+      "Mora no pudo conectarse. Revisa tu conexión a internet e inténtalo otra vez.",
+    signature:
+      "No se pudo verificar la descarga, así que no se instaló. Inténtalo más tarde.",
+    install:
+      "No se pudo reemplazar Mora. Revisa que esté en tu carpeta de aplicaciones y que tengas permiso.",
     newerVersion:
       "Tus datos se guardaron con una versión más nueva de Mora. Actualiza la app para abrirlos. No se cambió nada.",
     notFound: "Ya no existe. Puede que se haya eliminado.",

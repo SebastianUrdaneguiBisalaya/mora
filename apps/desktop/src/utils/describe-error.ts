@@ -26,6 +26,9 @@ export const describeError = (error: unknown, t: TFunction): string => {
   if (error instanceof IpcError) {
     if (error.command === "file_import_start" && isImportError(error.code))
       return t(`errors.import.${IMPORT_ERRORS[error.code]}`);
+    if (error.code === "network") return t("errors.network");
+    if (error.code === "signature") return t("errors.signature");
+    if (error.code === "install") return t("errors.install");
     if (error.code === "newer-version") return t("errors.newerVersion");
     if (error.code === "io") return t("errors.files");
   }
