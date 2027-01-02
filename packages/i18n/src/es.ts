@@ -657,6 +657,7 @@ Después comprueba la conexión listando mis proyectos. Si necesitas reiniciarte
       arrangement: "Disposición",
       scaleStart: "Inicio de la escala",
       scaleEnd: "Fin de la escala",
+      onlyWithData: "Solo zonas con datos",
       secondAxis: "Segundo eje",
     },
     choices: {

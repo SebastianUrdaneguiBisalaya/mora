@@ -167,6 +167,8 @@ const OPTIONS = {
   scaleEnd: number("max", -1e15, 1e15),
   /** Mora's own: two vertical axes, or one for both measures. */
   secondAxis: toggle("secondAxis"),
+  /** Mora's own: a map without the places that have no data. */
+  onlyWithData: toggle("onlyWithData"),
 } satisfies Record<string, FlintOption>;
 export type OptionName = keyof typeof OPTIONS;
 
@@ -477,7 +479,7 @@ const DEFINITIONS = {
       allows("text"),
       allows("detail"),
     ],
-    options: ["region", "detail", "classes"],
+    options: ["region", "detail", "classes", "onlyWithData"],
   },
   "point-map": {
     flint: "Map",
