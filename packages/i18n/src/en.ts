@@ -648,6 +648,7 @@ Then check the connection by listing my projects. If you need to restart to see 
       arrangement: "Arrangement",
       scaleStart: "Scale start",
       scaleEnd: "Scale end",
+      onlyWithData: "Only places with data",
       secondAxis: "Second axis",
     },
     choices: {

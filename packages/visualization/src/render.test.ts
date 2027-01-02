@@ -279,6 +279,19 @@ const drawMap = (
   map?: OwnMap | null,
 ) => renderChart(chart, { ...data, map }, size, spanish);
 
+const shapes = (svg: string) =>
+  svg.match(/aria-roledescription="geoshape"/g)?.length ?? 0;
+
+/** Height that the shapes of a map take in its drawing. */
+const tallness = (svg: string) => {
+  const heights: number[] = [];
+  for (const [, path = ""] of svg.matchAll(
+    /<path[^>]*"geoshape"[^>]*? d="([^"]*)"/g,
+  ))
+    for (const [, y] of path.matchAll(/,(-?[\d.]+)/g)) heights.push(Number(y));
+  return Math.max(...heights) - Math.min(...heights);
+};
+
 describe("maps", () => {
   test("the world keeps its credit and reads names in Spanish", async () => {
     const { svg, warnings } = await drawMap(
@@ -336,6 +349,54 @@ describe("maps", () => {
 
     test("without its map the chart says so", async () => {
       await expect(draw(["Áncash"], null)).rejects.toThrow("missing-map");
+    });
+  });
+
+  describe("with only the places with data", () => {
+    const on = { onlyWithData: true };
+
+    test.each([
+      ["peru", ["Lima", "Cusco"]],
+      ["peru", ["Lima"]],
+      ["world", ["Alemania", "Polonia"]],
+      ["us", ["California", "Texas"]],
+    ])("draws those of %s: %s", async (region, places) => {
+      const { svg, warnings } = await drawMap(mapOf(places, { region, ...on }));
+      expect(shapes(svg)).toBe(places.length);
+      expect(svg).not.toContain("NaN");
+      // They take the room of the chart, not their part of the whole map.
+      expect(tallness(svg)).toBeGreaterThan(size.height / 2);
+      expect(warnings).toEqual([]);
+    });
+
+    test("draws some places of a map of the user, or one", async () => {
+      const region = "00000000-0000-4000-8000-000000000001";
+      const map: OwnMap = {
+        shapes: {
+          type: "FeatureCollection",
+          center: null,
+          features: [
+            placeOf("North", "Peru", 0),
+            placeOf("Center", "Peru", 1),
+            placeOf("South", "Peru", 2),
+          ],
+        },
+        credit: "",
+      };
+      const draw = async (places: string[]) =>
+        shapes((await drawMap(mapOf(places, { region, ...on }), map)).svg);
+      expect(
+        await Promise.all([draw(["North", "South"]), draw(["Center"])]),
+      ).toEqual([2, 1]);
+    });
+
+    test("without known places it draws the whole map", async () => {
+      const [cropped, whole] = await Promise.all(
+        [on, {}].map((options) =>
+          drawMap(mapOf(["Gotham"], { region: "peru", ...options })),
+        ),
+      );
+      expect(cropped?.svg).toBe(whole?.svg);
     });
   });
 

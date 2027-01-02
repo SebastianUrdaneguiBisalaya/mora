@@ -20,6 +20,7 @@ import { createFormatter, createTranslator } from "@mora/i18n";
 
 import { isDrawable, isECharts } from "./chart-specs";
 import { addLine } from "./combined";
+import { cropMap } from "./crop-map";
 import { centerMap, withoutEmptyLegend } from "./empty-map";
 import { assigned, checkChart, columnNameOf } from "./encodings";
 import {
@@ -183,7 +184,15 @@ const draw = async (
 ): Promise<Drawing & { warnings: FlintWarning[] }> => {
   const t = translatorOf(preferences.language);
   const { _warnings: warnings = [], ...flat } = assembleVegaLite(input);
-  const assembled = centerMap(flat, center);
+  const centered = centerMap(flat, center);
+  const { width, height } = input.chart_spec.baseSize ?? {
+    width: 1,
+    height: 1,
+  };
+  const assembled =
+    chart.type === "choropleth" && chart.options["onlyWithData"] === true
+      ? cropMap(centered, width / height)
+      : centered;
   const drawable =
     chart.type === "choropleth"
       ? withoutEmptyLegend(assembled)
