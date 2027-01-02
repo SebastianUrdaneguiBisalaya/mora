@@ -468,6 +468,7 @@ Then check the connection by listing my projects. If you need to restart to see 
     invalid: "Check the value",
     canvas: "Project canvas",
     fit: "Fit pieces",
+    actualSize: "Zoom to 100%",
     tools: "Tools",
     emptyTitle: "Start with your data",
     emptyDescription: "Mora suggests a chart as soon as you choose a file",

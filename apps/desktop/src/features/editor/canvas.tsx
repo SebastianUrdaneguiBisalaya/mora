@@ -12,7 +12,7 @@ import {
   useViewportStore,
 } from "@xyflow/react";
 import { cn } from "cn";
-import { MinusIcon, PlusIcon } from "lucide-react";
+import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
 import {
   type CSSProperties,
   type ReactNode,
@@ -178,7 +178,10 @@ function ViewControls({ editor }: { editor: Editor }) {
   });
   useShortcut("zoomIn", () => void flow.zoomIn());
   useShortcut("zoomOut", () => void flow.zoomOut());
-  useShortcut("fit", () => void flow.fitView({ padding: 0.2 }));
+  const fitAll = () => void flow.fitView({ padding: single ? 0.15 : 0.2 });
+  const actualSize = () => void flow.zoomTo(1);
+  useShortcut("fit", fitAll);
+  useShortcut("actualSize", actualSize);
   useShortcut("pan", (event) => {
     const { x, y, zoom } = flow.getViewport();
     const key = event.key.toLowerCase();
@@ -225,12 +228,12 @@ function ViewControls({ editor }: { editor: Editor }) {
           <MinusIcon />
         </Button>
       </Hint>
-      <Hint label={t("editor.fit")} action="fit">
+      <Hint label={t("editor.actualSize")} action="actualSize">
         <Button
           size="sm"
           variant="ghost"
           className="w-10 px-0 text-[13px]"
-          onClick={() => void flow.fitView({ padding: single ? 0.15 : 0.2 })}
+          onClick={actualSize}
         >
           {number(Math.round(editor.view.zoom * 100))} %
         </Button>
@@ -243,6 +246,16 @@ function ViewControls({ editor }: { editor: Editor }) {
           onClick={() => void flow.zoomIn()}
         >
           <PlusIcon />
+        </Button>
+      </Hint>
+      <Hint label={t("editor.fit")} action="fit">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("editor.fit")}
+          onClick={fitAll}
+        >
+          <MaximizeIcon />
         </Button>
       </Hint>
     </ButtonGroup>

@@ -59,6 +59,7 @@ const keymap = {
   zoomIn: { keys: ["+", "="], label: "editor.zoomIn", group: "editor" },
   zoomOut: { keys: "-", label: "editor.zoomOut", group: "editor" },
   fit: { keys: "0", label: "editor.fit", group: "editor" },
+  actualSize: { keys: "1", label: "editor.actualSize", group: "editor" },
   export: { keys: "mod+e", label: "export.title", group: "editor" },
 } as const satisfies Keymap;
 
