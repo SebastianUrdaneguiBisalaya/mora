@@ -8,15 +8,18 @@ import { nameSchema } from "@mora/core";
 import { Button } from "@mora/ui/components/button";
 import { Input } from "@mora/ui/components/input";
 
-/** The name of a piece, which is edited in its place. */
-export function PieceName({
+/** The name of a piece or a project, which is edited in its place. */
+export function EditableName({
   name,
+  label,
   children = name,
   isDoubleClick = false,
   onRename,
   className,
 }: {
   name: string;
+  /** What the field is called for screen readers. */
+  label: string;
   /** What is shown while it is not edited, if it is not only the name. */
   children?: ReactNode;
   /** For places where a click already does something else. */
@@ -31,6 +34,7 @@ export function PieceName({
     return (
       <NameInput
         name={name}
+        label={label}
         onRename={onRename}
         onClose={() => setIsEditing(false)}
       />
@@ -57,14 +61,15 @@ export function PieceName({
 
 function NameInput({
   name,
+  label,
   onRename,
   onClose,
 }: {
   name: string;
+  label: string;
   onRename: (name: string) => void;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   /** Closing takes the focus away, which would save what was cancelled. */
   const isFinished = useRef(false);
@@ -87,7 +92,7 @@ function NameInput({
       ref={input}
       // The canvas must not move while the text is selected.
       className="nodrag nopan h-5 w-56 max-w-full rounded-sm px-1 text-[length:inherit] text-foreground md:text-[length:inherit]"
-      aria-label={t("editor.name")}
+      aria-label={label}
       defaultValue={name}
       maxLength={MAX_NAME}
       autoComplete="off"

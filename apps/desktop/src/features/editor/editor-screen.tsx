@@ -19,7 +19,7 @@ import {
   usePendingImports,
 } from "#features/data";
 import { ProfileAvatar } from "#features/profile";
-import { projectQuery } from "#features/projects";
+import { projectQuery, useRenameProject } from "#features/projects";
 import logo from "#shared/assets/logo.svg";
 import { HeaderControls } from "#shared/components/header-controls";
 import { Hint } from "#shared/components/hint";
@@ -33,6 +33,7 @@ import {
 } from "@mora/ui/components/resizable";
 
 import { Canvas } from "./canvas";
+import { EditableName } from "./editable-name";
 import type { EditorSearch } from "./editor-search";
 import { EmptyCanvas } from "./empty-canvas";
 import { ExportDialog } from "./export-dialog";
@@ -57,6 +58,7 @@ function ProjectEditor({ project }: { project: Project }) {
   const { t } = useTranslation();
   const navigate = useNavigate({ from: "/projects/$projectId" });
   const editor = useEditor(project);
+  const rename = useRenameProject();
   const openExport = () =>
     void navigate({
       search: (previous) => ({ ...previous, export: true }),
@@ -74,7 +76,13 @@ function ProjectEditor({ project }: { project: Project }) {
         >
           <img src={logo} alt="" className="size-6" draggable={false} />
         </Link>
-        <h1 className="truncate text-sm font-medium">{project.name}</h1>
+        <h1 className="flex min-w-0 text-sm font-medium">
+          <EditableName
+            name={project.name}
+            label={t("projects.name")}
+            onRename={(name) => rename.mutate({ id: project.id, name })}
+          />
+        </h1>
         <output className="mr-auto text-[13px] text-muted-foreground">
           {editor.state === "saved" &&
           tokensOfDraft(editor.view.draft, project.theme)
