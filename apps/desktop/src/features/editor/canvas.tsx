@@ -1,5 +1,4 @@
 import "./canvas.css";
-import { useHotkeys, useHotkeyScope } from "@usehotkeys/react";
 import {
   type Node,
   type NodeProps,
@@ -24,17 +23,18 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { useFormatter } from "#providers/preferences-provider";
+import { Hint } from "#shared/components/hint";
+import { useShortcut } from "#shared/hooks/use-shortcut";
 import type { Frame, Piece } from "@mora/core";
 import { pieceBounds, resized } from "@mora/design-system";
 import { Button } from "@mora/ui/components/button";
 import { ButtonGroup } from "@mora/ui/components/button-group";
 import { Input } from "@mora/ui/components/input";
 
-import { Hint } from "./hint";
 import { PieceName } from "./piece-name";
 import { nameOf } from "./piece-names";
 import { PieceTools, TextEditor, useFormatLabel } from "./piece-tools";
-import { shortcut, Toolbar } from "./toolbar";
+import { Toolbar } from "./toolbar";
 import type { Editor } from "./use-editor";
 import type { Previews } from "./use-previews";
 
@@ -165,34 +165,27 @@ function ViewControls({ editor }: { editor: Editor }) {
   useEffect(() => {
     if (layout && room) fit();
   }, [layout, room]);
-  useHotkeys("mod+z", editor.undo, shortcut);
-  useHotkeys(["mod+shift+z", "mod+y"], editor.redo, shortcut);
-  useHotkeys("mod+d", editor.duplicate, shortcut);
-  useHotkeys(["delete", "backspace"], editor.deletePiece, {
-    ...shortcut,
+  useShortcut("undo", editor.undo);
+  useShortcut("redo", editor.redo);
+  useShortcut("duplicate", editor.duplicate);
+  useShortcut("deletePiece", editor.deletePiece, {
     // In a panel these keys are for its controls, not for the piece.
-    enabled: () =>
-      shortcut.enabled() && !document.activeElement?.closest("aside"),
+    isEnabled: () => !document.activeElement?.closest("aside"),
   });
-  useHotkeys(["=", "shift+=", "+"], () => void flow.zoomIn(), shortcut);
-  useHotkeys("-", () => void flow.zoomOut(), shortcut);
-  useHotkeys("0", () => void flow.fitView({ padding: 0.2 }), shortcut);
-  const keys = ["w", "a", "s", "d"];
-  useHotkeys(
-    keys.map((k) => "shift+" + k),
-    (event) => {
-      const { x, y, zoom } = flow.getViewport();
-      const key = event.key.toLowerCase();
-      void flow.setViewport({
-        zoom,
-        x: x + (key === "a" ? 64 : key === "d" ? -64 : 0),
-        y: y + (key === "w" ? 64 : key === "s" ? -64 : 0),
-      });
-    },
-    shortcut,
-  );
-  useHotkeys(
-    keys.map((k) => "alt+" + k),
+  useShortcut("zoomIn", () => void flow.zoomIn());
+  useShortcut("zoomOut", () => void flow.zoomOut());
+  useShortcut("fit", () => void flow.fitView({ padding: 0.2 }));
+  useShortcut("pan", (event) => {
+    const { x, y, zoom } = flow.getViewport();
+    const key = event.key.toLowerCase();
+    void flow.setViewport({
+      zoom,
+      x: x + (key === "a" ? 64 : key === "d" ? -64 : 0),
+      y: y + (key === "w" ? 64 : key === "s" ? -64 : 0),
+    });
+  });
+  useShortcut(
+    "resize",
     (event) => {
       if (!selected) return;
       const key = event.code;
@@ -214,11 +207,11 @@ function ViewControls({ editor }: { editor: Editor }) {
         true,
       );
     },
-    { ...shortcut, layout: "physical" },
+    { layout: "physical" },
   );
   return (
     <ButtonGroup className="absolute right-4 bottom-4 z-10 items-center gap-1 rounded-xl border bg-card p-1 shadow-sm">
-      <Hint label={t("editor.zoomOut")} hotkey="-">
+      <Hint label={t("editor.zoomOut")} action="zoomOut">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -228,7 +221,7 @@ function ViewControls({ editor }: { editor: Editor }) {
           <MinusIcon />
         </Button>
       </Hint>
-      <Hint label={t("editor.fit")} hotkey="0">
+      <Hint label={t("editor.fit")} action="fit">
         <Button
           size="sm"
           variant="ghost"
@@ -238,7 +231,7 @@ function ViewControls({ editor }: { editor: Editor }) {
           {number(Math.round(editor.view.zoom * 100))} %
         </Button>
       </Hint>
-      <Hint label={t("editor.zoomIn")} hotkey="+">
+      <Hint label={t("editor.zoomIn")} action="zoomIn">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -265,7 +258,6 @@ export function Canvas({
   isThemesOpen,
   onThemesToggle,
 }: Props) {
-  useHotkeyScope("canvas");
   const { t } = useTranslation();
   const { number } = useFormatter();
   const describe = useFormatLabel();

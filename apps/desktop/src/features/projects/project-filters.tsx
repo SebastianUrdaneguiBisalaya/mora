@@ -1,8 +1,9 @@
 import { SearchIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useBrands } from "#features/brands";
+import { useShortcut } from "#shared/hooks/use-shortcut";
 import {
   InputGroup,
   InputGroupAddon,
@@ -32,6 +33,8 @@ export function ProjectFilters({
   const { t } = useTranslation();
   const { data: brands = [] } = useBrands();
   const { search, brand } = value;
+  const field = useRef<HTMLInputElement>(null);
+  useShortcut("searchProjects", () => field.current?.select());
 
   // The address changes a little after the field, which must answer at once.
   const [text, setText] = useState(search ?? "");
@@ -62,6 +65,7 @@ export function ProjectFilters({
           <SearchIcon />
         </InputGroupAddon>
         <InputGroupInput
+          ref={field}
           type="search"
           aria-label={t("projects.search")}
           placeholder={t("projects.search")}

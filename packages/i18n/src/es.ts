@@ -60,6 +60,19 @@ export const es: typeof en = {
     retry: "Reintentar",
     undo: "Deshacer",
   },
+  shortcuts: {
+    title: "Atajos de teclado",
+    close: "Cerrar atajos",
+    groups: {
+      general: "En toda la app",
+      projects: "Proyectos",
+      editor: "Editor",
+    },
+    duplicate: "Duplicar pieza",
+    delete: "Eliminar pieza",
+    resize: "Cambiar el tamaño de la pieza",
+    pan: "Mover el lienzo",
+  },
   navigation: {
     label: "Principal",
     projects: "Proyectos",

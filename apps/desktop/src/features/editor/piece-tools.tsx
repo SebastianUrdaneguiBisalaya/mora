@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
 import { useFormatter } from "#providers/preferences-provider";
+import { Hint } from "#shared/components/hint";
 import { type Format, type Piece, type Size, sizeSchema } from "@mora/core";
 import { layoutOf, reformat } from "@mora/design-system";
 import { Button } from "@mora/ui/components/button";
@@ -35,7 +36,6 @@ import { Input } from "@mora/ui/components/input";
 import { Label } from "@mora/ui/components/label";
 import { Textarea } from "@mora/ui/components/textarea";
 
-import { Hint } from "./hint";
 import type { Editor } from "./use-editor";
 
 /** Use identical dimensions in the menu and above each sheet. */
@@ -261,7 +261,7 @@ export function PieceTools({
           editor.setView({ tool: open ? "format" : "select" })
         }
       >
-        <Hint label={t("editor.format")} hotkey="f">
+        <Hint label={t("editor.format")} action="format">
           <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
             <ProportionsIcon />
             {describe(format).name}
@@ -306,7 +306,7 @@ export function PieceTools({
           apply={apply}
         />
       )}
-      <Hint label={t("projects.duplicate")} hotkey="mod+d">
+      <Hint label={t("projects.duplicate")} action="duplicate">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -316,7 +316,7 @@ export function PieceTools({
           <CopyIcon />
         </Button>
       </Hint>
-      <Hint label={t("projects.delete")} hotkey="delete">
+      <Hint label={t("projects.delete")} action="deletePiece">
         <Button
           variant="ghost"
           size="icon-sm"

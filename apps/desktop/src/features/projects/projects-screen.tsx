@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Screen } from "#shared/components/screen";
+import { useShortcut } from "#shared/hooks/use-shortcut";
 import { Button } from "@mora/ui/components/button";
 import {
   Empty,
@@ -31,6 +32,10 @@ export function ProjectsScreen() {
     brand,
   });
   const create = useCreateProject();
+  useShortcut(
+    "newProject",
+    create.isPending ? undefined : () => create.mutate(),
+  );
 
   const setFilters = useCallback(
     (filters: ProjectsSearch) =>
