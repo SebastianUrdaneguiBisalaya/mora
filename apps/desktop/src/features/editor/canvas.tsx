@@ -308,7 +308,12 @@ export function Canvas({
         format,
         custom: piece.format.kind === "custom",
         tools: active ? tools : null,
-        add: editor.duplicate,
+        add: () => {
+          setView({ selection: piece.id, tool: "select" });
+          // The gallery needs a table to draw from.
+          if (hasData) onGallery("insert");
+          else onDataToggle();
+        },
         select: () => setView({ selection: piece.id, tool: "select" }),
         rename: (next) => editor.rename(piece, next),
       },
