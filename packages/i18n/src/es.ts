@@ -239,7 +239,9 @@ export const es: typeof en = {
     downloadDescription:
       "Los mapas vienen de geoBoundaries. Mora solo se conecta cuando abres esta ventana o descargas uno. Después funcionan sin internet.",
     close: "Cerrar",
-    country: "País",
+    back: "Todos los países",
+    count_one: "{{count}} mapa",
+    count_other: "{{count}} mapas",
     findCountry: "Busca un país",
     noCountries: "Ningún país coincide",
     wholeCountry: "País completo",

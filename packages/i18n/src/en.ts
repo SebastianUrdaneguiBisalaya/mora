@@ -231,7 +231,9 @@ export const en = {
     downloadDescription:
       "The maps come from geoBoundaries. Mora only connects when you open this window or download one. Then they work offline.",
     close: "Close",
-    country: "Country",
+    back: "All countries",
+    count_one: "{{count}} map",
+    count_other: "{{count}} maps",
     findCountry: "Find a country",
     noCountries: "No country matches",
     wholeCountry: "Whole country",
