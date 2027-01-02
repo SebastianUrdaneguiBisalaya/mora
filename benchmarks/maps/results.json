@@ -1,7 +1,7 @@
 {
   "title": "Weight of the maps",
   "method": "Each map is drawn as an SVG of 640 x 400 pixels, with the borders simplified by 0.15 pixels and without simplifying them. The time is the whole drawing, in Bun.",
-  "measuredAt": "2027-01-01T23:04:17.879Z",
+  "measuredAt": "2027-01-02T01:00:26.293Z",
   "computer": {
     "processor": "Apple M2",
     "cores": 8,
@@ -30,8 +30,8 @@
       "task": "Four countries",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 110.5,
-      "values": [117.4, 112.2, 110.5, 107.8, 106.6]
+      "median": 108.1,
+      "values": [116.3, 116.7, 108.1, 105.1, 104.7]
     },
     {
       "task": "Peru by department",
@@ -44,8 +44,8 @@
       "task": "Peru by department",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 20.6,
-      "values": [21.7, 20.6, 18.1, 21.4, 18.8]
+      "median": 18.6,
+      "values": [18.6, 21.8, 18.6, 17.3, 17.3]
     },
     {
       "task": "US by state",
@@ -58,8 +58,8 @@
       "task": "US by state",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 17,
-      "values": [20.8, 17, 20.7, 16.8, 16.8]
+      "median": 17.7,
+      "values": [21.3, 19.6, 17.7, 16.9, 16.2]
     },
     {
       "task": "US by county",
@@ -72,8 +72,8 @@
       "task": "US by county",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 92.2,
-      "values": [92.1, 92.2, 90.5, 94.1, 95.1]
+      "median": 89.1,
+      "values": [93, 95.2, 89.1, 88.6, 87.6]
     },
     {
       "task": "Three cities of South America",
@@ -86,8 +86,22 @@
       "task": "Three cities of South America",
       "variant": "Simplified, as in Mora",
       "unit": "ms",
-      "median": 101.7,
-      "values": [107.8, 102.8, 98.7, 97.8, 101.7]
+      "median": 97.9,
+      "values": [103.4, 102.4, 92.8, 97.9, 96.8]
+    },
+    {
+      "task": "The largest map a user can add",
+      "variant": "Simplified, as in Mora",
+      "unit": "KB",
+      "median": 4568.2,
+      "values": [4568.2, 4568.2, 4568.2, 4568.2, 4568.2]
+    },
+    {
+      "task": "The largest map a user can add",
+      "variant": "Simplified, as in Mora",
+      "unit": "ms",
+      "median": 1989,
+      "values": [1981.4, 1960.9, 1999.8, 2016.4, 1989]
     },
     {
       "task": "Four countries",
@@ -100,8 +114,8 @@
       "task": "Four countries",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 78.1,
-      "values": [80.7, 78.9, 74.7, 73.8, 78.1]
+      "median": 73,
+      "values": [85.9, 74.6, 73, 67.9, 70.5]
     },
     {
       "task": "Peru by department",
@@ -114,8 +128,8 @@
       "task": "Peru by department",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 14.8,
-      "values": [14.8, 17.8, 15.4, 13.9, 14.1]
+      "median": 13.9,
+      "values": [15.5, 14.3, 13.9, 13.7, 13.6]
     },
     {
       "task": "US by state",
@@ -128,8 +142,8 @@
       "task": "US by state",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 10.5,
-      "values": [12.1, 10.5, 10.4, 10.8, 10.5]
+      "median": 10.4,
+      "values": [12.6, 10.2, 9.9, 10.5, 10.4]
     },
     {
       "task": "US by county",
@@ -142,8 +156,8 @@
       "task": "US by county",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 56.7,
-      "values": [58.3, 59, 56.7, 54.8, 55.5]
+      "median": 49.5,
+      "values": [49.5, 54.8, 47.2, 56, 46.6]
     },
     {
       "task": "Three cities of South America",
@@ -156,8 +170,22 @@
       "task": "Three cities of South America",
       "variant": "Every detail",
       "unit": "ms",
-      "median": 75,
-      "values": [80.8, 74.4, 75.2, 75, 74.1]
+      "median": 73.5,
+      "values": [83.3, 73.2, 75.9, 70.9, 73.5]
+    },
+    {
+      "task": "The largest map a user can add",
+      "variant": "Every detail",
+      "unit": "KB",
+      "median": 26569.1,
+      "values": [26569.1, 26569.1, 26569.1, 26569.1, 26569.1]
+    },
+    {
+      "task": "The largest map a user can add",
+      "variant": "Every detail",
+      "unit": "ms",
+      "median": 1512.6,
+      "values": [1508.9, 1519.6, 1512.6, 1534.6, 1500.1]
     }
   ]
 }

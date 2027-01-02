@@ -1,6 +1,7 @@
 import { RUNS } from "#shared/results";
 /** Draws the maps several times, as Mora does or with every detail of their borders. */
-import type { Cell, Chart, ColumnType } from "@mora/core";
+import type { Cell, Chart, ColumnType, MapShapes } from "@mora/core";
+import { MAX_PLACES } from "@mora/maps";
 
 if (Bun.argv[2] === "whole")
   Bun.plugin({
@@ -46,6 +47,50 @@ const regions = (places: string[], options: Chart["options"] = {}) =>
     options,
   );
 
+/** Points of each side of a place: in total, as many as a place of Brazil. */
+const POINTS = 40;
+const COLUMNS = 100;
+
+/** The heaviest map that can be added, a grid with uneven borders. */
+const largestMap = (): MapShapes => {
+  const size = 0.3;
+  /** Neighbors share their border, as in a real map. */
+  const sideOf = (x: number, y: number, isVertical: boolean) =>
+    Array.from({ length: POINTS }, (_, index): [number, number] => {
+      const along = (index / POINTS) * size;
+      const across = index === 0 ? 0 : Math.sin(index * 7 + x + y) * 0.01;
+      return isVertical
+        ? [x * size + across, y * size + along]
+        : [x * size + along, y * size + across];
+    });
+  return {
+    type: "FeatureCollection",
+    center: null,
+    features: Array.from({ length: MAX_PLACES }, (_, index) => {
+      const x = index % COLUMNS;
+      const y = Math.floor(index / COLUMNS);
+      const corner: [number, number] = [(x + 1) * size, (y + 1) * size];
+      const ring = [
+        ...sideOf(x, y, true),
+        ...sideOf(x, y + 1, false),
+        corner,
+        ...sideOf(x + 1, y, true).toReversed(),
+        ...sideOf(x, y, false).toReversed(),
+      ];
+      return {
+        type: "Feature",
+        id: String(index + 1),
+        properties: { name: `Place ${index + 1}`, code: null, parent: null },
+        geometry: { type: "MultiPolygon", coordinates: [[ring]] },
+      };
+    }),
+  };
+};
+
+const largest = regions(["Place 1", "Place 5000", "Place 9999"], {
+  region: "00000000-0000-4000-8000-000000000001",
+});
+
 const MAPS = {
   "Four countries": regions(["Peru", "Chile", "Brazil", "Spain"]),
   "Peru by department": regions(["Lima", "Cusco", "Piura", "Puno"]),
@@ -64,6 +109,10 @@ const MAPS = {
     ],
     { latitude: use("Lat"), longitude: use("Lon"), size: use("Sales") },
   ),
+  "The largest map a user can add": {
+    ...largest,
+    data: { ...largest.data, map: { shapes: largestMap(), credit: "" } },
+  },
 };
 
 const results: { task: string; kilobytes: number[]; milliseconds: number[] }[] =

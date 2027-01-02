@@ -6,7 +6,12 @@ import type { Cell, Chart, Column } from "@mora/core";
 
 import { isECharts } from "./chart-specs";
 import { fixtures } from "./fixtures";
-import { ChartError, type ChartPreferences, renderChart } from "./index";
+import {
+  ChartError,
+  type ChartPreferences,
+  type OwnMap,
+  renderChart,
+} from "./index";
 
 const size = { width: 640, height: 400 };
 const spanish: ChartPreferences = {
@@ -250,8 +255,29 @@ describe("the user's data", () => {
   });
 });
 
-const drawMap = ({ chart, data }: ReturnType<typeof mapOf>) =>
-  renderChart(chart, data, size, spanish);
+const placeOf = (name: string, parent: string, x: number, code = "") => ({
+  type: "Feature" as const,
+  id: `${parent}-${name}`,
+  properties: { name, parent, code: code || null },
+  geometry: {
+    type: "MultiPolygon" as const,
+    coordinates: [
+      [
+        [
+          [x, 0],
+          [x, 1],
+          [x + 1, 1],
+          [x + 1, 0],
+          [x, 0],
+        ] satisfies [number, number][],
+      ],
+    ],
+  },
+});
+const drawMap = (
+  { chart, data }: ReturnType<typeof mapOf>,
+  map?: OwnMap | null,
+) => renderChart(chart, { ...data, map }, size, spanish);
 
 describe("maps", () => {
   test("the world keeps its credit and reads names in Spanish", async () => {
@@ -277,6 +303,40 @@ describe("maps", () => {
     );
     expect(svg).not.toContain("World Bank");
     expect(warnings).toEqual([]);
+  });
+
+  describe("of the user", () => {
+    const region = "00000000-0000-4000-8000-000000000001";
+    const map: OwnMap = {
+      shapes: {
+        type: "FeatureCollection",
+        center: null,
+        features: [
+          placeOf("Áncash", "North", 0, "PE-ANC"),
+          placeOf("Santa Rosa", "North", 1),
+          placeOf("Santa Rosa", "South", 2),
+        ],
+      },
+      credit: "IGN, geoBoundaries (CC BY 4.0)",
+    };
+    const draw = (places: string[], own: OwnMap | null = map) =>
+      drawMap(mapOf(places, { region }), own);
+
+    test("its places are found by name or code, with its credit", async () => {
+      const { svg, warnings } = await draw(["ancash", "Santa Rosa, South"]);
+      expect(warnings).toEqual([]);
+      expect(svg).toContain("Límites: IGN, geoBoundaries (CC BY 4.0)");
+      expect((await draw(["PE-ANC"])).warnings).toEqual([]);
+    });
+
+    test("a name that two places have is not guessed", async () => {
+      const { warnings } = await draw(["Áncash", "Santa Rosa"]);
+      expect(warnings.map(({ code }) => code)).toEqual(["unknownPlaces"]);
+    });
+
+    test("without its map the chart says so", async () => {
+      await expect(draw(["Áncash"], null)).rejects.toThrow("missing-map");
+    });
   });
 
   test("an unknown place is a warning", async () => {

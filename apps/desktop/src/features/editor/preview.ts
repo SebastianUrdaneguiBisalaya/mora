@@ -1,3 +1,4 @@
+import { readOwnMap } from "#features/maps";
 import { getDatabase } from "#lib/database";
 import { displaySvg } from "#utils/display-svg";
 import { imageUrl } from "#utils/read-photo";
@@ -12,7 +13,7 @@ import {
   type PieceContext,
   type PieceImage,
 } from "@mora/design-system";
-import { chartSteps, libraryThemes } from "@mora/visualization";
+import { chartSteps, libraryThemes, ownMapId } from "@mora/visualization";
 
 /** Refuse an oversized plot instead of presenting an incomplete one. */
 export const maxRows = 20000;
@@ -99,7 +100,8 @@ export async function contextOf(
       if (page.total > maxRows) throw new TooManyRows();
       return page;
     });
-    return { columns, rows };
+    const mapId = ownMapId(chart);
+    return { columns, rows, map: mapId ? await readOwnMap(mapId) : null };
   }
   return { ...style, images, preferences, dataOf };
 }
@@ -113,6 +115,9 @@ export async function preview(piece: Piece, context: Promise<PieceContext>) {
     size,
     scale,
     failed: charts.some((c) => c.problems.length),
+    isMapMissing: charts.some((c) =>
+      c.problems.some(({ reason }) => reason === "missing-map"),
+    ),
     warning: charts.some((c) => c.warnings.length || c.missingNotes.length),
   };
 }

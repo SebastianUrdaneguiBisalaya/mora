@@ -1,8 +1,48 @@
-import { type Cell, findCountryCode, toComparable } from "@mora/core";
+import {
+  type Cell,
+  type Chart,
+  findCountryCode,
+  idSchema,
+  type MapShapes,
+  toComparable,
+} from "@mora/core";
 
 /** Which map draws some places. `auto` lets Flint choose between the world and the US. */
 export const MAP_REGIONS = ["auto", "world", "us", "peru"] as const;
 export type MapRegion = (typeof MAP_REGIONS)[number];
+
+/** The map of the user a chart draws, or `null` if it uses an included one. */
+export const ownMapId = ({
+  type,
+  options: { region },
+}: Pick<Chart, "type" | "options">): string | null =>
+  (type === "choropleth" || type === "point-map") &&
+  idSchema.safeParse(region).success
+    ? String(region)
+    : null;
+
+/**
+ * Finds the places of a map by code or by name. Two places can have the same
+ * name: those are only found with the one they belong to, like `Lima, Peru`.
+ */
+export const placeFinder = ({
+  features,
+}: MapShapes): ((place: string) => string | undefined) => {
+  const names = new Map<string, string | undefined>();
+  const codes = new Map<string, string>();
+  const add = (name: string, id: string) =>
+    names.set(name, names.has(name) ? undefined : id);
+  for (const { id, properties } of features) {
+    const { name, code, parent } = properties;
+    add(toComparable(name), id);
+    if (parent) add(toComparable(`${name}, ${parent}`), id);
+    if (code) codes.set(toComparable(code), id);
+  }
+  return (place) => {
+    const text = toComparable(place);
+    return codes.get(text) ?? names.get(text);
+  };
+};
 
 /** ISO 3166-2 codes of Peru's departments, the identifiers in `peru.json`. */
 const DEPARTMENTS: Record<string, string> = {

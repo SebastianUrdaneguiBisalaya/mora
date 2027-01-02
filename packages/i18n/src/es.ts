@@ -118,6 +118,9 @@ export const es: typeof en = {
     timeZoneHint: "Las fechas se guardan en UTC",
     appearance: "Apariencia",
     appearanceHint: "Afecta la interfaz. Los gráficos siguen su propio tema.",
+    maps: "Mapas",
+    mapsHint:
+      "Para usarlos en tus gráficos de mapas. Una vez agregados, funcionan sin internet.",
     agents: "Agentes",
     agentsHint:
       "Tu agente crea gráficos con un archivo o con los datos del mensaje. Funciona en este equipo mientras Mora está abierta.",
@@ -159,6 +162,56 @@ export const es: typeof en = {
     readyToast: "Reinicia para terminar",
     later: "Más tarde",
     restart: "Reiniciar",
+  },
+  maps: {
+    download: "Descargar mapa",
+    import: "Importar mapa",
+    files: "Mapas",
+    own: "Tus mapas",
+    included: "Incluidos",
+    includedNames: {
+      world: "Mundo",
+      us: "Estados Unidos, por estado y condado",
+      peru: "Perú, por departamento",
+    },
+    places_one: "{{count}} lugar",
+    places_other: "{{count}} lugares",
+    delete: "Eliminar",
+    deleteNamed: "Eliminar {{name}}",
+    deleteTitle: "¿Eliminar {{name}}?",
+    deleteDescription_one:
+      "{{count}} pieza usa este mapa y dejará de mostrarlo hasta que elijas otro.",
+    deleteDescription_other:
+      "{{count}} piezas usan este mapa y dejarán de mostrarlo hasta que elijas otro.",
+    deleted: "Mapa eliminado",
+    added: "Mapa agregado",
+    cancelled: "Cancelado",
+    failed: "No se agregó {{name}}",
+    received: "{{received}} de {{total}}",
+    downloading: "Descargando {{name}}",
+    reading: "Leyendo {{name}}",
+    downloadDescription:
+      "Los mapas vienen de geoBoundaries. Mora solo se conecta cuando abres esta ventana o descargas uno. Después funcionan sin internet.",
+    close: "Cerrar",
+    country: "País",
+    findCountry: "Busca un país",
+    noCountries: "Ningún país coincide",
+    wholeCountry: "País completo",
+    level: "Nivel {{level}}",
+    status: {
+      download: "Descargar",
+      downloading: "Descargando",
+      downloaded: "Descargado",
+    },
+    name: "Nombre",
+    property: "Qué nombra los lugares",
+    samples: "Por ejemplo: {{samples}}.",
+    repeated_one: "{{count}} nombre está repetido y no se reconocerá.",
+    repeated_other: "{{count}} nombres están repetidos y no se reconocerán.",
+    credit: "Fuente",
+    creditHint:
+      "Opcional. Se muestra al pie de los gráficos que usan este mapa.",
+    add: "Agregar",
   },
   agents: {
     address: "Dirección",
@@ -363,6 +416,9 @@ Después comprueba la conexión listando mis proyectos. Si necesitas reiniciarte
     width: "Ancho",
     height: "Alto",
     edit: "Editar texto",
+    missingMap:
+      "El mapa de este gráfico se eliminó. Elige otro en sus opciones.",
+    deletedMap: "Mapa eliminado",
     problem:
       "No se puede dibujar la pieza. Revisa sus imágenes, datos y columnas.",
     large: "Agrupa o filtra los datos hasta tener como máximo {{limit}} filas.",
@@ -876,6 +932,16 @@ Después comprueba la conexión listando mis proyectos. Si necesitas reiniciarte
     },
   },
   errors: {
+    map: {
+      tooLarge: "El mapa pesa más de 60 MB. Simplifícalo o divídelo.",
+      notAMap: "No es un mapa GeoJSON o TopoJSON válido.",
+      noAreas: "No tiene áreas para colorear, solo puntos o líneas.",
+      projected:
+        "Sus coordenadas no son longitudes y latitudes. Guárdalo otra vez en WGS 84 (EPSG:4326).",
+      tooManyPlaces:
+        "Tiene más de 10 000 lugares. Divídelo en mapas más pequeños.",
+      noNames: "Ninguna propiedad tiene los nombres de sus lugares.",
+    },
     import: {
       tooLarge:
         "El archivo pesa más de 200 MB. Divídelo o quita lo que no necesites.",

@@ -20,7 +20,7 @@ import { createFormatter, createTranslator } from "@mora/i18n";
 
 import { isDrawable, isECharts } from "./chart-specs";
 import { addLine } from "./combined";
-import { withoutEmptyLegend } from "./empty-map";
+import { centerMap, withoutEmptyLegend } from "./empty-map";
 import { assigned, checkChart, columnNameOf } from "./encodings";
 import {
   type ChartData,
@@ -36,6 +36,7 @@ import {
   localizeFormats,
 } from "./formats";
 import { type ChartMark, type FieldReader, marksOf } from "./marks";
+import { ownMapId } from "./places";
 import { ChartError } from "./problems";
 import { simplifyMap } from "./simplify";
 import { loadTypefaces, shareTextWidths } from "./text-width";
@@ -178,9 +179,11 @@ const draw = async (
   ownTexts: ReadonlySet<string>,
   readers: readonly FieldReader[],
   tokens: ThemeTokens,
+  center: number | null,
 ): Promise<Drawing & { warnings: FlintWarning[] }> => {
   const t = translatorOf(preferences.language);
-  const { _warnings: warnings = [], ...assembled } = assembleVegaLite(input);
+  const { _warnings: warnings = [], ...flat } = assembleVegaLite(input);
+  const assembled = centerMap(flat, center);
   const drawable =
     chart.type === "choropleth"
       ? withoutEmptyLegend(assembled)
@@ -242,6 +245,10 @@ export const renderChart = async (
   };
   const problems = checkChart(calculated, data.columns);
   if (problems.length > 0) throw new ChartError(problems);
+  const needsMap = ownMapId(chart) !== null;
+  const map = needsMap ? data.map : null;
+  if (needsMap && !map) throw new ChartError([{ reason: "missing-map" }]);
+  const center = map?.shapes.center ?? null;
 
   const t = translatorOf(preferences.language);
   const formatter = createFormatter({ ...preferences, timeZone: "UTC" });
@@ -271,7 +278,7 @@ export const renderChart = async (
   await loadTypefaces([theme.tokens.titleFont, theme.tokens.textFont]);
   const prepared = await toFlintInput(
     calculated,
-    { columns: data.columns, rows, titles },
+    { columns: data.columns, rows, titles, map },
     size,
     {
       language: preferences.language,
@@ -310,6 +317,7 @@ export const renderChart = async (
     ownTexts,
     readers,
     theme.tokens,
+    center,
   );
   for (let attempt = 1; attempt < MAX_ATTEMPTS; attempt += 1) {
     const { width, height } = sizeOf(drawn.svg);
@@ -343,6 +351,7 @@ export const renderChart = async (
       ownTexts,
       readers,
       theme.tokens,
+      center,
     );
   }
 

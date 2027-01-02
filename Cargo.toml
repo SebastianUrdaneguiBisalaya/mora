@@ -22,6 +22,7 @@ http-body-util = "=0.1.5"
 hyper = { version = "=1.13.1", features = ["http1", "server"] }
 hyper-util = { version = "=0.1.22", features = ["tokio"] }
 mora-agent-server = { path = "crates/agent-server" }
+mora-map-files = { path = "crates/map-files" }
 mora-file-import = { path = "crates/file-import" }
 mora-values = { path = "crates/values" }
 mora-storage = { path = "crates/storage" }
@@ -48,6 +49,7 @@ rusqlite = { version = "=0.44.0", features = [
   "functions",
   "limits",
 ] }
+rustls = { version = "=0.23.49", default-features = false, features = ["ring"] }
 rust_xlsxwriter = "=0.107.0"
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["preserve_order"] }

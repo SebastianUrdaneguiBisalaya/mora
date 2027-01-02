@@ -1,0 +1,26 @@
+{
+  "name": "@mora/maps",
+  "private": true,
+  "description": "Reads and prepares the maps the user downloads or imports.",
+  "author": {
+    "name": "Sebastian Marat Urdanegui Bisalaya",
+    "url": "https://sebastianurdanegui.com"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@mora/core": "workspace:*",
+    "d3-geo": "catalog:",
+    "topojson-client": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "catalog:",
+    "@types/topojson-client": "catalog:"
+  }
+}

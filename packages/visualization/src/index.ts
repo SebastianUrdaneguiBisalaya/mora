@@ -16,10 +16,11 @@ export {
   checkChart,
   columnNameOf,
 } from "./encodings";
-export type { ChartData } from "./flint-input";
+export type { ChartData, OwnMap } from "./flint-input";
 export { type ChartPreferences, displayCell } from "./formats";
 export { type ChartGroup, chartGroups } from "./groups";
 export type { ChartMark } from "./marks";
+export { ownMapId } from "./places";
 export { fillChart, invalidOptions, suggestChart } from "./suggest";
 export { ChartError } from "./problems";
 export { renderChart, type RenderedChart } from "./render";

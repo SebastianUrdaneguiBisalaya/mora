@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 
 import { NotFoundError } from "@mora/database";
 import { IpcError } from "@mora/ipc";
+import { MapFileError } from "@mora/maps";
 
 /** Why a file was not imported, by the code of the crate `file-import`. */
 const IMPORT_ERRORS = {
@@ -17,13 +18,28 @@ const IMPORT_ERRORS = {
   io: "notRead",
 } as const;
 
+/** Why a map was not added. */
+const MAP_ERRORS = {
+  "not-a-map": "notAMap",
+  "no-areas": "noAreas",
+  projected: "projected",
+  "too-many-places": "tooManyPlaces",
+  "no-names": "noNames",
+} as const;
+
 const isImportError = (code: string): code is keyof typeof IMPORT_ERRORS =>
   code in IMPORT_ERRORS;
 
 /** Explains an error to the user. Technical details never reach the interface. */
 export const describeError = (error: unknown, t: TFunction): string => {
   if (error instanceof NotFoundError) return t("errors.notFound");
+  if (error instanceof MapFileError)
+    return t(`errors.map.${MAP_ERRORS[error.problem]}`);
   if (error instanceof IpcError) {
+    if (error.code === "too-large" && error.command.startsWith("map_"))
+      return t("errors.map.tooLarge");
+    if (error.code === "io" && error.command === "map_read")
+      return t("errors.import.notRead");
     if (error.command === "file_import_start" && isImportError(error.code))
       return t(`errors.import.${IMPORT_ERRORS[error.code]}`);
     if (error.code === "network") return t("errors.network");

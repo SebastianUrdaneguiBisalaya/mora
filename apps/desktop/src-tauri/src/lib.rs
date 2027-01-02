@@ -5,6 +5,7 @@
 mod agent_server;
 mod chart_export;
 mod file_import;
+mod map_files;
 mod storage;
 mod updates;
 
@@ -29,6 +30,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(AgentServer::new(folder.join("agent-key")));
             app.manage(chart_export::Exports::default());
             app.manage(file_import::Imports::default());
+            app.manage(map_files::MapJobs::default());
             app.manage(updates::Updates::default());
             Ok(())
         })
@@ -49,6 +51,10 @@ pub fn run() -> tauri::Result<()> {
             file_import::file_import_start,
             file_import::file_import_cancel,
             file_import::file_import_look_at,
+            map_files::map_catalog,
+            map_files::map_download,
+            map_files::map_read,
+            map_files::map_cancel,
             updates::update_check,
             updates::update_download,
             updates::update_install

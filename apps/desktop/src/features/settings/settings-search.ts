@@ -5,6 +5,7 @@ export const sectionSchema = z.enum([
   "profile",
   "region",
   "appearance",
+  "maps",
   "agents",
   "data",
   "versions",
