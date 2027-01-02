@@ -6,6 +6,7 @@ import {
   chartSchema,
   exportFormatSchema,
   formatSchema,
+  frameSchema,
   idSchema,
   MAX_PAGE_SIZE,
   nameSchema,
@@ -14,6 +15,9 @@ import {
 
 /** Characters of a table written in a message. A larger one must be a file. */
 export const MAX_TABLE_TEXT = 1_000_000;
+
+/** More would be too small to read in one page. */
+export const MAX_REPORT_CHARTS = 8;
 
 const textSchema = z.string().trim().max(500);
 
@@ -38,7 +42,10 @@ const page = {
   ),
 };
 
-const chart = {
+const longTextSchema = z.string().trim().max(3000);
+
+/** What draws a chart, wherever it is. */
+const drawing = {
   type: chartSchema.shape.type
     .optional()
     .describe("A type of list_chart_types. If missing, Mora suggests one."),
@@ -63,16 +70,46 @@ const chart = {
     .describe("Settings of the chart type, from list_chart_types."),
   title: textSchema.optional(),
   subtitle: textSchema.optional(),
+};
+
+const pieceName = nameSchema
+  .optional()
+  .describe("Names the piece in the project and its file. Not drawn.");
+
+const chart = {
+  ...drawing,
   source: textSchema
     .optional()
     .describe("Where the data comes from, shown under the chart."),
-  name: nameSchema
-    .optional()
-    .describe("Names the piece in the project and its file. Not drawn."),
+  name: pieceName,
   format: formatSchema
     .optional()
     .describe("Where it will be shared, which decides its size."),
 };
+
+const elementChange = z.strictObject({
+  elementId: idSchema.describe("From get_piece."),
+  frame: frameSchema
+    .partial()
+    .optional()
+    .describe("Place and size in pixels of the page. Only what changes."),
+  text: longTextSchema
+    .min(1)
+    .optional()
+    .describe("Only in texts. Its height adapts."),
+  role: z
+    .enum(["title", "subtitle", "body", "caption"])
+    .optional()
+    .describe("Only in texts: how it looks."),
+  alternativeText: textSchema
+    .optional()
+    .describe("Only in images: what they show, for who cannot see them."),
+  datasetId: idSchema.optional().describe("Only in charts, like the rest."),
+  ...drawing,
+  source: textSchema.optional(),
+});
+/** What an agent changes of an element of a composition. */
+export type ElementChange = z.output<typeof elementChange>;
 
 /** What each tool takes. Unknown fields are refused, so a typo is noticed. */
 export const inputs = {
@@ -117,6 +154,49 @@ export const inputs = {
     pieceId: idSchema,
     datasetId: idSchema.optional(),
     ...chart,
+  }),
+  createReport: z.strictObject({
+    projectId: idSchema,
+    title: textSchema.min(1).describe("The main finding, as a headline."),
+    introduction: longTextSchema.optional(),
+    label: textSchema
+      .max(80)
+      .optional()
+      .describe("At the top right, like the name of the document."),
+    charts: z
+      .array(z.strictObject({ datasetId: idSchema, ...drawing }))
+      .min(1)
+      .max(MAX_REPORT_CHARTS)
+      .describe("The first one is the largest. The rest go in pairs."),
+    closing: z
+      .strictObject({ title: textSchema.min(1), text: longTextSchema.min(1) })
+      .optional()
+      .describe("A last text, after the charts."),
+    source: textSchema
+      .optional()
+      .describe("Where the data comes from, at the foot of the page."),
+    name: pieceName,
+  }),
+  editElements: z.strictObject({
+    pieceId: idSchema,
+    changes: z
+      .array(elementChange)
+      .min(1)
+      .max(50)
+      .refine(
+        (changes) =>
+          new Set(changes.map(({ elementId }) => elementId)).size ===
+          changes.length,
+        "Each element can only be once",
+      ),
+  }),
+  replaceImage: z.strictObject({
+    pieceId: idSchema,
+    elementId: idSchema.describe("An image, from get_piece."),
+    path: pathSchema.describe("Absolute path of a PNG or JPEG."),
+    alternativeText: textSchema
+      .optional()
+      .describe("What the new image shows, for who cannot see it."),
   }),
   deletePiece: z.strictObject({ pieceId: idSchema }),
   exportPieces: z.strictObject({

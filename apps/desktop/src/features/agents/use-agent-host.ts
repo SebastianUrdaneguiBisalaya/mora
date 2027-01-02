@@ -11,7 +11,7 @@ import { useFormatter } from "#providers/preferences-provider";
 import { useErrorToast } from "#shared/hooks/use-error-toast";
 import { fileName } from "#utils/file-name";
 import type { Id, Piece } from "@mora/core";
-import { IpcError } from "@mora/ipc";
+import { fileImport, IpcError } from "@mora/ipc";
 import { AgentError, type AgentHost } from "@mora/mcp";
 
 import { activityKey } from "./use-agents";
@@ -111,6 +111,21 @@ export const useAgentHost = (): AgentHost => {
             cause: error,
           });
         throw error;
+      }
+    },
+
+    reportStyle: pieces.reportStyle,
+
+    addImage: async (path) => {
+      try {
+        const bytes = await fileImport.readImage(path);
+        return await pieces.addImage(bytes, fileName(path));
+      } catch (error) {
+        showError(error);
+        throw new AgentError(
+          "The image was not added. It must be a PNG or JPEG of 25 MB at most.",
+          { cause: error },
+        );
       }
     },
 

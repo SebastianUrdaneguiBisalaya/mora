@@ -135,6 +135,7 @@ mod tests {
                 crate::map_files::map_read,
                 crate::map_files::map_cancel,
                 crate::typefaces::typeface_read,
+                crate::file_import::file_import_image,
                 crate::updates::update_download,
                 crate::updates::update_install
             ])
@@ -239,6 +240,9 @@ mod tests {
         );
         let absent = json!({ "path": folder.path().join("none.ttf") });
         let unread = invoke(&window, "typeface_read", absent).unwrap_err();
+        assert_eq!(unread["code"], "io");
+        let absent = json!({ "path": folder.path().join("none.png") });
+        let unread = invoke(&window, "file_import_image", absent).unwrap_err();
         assert_eq!(unread["code"], "io");
         // Allowed, but no new version was found.
         let nothing = json!({ "code": "nothing", "message": "there is no new version" });

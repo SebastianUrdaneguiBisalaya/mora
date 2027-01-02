@@ -103,6 +103,9 @@ export const fileImport = {
   /** Looks at a file without reading it. `null` if it is not there. */
   lookAt: (path: string): Promise<FileState | null> =>
     call("file_import_look_at", { path }, fileStateSchema.nullable()),
+  /** The bytes of a PNG or JPEG. Any other file is refused. */
+  readImage: (path: string) =>
+    call("file_import_image", { path }, z.instanceof(ArrayBuffer)),
   /** Asks the user for files. Returns their paths, or none if they cancel. */
   chooseFiles: async (filterName: string): Promise<string[]> =>
     (await open({

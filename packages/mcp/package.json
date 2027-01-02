@@ -21,5 +21,8 @@
     "@mora/design-system": "workspace:*",
     "@mora/visualization": "workspace:*",
     "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@mora/chart-themes": "workspace:*"
   }
 }

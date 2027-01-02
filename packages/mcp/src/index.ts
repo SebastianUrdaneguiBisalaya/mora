@@ -6,5 +6,6 @@ export type {
   ExportRequest,
   ImportRequest,
   NewPiece,
+  ReportStyle,
 } from "./host";
 export { createAgentHandler } from "./server";

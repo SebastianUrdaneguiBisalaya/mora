@@ -14,9 +14,18 @@ import {
 } from "@mora/core";
 import { keepValidSteps } from "@mora/data-engine";
 import { type Database, NotFoundError } from "@mora/database";
+import { arrangeReport, layoutOf } from "@mora/design-system";
 import { chartGroups, chartSpec } from "@mora/visualization";
 
 import { buildChart } from "./charts";
+import {
+  type ChangeChart,
+  changeChartContent,
+  changeElements,
+  describeElement,
+  findElement,
+  replaceElements,
+} from "./elements";
 import { AgentError } from "./errors";
 import type { AgentHost } from "./host";
 import { inputs } from "./inputs";
@@ -105,7 +114,8 @@ const describeDataset = ({ id, name, rowCount, columns }: Dataset) => ({
   columns: describeColumns(columns),
 });
 
-const describePiece = (piece: Piece, host: AgentHost) => {
+/** A piece without the detail of its elements, for lists. */
+const summarizePiece = (piece: Piece, host: AgentHost) => {
   const { id, projectId, format, content } = piece;
   const base = { pieceId: id, projectId, name: host.nameOf(piece), format };
   if (content.kind === "composition")
@@ -116,6 +126,34 @@ const describePiece = (piece: Piece, host: AgentHost) => {
     };
   const { title, subtitle, source, chart } = content;
   return { ...base, kind: content.kind, title, subtitle, source, chart };
+};
+
+const describePiece = (piece: Piece, host: AgentHost) => {
+  const { format, content } = piece;
+  const summary = summarizePiece(piece, host);
+  return content.kind === "composition"
+    ? {
+        ...summary,
+        size: layoutOf(format).size,
+        elements: content.elements.map(describeElement),
+      }
+    : summary;
+};
+
+/** Changes charts with the tables of a project. */
+const chartChanger =
+  (db: Database, host: AgentHost, project: Project): ChangeChart =>
+  async (chart, { datasetId = chart.datasetId, ...request }) => {
+    const { columns } = await getTable(db, host, project, datasetId);
+    return buildChart(request, datasetId, columns, chart);
+  };
+
+/** A piece that must have elements. */
+const getComposition = async (db: Database, id: Id) => {
+  const { piece, project } = await getPiece(db, id);
+  if (piece.content.kind !== "composition")
+    throw new AgentError("This piece is a single chart: use edit_piece.");
+  return { piece, project, elements: piece.content.elements };
 };
 
 const chartTypes = Object.entries(chartGroups).flatMap(([group, types]) =>
@@ -184,14 +222,15 @@ export const tools: readonly Tool[] = [
       await getProject(db, projectId);
       const pieces = await db.pieces.listByProject(projectId);
       return toPage(slice(pieces, request), (piece) =>
-        describePiece(piece, host),
+        summarizePiece(piece, host),
       );
     },
   }),
   define({
     name: "get_piece",
     title: "Read a piece",
-    description: "Reads what a piece has.",
+    description:
+      "Reads what a piece has. In a composition, each element with its id, and its place in pixels of the page.",
     input: inputs.getPiece,
     needs: [],
     run: async ({ pieceId }, host, db) =>
@@ -321,36 +360,136 @@ export const tools: readonly Tool[] = [
       if (!hasContent && name === undefined && format === undefined)
         throw new AgentError("Say at least one field to change.");
 
-      let next: Piece["content"] | undefined;
-      if (hasContent) {
-        if (content.kind !== "chart")
-          throw new AgentError(
-            "This piece is a composition: only its name and format can be changed.",
-          );
-        const { datasetId, title, subtitle, source, ...request } = changes;
-        const wanted = datasetId ?? content.chart.datasetId;
-        const isNewChart =
-          datasetId !== undefined ||
-          Object.values(request).some((value) => value !== undefined);
-        next = {
-          ...content,
-          title: title ?? content.title,
-          subtitle: subtitle ?? content.subtitle,
-          source: source ?? content.source,
-          chart: isNewChart
-            ? buildChart(
-                request,
-                wanted,
-                (await getTable(db, host, project, wanted)).columns,
-                content.chart,
-              )
-            : content.chart,
-        };
-      }
+      if (hasContent && content.kind !== "chart")
+        throw new AgentError(
+          "This piece is a composition. Here only its name and format can be changed: use edit_elements for the rest.",
+        );
+      const next =
+        hasContent && content.kind === "chart"
+          ? await changeChartContent(
+              content,
+              changes,
+              chartChanger(db, host, project),
+            )
+          : undefined;
       const updated = await host.updatePiece(piece, {
         ...(name !== undefined && { name }),
         ...(format !== undefined && { format }),
-        ...(next !== undefined && { content: next }),
+        ...(next !== undefined && { content: () => next }),
+      });
+      await host.record({
+        kind: "piece-edited",
+        name: host.nameOf(updated),
+        project: project.name,
+      });
+      return describePiece(updated, host);
+    },
+  }),
+  define({
+    name: "create_report",
+    title: "Create a report",
+    description:
+      "Creates an A4 page with a title, texts and charts from the tables of a project. Mora arranges them, with the theme and the brand of the project.",
+    input: inputs.createReport,
+    needs: ["edit"],
+    run: async ({ projectId, name = null, ...report }, host, db) => {
+      const project = await getProject(db, projectId);
+      const charts = await Promise.all(
+        report.charts.map(
+          async ({ datasetId, title = "", subtitle = "", ...request }) => {
+            const { columns } = await getTable(db, host, project, datasetId);
+            return {
+              kind: "chart" as const,
+              chart: buildChart(request, datasetId, columns),
+              title,
+              subtitle,
+              source: "",
+              showLogo: false,
+              notes: [],
+              style: {},
+            };
+          },
+        ),
+      );
+      const { tokens, brand, source } = await host.reportStyle(project);
+      const { content, fits } = await arrangeReport(
+        {
+          brand,
+          label: report.label ?? "",
+          title: report.title,
+          introduction: report.introduction ?? "",
+          charts,
+          closing: report.closing ?? null,
+          source: report.source ?? source,
+        },
+        tokens,
+      );
+      if (!fits)
+        throw new AgentError(
+          "It does not fit in one page. Use shorter texts or fewer charts, or make two reports.",
+        );
+      const piece = await host.createPiece({
+        projectId,
+        name,
+        format: { kind: "a4" },
+        content,
+      });
+      await host.record({
+        kind: "piece-created",
+        name: host.nameOf(piece),
+        project: project.name,
+      });
+      return describePiece(piece, host);
+    },
+  }),
+  define({
+    name: "edit_elements",
+    title: "Edit elements",
+    description:
+      "Changes texts, charts and places inside a composition, like a report. Only the given fields change, and the user undoes them together. If a text gets longer, move what is under it.",
+    input: inputs.editElements,
+    needs: ["edit"],
+    run: async ({ pieceId, changes }, host, db) => {
+      const { piece, project, elements } = await getComposition(db, pieceId);
+      const { tokens } = await host.reportStyle(project);
+      const changed = await changeElements(
+        elements,
+        changes,
+        piece.format,
+        tokens,
+        chartChanger(db, host, project),
+      );
+      const updated = await host.updatePiece(piece, {
+        content: replaceElements(changed),
+      });
+      await host.record({
+        kind: "piece-edited",
+        name: host.nameOf(updated),
+        project: project.name,
+      });
+      return describePiece(updated, host);
+    },
+  }),
+  define({
+    name: "replace_image",
+    title: "Replace an image",
+    description:
+      "Changes an image of a composition for a PNG or JPEG file. Only use a file the user pointed you to.",
+    input: inputs.replaceImage,
+    needs: ["readFiles", "edit"],
+    run: async ({ pieceId, elementId, path, alternativeText }, host, db) => {
+      const { piece, project, elements } = await getComposition(db, pieceId);
+      const item = findElement(elements, elementId);
+      if (item.kind !== "image")
+        throw new AgentError(
+          `The element ${elementId} is of kind "${item.kind}", not an image.`,
+        );
+      const imageId = await host.addImage(path);
+      const updated = await host.updatePiece(piece, {
+        content: replaceElements([
+          // The description of the one before would not be true.
+          { ...item, imageId, alternativeText: alternativeText ?? "" },
+        ]),
       });
       await host.record({
         kind: "piece-edited",

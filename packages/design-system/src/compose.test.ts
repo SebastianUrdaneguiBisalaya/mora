@@ -347,8 +347,21 @@ describe("a report", () => {
     source: "Fuente: registros internos de ventas",
   };
 
+  test("says when its parts do not fit in the page", async () => {
+    const charts = Array.from({ length: 30 }, () => content());
+    const { fits } = await arrangeReport(
+      { ...report, charts },
+      moraThemes.report,
+    );
+    expect(fits).toBe(false);
+  });
+
   test("combines text and charts without covering any", async () => {
-    const composition = await arrangeReport(report, moraThemes.report);
+    const { content: composition, fits } = await arrangeReport(
+      report,
+      moraThemes.report,
+    );
+    expect(fits).toBe(true);
     const { elements } = composition;
     for (const [index, one] of elements.entries())
       for (const other of elements.slice(index + 1))
